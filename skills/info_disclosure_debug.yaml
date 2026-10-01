@@ -1,0 +1,26 @@
+id: info_disclosure_debug
+name: Information Disclosure via Debug Parameters
+category: INFO_DISCLOSURE
+description: Probes for hidden debug modes, verbose error output, or exposed environment configuration.
+wstg_id: WSTG-INFO-05
+portswigger_category: information-disclosure
+severity: MEDIUM
+triggers:
+  param_names:
+    - debug
+    - test
+    - trace
+    - env
+    - admin
+    - show
+    - verbose
+mutations:
+  - label: debug_true
+    value: "true"
+  - label: debug_1
+    value: "1"
+  - label: debug_all
+    value: "all"
+rag_query: information disclosure debug mode environment secrets
+invariant_type: status_code
+repeater_tab_prefix: AI-INFO_DISCLOSURE

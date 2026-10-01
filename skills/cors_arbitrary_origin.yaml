@@ -1,0 +1,32 @@
+id: cors_arbitrary_origin
+name: Insecure CORS Configuration & Credential Exposure
+category: CORS
+description: "Injects untrusted Origin headers (attacker domain and null) to detect arbitrary origin reflection with Access-Control-Allow-Credentials: true."
+wstg_id: WSTG-CONF-07
+portswigger_category: cors
+severity: HIGH
+triggers:
+  param_names:
+    - origin
+    - api
+    - user
+    - auth
+    - token
+    - account
+    - profile
+    - data
+  param_locations:
+    - header
+    - query
+mutations:
+  - label: evil_origin
+    value: "https://evil-attacker.example.com"
+    param: Origin
+    location: header
+  - label: null_origin
+    value: "null"
+    param: Origin
+    location: header
+rag_query: cors cross origin resource sharing allow credentials origin
+invariant_type: cors_invariant
+repeater_tab_prefix: AI-CORS

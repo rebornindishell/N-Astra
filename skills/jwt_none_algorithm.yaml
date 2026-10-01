@@ -1,0 +1,25 @@
+id: jwt_none_algorithm
+name: "JWT Unsigned Token (alg: none) Acceptance"
+category: JWT
+description: Modifies JWT authentication headers to specify algorithm none and removes the signature to bypass authentication.
+wstg_id: WSTG-ATHN-06
+portswigger_category: jwt
+severity: CRITICAL
+triggers:
+  param_names:
+    - token
+    - jwt
+    - auth
+    - authorization
+    - access_token
+    - bearer
+  param_locations:
+    - header
+    - cookie
+    - query
+mutations:
+  - label: jwt_none_admin
+    value: "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhZG1pbiIsImFkbWluIjp0cnVlLCJpYXQiOjE1MTYyMzkwMjJ9."
+rag_query: json web token jwt none algorithm signature stripping
+invariant_type: auth_bypass
+repeater_tab_prefix: AI-JWT

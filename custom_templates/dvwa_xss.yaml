@@ -1,0 +1,21 @@
+id: dvwa-reflected-xss
+info:
+  name: DVWA Reflected Cross-Site Scripting (XSS)
+  author: sec-agi
+  severity: high
+  description: Detects reflected XSS on DVWA name parameter
+  tags: xss,dast,dvwa
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/vulnerabilities/xss_r/?name=%3Cscript%3Ealert%28document.domain%29%3C%2Fscript%3E&Submit=Submit"
+    matchers-condition: and
+    matchers:
+      - type: word
+        words:
+          - "<script>alert(document.domain)</script>"
+        part: body
+      - type: status
+        status:
+          - 200

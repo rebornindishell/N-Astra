@@ -1,0 +1,40 @@
+id: ssrf_collaborator_oast
+name: Server-Side Request Forgery & Loopback Access
+category: SSRF
+description: Injects loopback IP addresses, cloud metadata endpoints, and Burp Collaborator OAST URLs to detect internal network querying.
+wstg_id: WSTG-INPV-19
+portswigger_category: ssrf
+severity: HIGH
+triggers:
+  param_names:
+    - url
+    - target
+    - dest
+    - destination
+    - redirect
+    - endpoint
+    - callback
+    - webhook
+    - src
+    - path
+    - domain
+    - host
+    - uri
+    - feed
+    - link
+  param_locations:
+    - query
+    - form_body
+    - json_body
+mutations:
+  - label: localhost_probe
+    value: "http://127.0.0.1:80/"
+  - label: ipv6_localhost
+    value: "http://[::1]:80/"
+  - label: cloud_metadata
+    value: "http://169.254.169.254/latest/meta-data/"
+  - label: collaborator_probe
+    value: "<COLLABORATOR_URL>"
+rag_query: server side request forgery ssrf loopback 127.0.0.1
+invariant_type: oast_interaction
+repeater_tab_prefix: AI-SSRF

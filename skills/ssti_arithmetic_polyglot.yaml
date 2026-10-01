@@ -1,0 +1,32 @@
+id: ssti_arithmetic_polyglot
+name: Server-Side Template Injection Arithmetic Proof
+category: SSTI
+description: Injects arithmetic expressions ({{7*7}}, ${7*7}, <%= 7*7 %>) into template fields to prove server-side evaluation.
+wstg_id: WSTG-INPV-18
+portswigger_category: server-side-template-injection
+severity: CRITICAL
+triggers:
+  param_names:
+    - template
+    - view
+    - name
+    - greeting
+    - preview
+    - msg
+    - content
+    - render
+    - layout
+    - theme
+  param_locations:
+    - query
+    - form_body
+mutations:
+  - label: ssti_jinja_twig
+    value: "{{7*7}}"
+  - label: ssti_freemarker_mako
+    value: "${7*7}"
+  - label: ssti_ruby_erb
+    value: "<%= 7*7 %>"
+rag_query: server side template injection ssti jinja twig mako
+invariant_type: ssti_arithmetic
+repeater_tab_prefix: AI-SSTI

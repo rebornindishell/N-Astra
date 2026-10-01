@@ -1,0 +1,21 @@
+id: graphql_introspection
+name: GraphQL Schema Introspection & Query Disclosure
+category: GRAPHQL
+description: Sends full __schema introspection queries to GraphQL endpoints to discover unmapped queries, mutations, and models.
+wstg_id: WSTG-APIT-01
+portswigger_category: graphql
+severity: MEDIUM
+triggers:
+  param_names:
+    - query
+    - graphql
+    - operationname
+  content_types:
+    - json
+    - graphql
+mutations:
+  - label: introspection_query
+    value: '{"query": "query IntrospectionQuery { __schema { queryType { name } mutationType { name } types { name kind fields { name } } } }"}'
+rag_query: graphql schema introspection types fields
+invariant_type: graphql_introspection
+repeater_tab_prefix: AI-GRAPHQL

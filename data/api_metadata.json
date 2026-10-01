@@ -1,0 +1,1639 @@
+[
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/agentlogs/",
+    "operation_id": "",
+    "summary": "Retrieve agentlogs list",
+    "tags": [
+      "Agentlogs"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/agentlogs/\nOperation:  (Summary: Retrieve agentlogs list)\nDescription: \nTags: Agentlogs\nParameters: filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/anonymize/text",
+    "operation_id": "",
+    "summary": "Anonymize text",
+    "tags": [
+      "Anonymize"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/anonymize/text\nOperation:  (Summary: Anonymize text)\nDescription: Replace sensitive data patterns (credentials, keys, PII, etc.) in the provided text with safe placeholders.\nTags: Anonymize\nParameters: json\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/assistantlogs/",
+    "operation_id": "",
+    "summary": "Retrieve assistantlogs list",
+    "tags": [
+      "Assistantlogs"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/assistantlogs/\nOperation:  (Summary: Retrieve assistantlogs list)\nDescription: \nTags: Assistantlogs\nParameters: filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/auth/authorize",
+    "operation_id": "",
+    "summary": "Login user into OAuth2 external system via HTTP redirect",
+    "tags": [
+      "Public"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/auth/authorize\nOperation:  (Summary: Login user into OAuth2 external system via HTTP redirect)\nDescription: \nTags: Public\nParameters: return_uri, provider\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "operation_id": "",
+    "summary": "Login user into system",
+    "tags": [
+      "Public"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/auth/login\nOperation:  (Summary: Login user into system)\nDescription: \nTags: Public\nParameters: json\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/auth/login-callback",
+    "operation_id": "",
+    "summary": "Login user from external OAuth application",
+    "tags": [
+      "Public"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/auth/login-callback\nOperation:  (Summary: Login user from external OAuth application)\nDescription: \nTags: Public\nParameters: code\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/auth/login-callback",
+    "operation_id": "",
+    "summary": "Login user from external OAuth application",
+    "tags": [
+      "Public"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/auth/login-callback\nOperation:  (Summary: Login user from external OAuth application)\nDescription: \nTags: Public\nParameters: json\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/auth/logout",
+    "operation_id": "",
+    "summary": "Logout current user via HTTP redirect",
+    "tags": [
+      "Public"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/auth/logout\nOperation:  (Summary: Logout current user via HTTP redirect)\nDescription: \nTags: Public\nParameters: return_uri\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/auth/logout-callback",
+    "operation_id": "",
+    "summary": "Logout current user from external OAuth application",
+    "tags": [
+      "Public"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/auth/logout-callback\nOperation:  (Summary: Logout current user from external OAuth application)\nDescription: \nTags: Public\nParameters: \nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/containers/",
+    "operation_id": "",
+    "summary": "Retrieve containers list",
+    "tags": [
+      "Containers"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/containers/\nOperation:  (Summary: Retrieve containers list)\nDescription: \nTags: Containers\nParameters: filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/",
+    "operation_id": "",
+    "summary": "Retrieve flows list",
+    "tags": [
+      "Flows"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/\nOperation:  (Summary: Retrieve flows list)\nDescription: \nTags: Flows\nParameters: filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/flows/",
+    "operation_id": "",
+    "summary": "Create new flow with custom functions",
+    "tags": [
+      "Flows"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/flows/\nOperation:  (Summary: Create new flow with custom functions)\nDescription: \nTags: Flows\nParameters: json\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}",
+    "operation_id": "",
+    "summary": "Retrieve flow by id",
+    "tags": [
+      "Flows"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}\nOperation:  (Summary: Retrieve flow by id)\nDescription: \nTags: Flows\nParameters: flowID\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "PUT",
+    "path": "/api/v1/flows/{flowID}",
+    "operation_id": "",
+    "summary": "Patch flow",
+    "tags": [
+      "Flows"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: PUT /api/v1/flows/{flowID}\nOperation:  (Summary: Patch flow)\nDescription: \nTags: Flows\nParameters: flowID, json\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "DELETE",
+    "path": "/api/v1/flows/{flowID}",
+    "operation_id": "",
+    "summary": "Delete flow by id",
+    "tags": [
+      "Flows"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": true,
+    "chunk_text": "API Endpoint: DELETE /api/v1/flows/{flowID}\nOperation:  (Summary: Delete flow by id)\nDescription: \nTags: Flows\nParameters: flowID\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: Yes"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/agentlogs/",
+    "operation_id": "",
+    "summary": "Retrieve agentlogs list by flow id",
+    "tags": [
+      "Agentlogs"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/agentlogs/\nOperation:  (Summary: Retrieve agentlogs list by flow id)\nDescription: \nTags: Agentlogs\nParameters: flowID, filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/assistantlogs/",
+    "operation_id": "",
+    "summary": "Retrieve assistantlogs list by flow id",
+    "tags": [
+      "Assistantlogs"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/assistantlogs/\nOperation:  (Summary: Retrieve assistantlogs list by flow id)\nDescription: \nTags: Assistantlogs\nParameters: flowID, filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/assistants/",
+    "operation_id": "",
+    "summary": "Retrieve assistants list",
+    "tags": [
+      "Assistants"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/assistants/\nOperation:  (Summary: Retrieve assistants list)\nDescription: \nTags: Assistants\nParameters: flowID, filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/flows/{flowID}/assistants/",
+    "operation_id": "",
+    "summary": "Create new assistant with custom functions",
+    "tags": [
+      "Assistants"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/flows/{flowID}/assistants/\nOperation:  (Summary: Create new assistant with custom functions)\nDescription: \nTags: Assistants\nParameters: flowID, json\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/assistants/{assistantID}",
+    "operation_id": "",
+    "summary": "Retrieve flow assistant by id",
+    "tags": [
+      "Assistants"
+    ],
+    "path_params": [
+      "flowID",
+      "assistantID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/assistants/{assistantID}\nOperation:  (Summary: Retrieve flow assistant by id)\nDescription: \nTags: Assistants\nParameters: flowID, assistantID\nPath Parameters (BOLA Vectors): flowID, assistantID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "PUT",
+    "path": "/api/v1/flows/{flowID}/assistants/{assistantID}",
+    "operation_id": "",
+    "summary": "Patch assistant",
+    "tags": [
+      "Assistants"
+    ],
+    "path_params": [
+      "flowID",
+      "assistantID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: PUT /api/v1/flows/{flowID}/assistants/{assistantID}\nOperation:  (Summary: Patch assistant)\nDescription: \nTags: Assistants\nParameters: flowID, assistantID, json\nPath Parameters (BOLA Vectors): flowID, assistantID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "DELETE",
+    "path": "/api/v1/flows/{flowID}/assistants/{assistantID}",
+    "operation_id": "",
+    "summary": "Delete assistant by id",
+    "tags": [
+      "Assistants"
+    ],
+    "path_params": [
+      "flowID",
+      "assistantID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": true,
+    "chunk_text": "API Endpoint: DELETE /api/v1/flows/{flowID}/assistants/{assistantID}\nOperation:  (Summary: Delete assistant by id)\nDescription: \nTags: Assistants\nParameters: flowID, assistantID\nPath Parameters (BOLA Vectors): flowID, assistantID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: Yes"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/containers/",
+    "operation_id": "",
+    "summary": "Retrieve containers list by flow id",
+    "tags": [
+      "Containers"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/containers/\nOperation:  (Summary: Retrieve containers list by flow id)\nDescription: \nTags: Containers\nParameters: flowID, filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/containers/{containerID}",
+    "operation_id": "",
+    "summary": "Retrieve container info by id and flow id",
+    "tags": [
+      "Containers"
+    ],
+    "path_params": [
+      "flowID",
+      "containerID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/containers/{containerID}\nOperation:  (Summary: Retrieve container info by id and flow id)\nDescription: \nTags: Containers\nParameters: flowID, containerID\nPath Parameters (BOLA Vectors): flowID, containerID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/files/",
+    "operation_id": "",
+    "summary": "Retrieve flow files list",
+    "tags": [
+      "FlowFiles"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/files/\nOperation:  (Summary: Retrieve flow files list)\nDescription: \nTags: FlowFiles\nParameters: flowID\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/flows/{flowID}/files/",
+    "operation_id": "",
+    "summary": "Upload files to flow workspace",
+    "tags": [
+      "FlowFiles"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/flows/{flowID}/files/\nOperation:  (Summary: Upload files to flow workspace)\nDescription: \nTags: FlowFiles\nParameters: flowID, files\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "DELETE",
+    "path": "/api/v1/flows/{flowID}/files/",
+    "operation_id": "",
+    "summary": "Delete flow files or directories by cached paths",
+    "tags": [
+      "FlowFiles"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": true,
+    "chunk_text": "API Endpoint: DELETE /api/v1/flows/{flowID}/files/\nOperation:  (Summary: Delete flow files or directories by cached paths)\nDescription: \nTags: FlowFiles\nParameters: flowID, path, paths[]\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: Yes"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/files/container",
+    "operation_id": "",
+    "summary": "Retrieve flow container directory files list",
+    "tags": [
+      "FlowFiles"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/files/container\nOperation:  (Summary: Retrieve flow container directory files list)\nDescription: \nTags: FlowFiles\nParameters: flowID, path, paths[]\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/files/download",
+    "operation_id": "",
+    "summary": "Download flow file(s) or directory by cached path(s)",
+    "tags": [
+      "FlowFiles"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/files/download\nOperation:  (Summary: Download flow file(s) or directory by cached path(s))\nDescription: Single regular file: served as a direct attachment.\nSingle directory or multiple paths (any mix): packaged as a ZIP archive.\nTags: FlowFiles\nParameters: flowID, path, paths[]\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/flows/{flowID}/files/pull",
+    "operation_id": "",
+    "summary": "Pull files or directories from the running container into the local cache",
+    "tags": [
+      "FlowFiles"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/flows/{flowID}/files/pull\nOperation:  (Summary: Pull files or directories from the running container into the local cache)\nDescription: \nTags: FlowFiles\nParameters: flowID, request\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/flows/{flowID}/files/resources",
+    "operation_id": "",
+    "summary": "Copy user resources into a flow",
+    "tags": [
+      "FlowFiles"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/flows/{flowID}/files/resources\nOperation:  (Summary: Copy user resources into a flow)\nDescription: Copies one or more user resources (identified by ID) into flow-{id}-data/resources/.\nFiles already present in the flow are skipped unless force=true, in which case they are replaced.\nWhen the primary container for this flow is running, new or replaced files are pushed to /work/resources/ (best-effort), same as uploads.\nTags: FlowFiles\nParameters: flowID, body\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/flows/{flowID}/files/to-resources",
+    "operation_id": "",
+    "summary": "Promote flow file(s) or directory/directories to user resources",
+    "tags": [
+      "FlowFiles"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/flows/{flowID}/files/to-resources\nOperation:  (Summary: Promote flow file(s) or directory/directories to user resources)\nDescription: \nTags: FlowFiles\nParameters: flowID, body\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/graph",
+    "operation_id": "",
+    "summary": "Retrieve flow graph by id",
+    "tags": [
+      "Flows"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/graph\nOperation:  (Summary: Retrieve flow graph by id)\nDescription: \nTags: Flows\nParameters: flowID\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/msglogs/",
+    "operation_id": "",
+    "summary": "Retrieve msglogs list by flow id",
+    "tags": [
+      "Msglogs"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/msglogs/\nOperation:  (Summary: Retrieve msglogs list by flow id)\nDescription: \nTags: Msglogs\nParameters: flowID, filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/screenshots/",
+    "operation_id": "",
+    "summary": "Retrieve screenshots list by flow id",
+    "tags": [
+      "Screenshots"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/screenshots/\nOperation:  (Summary: Retrieve screenshots list by flow id)\nDescription: \nTags: Screenshots\nParameters: flowID, filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/screenshots/{screenshotID}",
+    "operation_id": "",
+    "summary": "Retrieve screenshot info by id and flow id",
+    "tags": [
+      "Screenshots"
+    ],
+    "path_params": [
+      "flowID",
+      "screenshotID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/screenshots/{screenshotID}\nOperation:  (Summary: Retrieve screenshot info by id and flow id)\nDescription: \nTags: Screenshots\nParameters: flowID, screenshotID\nPath Parameters (BOLA Vectors): flowID, screenshotID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/screenshots/{screenshotID}/file",
+    "operation_id": "",
+    "summary": "Retrieve screenshot file by id and flow id",
+    "tags": [
+      "Screenshots"
+    ],
+    "path_params": [
+      "flowID",
+      "screenshotID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/screenshots/{screenshotID}/file\nOperation:  (Summary: Retrieve screenshot file by id and flow id)\nDescription: \nTags: Screenshots\nParameters: flowID, screenshotID\nPath Parameters (BOLA Vectors): flowID, screenshotID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/searchlogs/",
+    "operation_id": "",
+    "summary": "Retrieve searchlogs list by flow id",
+    "tags": [
+      "Searchlogs"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/searchlogs/\nOperation:  (Summary: Retrieve searchlogs list by flow id)\nDescription: \nTags: Searchlogs\nParameters: flowID, filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/subtasks/",
+    "operation_id": "",
+    "summary": "Retrieve flow subtasks list",
+    "tags": [
+      "Subtasks"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/subtasks/\nOperation:  (Summary: Retrieve flow subtasks list)\nDescription: \nTags: Subtasks\nParameters: flowID, filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/tasks/",
+    "operation_id": "",
+    "summary": "Retrieve flow tasks list",
+    "tags": [
+      "Tasks"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/tasks/\nOperation:  (Summary: Retrieve flow tasks list)\nDescription: \nTags: Tasks\nParameters: flowID, filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/tasks/{taskID}",
+    "operation_id": "",
+    "summary": "Retrieve flow task by id",
+    "tags": [
+      "Tasks"
+    ],
+    "path_params": [
+      "flowID",
+      "taskID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/tasks/{taskID}\nOperation:  (Summary: Retrieve flow task by id)\nDescription: \nTags: Tasks\nParameters: flowID, taskID\nPath Parameters (BOLA Vectors): flowID, taskID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/tasks/{taskID}/graph",
+    "operation_id": "",
+    "summary": "Retrieve flow task graph by id",
+    "tags": [
+      "Tasks"
+    ],
+    "path_params": [
+      "flowID",
+      "taskID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/tasks/{taskID}/graph\nOperation:  (Summary: Retrieve flow task graph by id)\nDescription: \nTags: Tasks\nParameters: flowID, taskID\nPath Parameters (BOLA Vectors): flowID, taskID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/tasks/{taskID}/subtasks/",
+    "operation_id": "",
+    "summary": "Retrieve flow task subtasks list",
+    "tags": [
+      "Subtasks"
+    ],
+    "path_params": [
+      "flowID",
+      "taskID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/tasks/{taskID}/subtasks/\nOperation:  (Summary: Retrieve flow task subtasks list)\nDescription: \nTags: Subtasks\nParameters: flowID, taskID, filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): flowID, taskID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/tasks/{taskID}/subtasks/{subtaskID}",
+    "operation_id": "",
+    "summary": "Retrieve flow task subtask by id",
+    "tags": [
+      "Subtasks"
+    ],
+    "path_params": [
+      "flowID",
+      "taskID",
+      "subtaskID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/tasks/{taskID}/subtasks/{subtaskID}\nOperation:  (Summary: Retrieve flow task subtask by id)\nDescription: \nTags: Subtasks\nParameters: flowID, taskID, subtaskID\nPath Parameters (BOLA Vectors): flowID, taskID, subtaskID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/termlogs/",
+    "operation_id": "",
+    "summary": "Retrieve termlogs list by flow id",
+    "tags": [
+      "Termlogs"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/termlogs/\nOperation:  (Summary: Retrieve termlogs list by flow id)\nDescription: \nTags: Termlogs\nParameters: flowID, filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/toolcalls/",
+    "operation_id": "",
+    "summary": "Retrieve toolcalls list by flow id",
+    "tags": [
+      "Toolcalls"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/toolcalls/\nOperation:  (Summary: Retrieve toolcalls list by flow id)\nDescription: \nTags: Toolcalls\nParameters: flowID, filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/toolcalls/{toolcallID}",
+    "operation_id": "",
+    "summary": "Retrieve toolcall info by id and flow id",
+    "tags": [
+      "Toolcalls"
+    ],
+    "path_params": [
+      "flowID",
+      "toolcallID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/toolcalls/{toolcallID}\nOperation:  (Summary: Retrieve toolcall info by id and flow id)\nDescription: \nTags: Toolcalls\nParameters: flowID, toolcallID\nPath Parameters (BOLA Vectors): flowID, toolcallID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/usage",
+    "operation_id": "",
+    "summary": "Retrieve analytics for specific flow",
+    "tags": [
+      "Flows",
+      "Usage"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/usage\nOperation:  (Summary: Retrieve analytics for specific flow)\nDescription: Get comprehensive analytics for a single flow including all breakdowns\nTags: Flows, Usage\nParameters: flowID\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/flows/{flowID}/vecstorelogs/",
+    "operation_id": "",
+    "summary": "Retrieve vecstorelogs list by flow id",
+    "tags": [
+      "Vecstorelogs"
+    ],
+    "path_params": [
+      "flowID"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/flows/{flowID}/vecstorelogs/\nOperation:  (Summary: Retrieve vecstorelogs list by flow id)\nDescription: \nTags: Vecstorelogs\nParameters: flowID, filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): flowID\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/graphql",
+    "operation_id": "",
+    "summary": "Perform graphql requests",
+    "tags": [
+      "GraphQL"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/graphql\nOperation:  (Summary: Perform graphql requests)\nDescription: \nTags: GraphQL\nParameters: json\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/info",
+    "operation_id": "",
+    "summary": "Retrieve current user and system settings",
+    "tags": [
+      "Public"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/info\nOperation:  (Summary: Retrieve current user and system settings)\nDescription: \nTags: Public\nParameters: refresh_cookie\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/knowledge/",
+    "operation_id": "",
+    "summary": "List knowledge documents",
+    "tags": [
+      "Knowledge"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/knowledge/\nOperation:  (Summary: List knowledge documents)\nDescription: \nTags: Knowledge\nParameters: filters[], group, page, pageSize, sort[], type, with_content\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/knowledge/",
+    "operation_id": "",
+    "summary": "Create knowledge document",
+    "tags": [
+      "Knowledge"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/knowledge/\nOperation:  (Summary: Create knowledge document)\nDescription: \nTags: Knowledge\nParameters: json\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/knowledge/search",
+    "operation_id": "",
+    "summary": "Semantic search in knowledge base",
+    "tags": [
+      "Knowledge"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/knowledge/search\nOperation:  (Summary: Semantic search in knowledge base)\nDescription: \nTags: Knowledge\nParameters: json\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/knowledge/{id}",
+    "operation_id": "",
+    "summary": "Get knowledge document",
+    "tags": [
+      "Knowledge"
+    ],
+    "path_params": [
+      "id"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/knowledge/{id}\nOperation:  (Summary: Get knowledge document)\nDescription: \nTags: Knowledge\nParameters: id\nPath Parameters (BOLA Vectors): id\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "PUT",
+    "path": "/api/v1/knowledge/{id}",
+    "operation_id": "",
+    "summary": "Update knowledge document",
+    "tags": [
+      "Knowledge"
+    ],
+    "path_params": [
+      "id"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: PUT /api/v1/knowledge/{id}\nOperation:  (Summary: Update knowledge document)\nDescription: \nTags: Knowledge\nParameters: id, json\nPath Parameters (BOLA Vectors): id\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "DELETE",
+    "path": "/api/v1/knowledge/{id}",
+    "operation_id": "",
+    "summary": "Delete knowledge document",
+    "tags": [
+      "Knowledge"
+    ],
+    "path_params": [
+      "id"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": true,
+    "chunk_text": "API Endpoint: DELETE /api/v1/knowledge/{id}\nOperation:  (Summary: Delete knowledge document)\nDescription: \nTags: Knowledge\nParameters: id\nPath Parameters (BOLA Vectors): id\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: Yes"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/msglogs/",
+    "operation_id": "",
+    "summary": "Retrieve msglogs list",
+    "tags": [
+      "Msglogs"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/msglogs/\nOperation:  (Summary: Retrieve msglogs list)\nDescription: \nTags: Msglogs\nParameters: filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/prompts/",
+    "operation_id": "",
+    "summary": "Retrieve prompts list",
+    "tags": [
+      "Prompts"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/prompts/\nOperation:  (Summary: Retrieve prompts list)\nDescription: \nTags: Prompts\nParameters: filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/prompts/{promptType}",
+    "operation_id": "",
+    "summary": "Retrieve prompt by type",
+    "tags": [
+      "Prompts"
+    ],
+    "path_params": [
+      "promptType"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/prompts/{promptType}\nOperation:  (Summary: Retrieve prompt by type)\nDescription: \nTags: Prompts\nParameters: promptType\nPath Parameters (BOLA Vectors): promptType\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "PUT",
+    "path": "/api/v1/prompts/{promptType}",
+    "operation_id": "",
+    "summary": "Update prompt",
+    "tags": [
+      "Prompts"
+    ],
+    "path_params": [
+      "promptType"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: PUT /api/v1/prompts/{promptType}\nOperation:  (Summary: Update prompt)\nDescription: \nTags: Prompts\nParameters: promptType, json\nPath Parameters (BOLA Vectors): promptType\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "DELETE",
+    "path": "/api/v1/prompts/{promptType}",
+    "operation_id": "",
+    "summary": "Delete prompt by type",
+    "tags": [
+      "Prompts"
+    ],
+    "path_params": [
+      "promptType"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": true,
+    "chunk_text": "API Endpoint: DELETE /api/v1/prompts/{promptType}\nOperation:  (Summary: Delete prompt by type)\nDescription: \nTags: Prompts\nParameters: promptType\nPath Parameters (BOLA Vectors): promptType\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: Yes"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/prompts/{promptType}/default",
+    "operation_id": "",
+    "summary": "Reset prompt by type to default value",
+    "tags": [
+      "Prompts"
+    ],
+    "path_params": [
+      "promptType"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/prompts/{promptType}/default\nOperation:  (Summary: Reset prompt by type to default value)\nDescription: \nTags: Prompts\nParameters: promptType\nPath Parameters (BOLA Vectors): promptType\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/providers/",
+    "operation_id": "",
+    "summary": "Retrieve providers list",
+    "tags": [
+      "Providers"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/providers/\nOperation:  (Summary: Retrieve providers list)\nDescription: \nTags: Providers\nParameters: \nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/resources/",
+    "operation_id": "",
+    "summary": "List user resources",
+    "tags": [
+      "Resources"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/resources/\nOperation:  (Summary: List user resources)\nDescription: \nTags: Resources\nParameters: path, paths[], recursive\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/resources/",
+    "operation_id": "",
+    "summary": "Upload files to resource storage",
+    "tags": [
+      "Resources"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/resources/\nOperation:  (Summary: Upload files to resource storage)\nDescription: \nTags: Resources\nParameters: dir, files\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "DELETE",
+    "path": "/api/v1/resources/",
+    "operation_id": "",
+    "summary": "Delete a resource (file or directory)",
+    "tags": [
+      "Resources"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": true,
+    "chunk_text": "API Endpoint: DELETE /api/v1/resources/\nOperation:  (Summary: Delete a resource (file or directory))\nDescription: \nTags: Resources\nParameters: path, paths[]\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: Yes"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/resources/copy",
+    "operation_id": "",
+    "summary": "Copy resource(s) (files or directories)",
+    "tags": [
+      "Resources"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/resources/copy\nOperation:  (Summary: Copy resource(s) (files or directories))\nDescription: \nTags: Resources\nParameters: request\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/resources/download",
+    "operation_id": "",
+    "summary": "Download a resource or resources",
+    "tags": [
+      "Resources"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/resources/download\nOperation:  (Summary: Download a resource or resources)\nDescription: \nTags: Resources\nParameters: path, paths[]\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/resources/mkdir",
+    "operation_id": "",
+    "summary": "Create a virtual directory",
+    "tags": [
+      "Resources"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/resources/mkdir\nOperation:  (Summary: Create a virtual directory)\nDescription: \nTags: Resources\nParameters: request\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "PUT",
+    "path": "/api/v1/resources/move",
+    "operation_id": "",
+    "summary": "Move or rename resource(s) (files or directories)",
+    "tags": [
+      "Resources"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: PUT /api/v1/resources/move\nOperation:  (Summary: Move or rename resource(s) (files or directories))\nDescription: \nTags: Resources\nParameters: request\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/roles/",
+    "operation_id": "",
+    "summary": "Retrieve roles list",
+    "tags": [
+      "Roles"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": false,
+    "is_admin": true,
+    "chunk_text": "API Endpoint: GET /api/v1/roles/\nOperation:  (Summary: Retrieve roles list)\nDescription: \nTags: Roles\nParameters: filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: Yes"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/roles/{roleID}",
+    "operation_id": "",
+    "summary": "Retrieve role by id",
+    "tags": [
+      "Roles"
+    ],
+    "path_params": [
+      "roleID"
+    ],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": true,
+    "is_admin": true,
+    "chunk_text": "API Endpoint: GET /api/v1/roles/{roleID}\nOperation:  (Summary: Retrieve role by id)\nDescription: \nTags: Roles\nParameters: roleID\nPath Parameters (BOLA Vectors): roleID\nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: Yes"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/screenshots/",
+    "operation_id": "",
+    "summary": "Retrieve screenshots list",
+    "tags": [
+      "Screenshots"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/screenshots/\nOperation:  (Summary: Retrieve screenshots list)\nDescription: \nTags: Screenshots\nParameters: filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/searchlogs/",
+    "operation_id": "",
+    "summary": "Retrieve searchlogs list",
+    "tags": [
+      "Searchlogs"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/searchlogs/\nOperation:  (Summary: Retrieve searchlogs list)\nDescription: \nTags: Searchlogs\nParameters: filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/settings/",
+    "operation_id": "",
+    "summary": "Retrieve settings",
+    "tags": [
+      "Settings"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/settings/\nOperation:  (Summary: Retrieve settings)\nDescription: \nTags: Settings\nParameters: \nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/termlogs/",
+    "operation_id": "",
+    "summary": "Retrieve termlogs list",
+    "tags": [
+      "Termlogs"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/termlogs/\nOperation:  (Summary: Retrieve termlogs list)\nDescription: \nTags: Termlogs\nParameters: filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/tokens",
+    "operation_id": "",
+    "summary": "List API tokens",
+    "tags": [
+      "Tokens"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/tokens\nOperation:  (Summary: List API tokens)\nDescription: \nTags: Tokens\nParameters: \nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/tokens",
+    "operation_id": "",
+    "summary": "Create new API token for automation",
+    "tags": [
+      "Tokens"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/tokens\nOperation:  (Summary: Create new API token for automation)\nDescription: \nTags: Tokens\nParameters: json\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/tokens/{tokenID}",
+    "operation_id": "",
+    "summary": "Get API token details",
+    "tags": [
+      "Tokens"
+    ],
+    "path_params": [
+      "tokenID"
+    ],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/tokens/{tokenID}\nOperation:  (Summary: Get API token details)\nDescription: \nTags: Tokens\nParameters: tokenID\nPath Parameters (BOLA Vectors): tokenID\nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "PUT",
+    "path": "/api/v1/tokens/{tokenID}",
+    "operation_id": "",
+    "summary": "Update API token",
+    "tags": [
+      "Tokens"
+    ],
+    "path_params": [
+      "tokenID"
+    ],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: PUT /api/v1/tokens/{tokenID}\nOperation:  (Summary: Update API token)\nDescription: \nTags: Tokens\nParameters: tokenID, json\nPath Parameters (BOLA Vectors): tokenID\nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "DELETE",
+    "path": "/api/v1/tokens/{tokenID}",
+    "operation_id": "",
+    "summary": "Delete API token",
+    "tags": [
+      "Tokens"
+    ],
+    "path_params": [
+      "tokenID"
+    ],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": true,
+    "is_admin": true,
+    "chunk_text": "API Endpoint: DELETE /api/v1/tokens/{tokenID}\nOperation:  (Summary: Delete API token)\nDescription: \nTags: Tokens\nParameters: tokenID\nPath Parameters (BOLA Vectors): tokenID\nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: Yes"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/toolcalls/",
+    "operation_id": "",
+    "summary": "Retrieve toolcalls list",
+    "tags": [
+      "Toolcalls"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/toolcalls/\nOperation:  (Summary: Retrieve toolcalls list)\nDescription: \nTags: Toolcalls\nParameters: filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/usage",
+    "operation_id": "",
+    "summary": "Retrieve system-wide analytics",
+    "tags": [
+      "Usage"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/usage\nOperation:  (Summary: Retrieve system-wide analytics)\nDescription: Get comprehensive analytics for all user's flows including usage, toolcalls, and structural stats\nTags: Usage\nParameters: \nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/usage/{period}",
+    "operation_id": "",
+    "summary": "Retrieve analytics for specific time period",
+    "tags": [
+      "Usage"
+    ],
+    "path_params": [
+      "period"
+    ],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/usage/{period}\nOperation:  (Summary: Retrieve analytics for specific time period)\nDescription: Get time-series analytics data for week, month, or quarter\nTags: Usage\nParameters: period\nPath Parameters (BOLA Vectors): period\nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/user/",
+    "operation_id": "",
+    "summary": "Retrieve current user information",
+    "tags": [
+      "Users"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/user/\nOperation:  (Summary: Retrieve current user information)\nDescription: \nTags: Users\nParameters: \nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "PUT",
+    "path": "/api/v1/user/email",
+    "operation_id": "",
+    "summary": "Update email for current user (account)",
+    "tags": [
+      "Users"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: PUT /api/v1/user/email\nOperation:  (Summary: Update email for current user (account))\nDescription: \nTags: Users\nParameters: json\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "PUT",
+    "path": "/api/v1/user/name",
+    "operation_id": "",
+    "summary": "Change current account display name",
+    "tags": [
+      "User"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: PUT /api/v1/user/name\nOperation:  (Summary: Change current account display name)\nDescription: \nTags: User\nParameters: json\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "PUT",
+    "path": "/api/v1/user/password",
+    "operation_id": "",
+    "summary": "Update password for current user (account)",
+    "tags": [
+      "Users"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: PUT /api/v1/user/password\nOperation:  (Summary: Update password for current user (account))\nDescription: \nTags: Users\nParameters: json\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/users/",
+    "operation_id": "",
+    "summary": "Retrieve users list by filters",
+    "tags": [
+      "Users"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/users/\nOperation:  (Summary: Retrieve users list by filters)\nDescription: \nTags: Users\nParameters: filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "POST",
+    "path": "/api/v1/users/",
+    "operation_id": "",
+    "summary": "Create new user",
+    "tags": [
+      "Users"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: POST /api/v1/users/\nOperation:  (Summary: Create new user)\nDescription: \nTags: Users\nParameters: json\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/users/{hash}",
+    "operation_id": "",
+    "summary": "Retrieve user by hash",
+    "tags": [
+      "Users"
+    ],
+    "path_params": [
+      "hash"
+    ],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/users/{hash}\nOperation:  (Summary: Retrieve user by hash)\nDescription: \nTags: Users\nParameters: hash\nPath Parameters (BOLA Vectors): hash\nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "PUT",
+    "path": "/api/v1/users/{hash}",
+    "operation_id": "",
+    "summary": "Update user",
+    "tags": [
+      "Users"
+    ],
+    "path_params": [
+      "hash"
+    ],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": true,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: PUT /api/v1/users/{hash}\nOperation:  (Summary: Update user)\nDescription: \nTags: Users\nParameters: hash, json\nPath Parameters (BOLA Vectors): hash\nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: No"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "DELETE",
+    "path": "/api/v1/users/{hash}",
+    "operation_id": "",
+    "summary": "Delete user by hash",
+    "tags": [
+      "Users"
+    ],
+    "path_params": [
+      "hash"
+    ],
+    "body_params": [],
+    "is_authenticated": false,
+    "is_bola_candidate": true,
+    "is_admin": true,
+    "chunk_text": "API Endpoint: DELETE /api/v1/users/{hash}\nOperation:  (Summary: Delete user by hash)\nDescription: \nTags: Users\nParameters: hash\nPath Parameters (BOLA Vectors): hash\nRequest Body Schema: \nAuthentication Required: Public/None\nHigh-Risk Admin Function: Yes"
+  },
+  {
+    "source_url": "http://target-api.local/v1",
+    "method": "GET",
+    "path": "/api/v1/vecstorelogs/",
+    "operation_id": "",
+    "summary": "Retrieve vecstorelogs list",
+    "tags": [
+      "Vecstorelogs"
+    ],
+    "path_params": [],
+    "body_params": [],
+    "is_authenticated": true,
+    "is_bola_candidate": false,
+    "is_admin": false,
+    "chunk_text": "API Endpoint: GET /api/v1/vecstorelogs/\nOperation:  (Summary: Retrieve vecstorelogs list)\nDescription: \nTags: Vecstorelogs\nParameters: filters[], group, page, pageSize, sort[], type\nPath Parameters (BOLA Vectors): \nRequest Body Schema: \nAuthentication Required: Yes\nHigh-Risk Admin Function: No"
+  }
+]

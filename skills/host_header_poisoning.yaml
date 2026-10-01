@@ -1,0 +1,30 @@
+id: host_header_poisoning
+name: Host Header Injection & Password Reset Poisoning
+category: HOST_HEADER
+description: Injects arbitrary Host or X-Forwarded-Host headers to identify password reset poisoning and host-dependent links.
+wstg_id: WSTG-CONF-11
+portswigger_category: host-header
+severity: HIGH
+triggers:
+  param_names:
+    - email
+    - username
+    - reset
+    - forgot
+    - host
+  param_locations:
+    - header
+    - query
+    - form_body
+mutations:
+  - label: collaborator_host
+    value: "<COLLABORATOR_URL>"
+    param: Host
+    location: header
+  - label: x_forwarded_host
+    value: "<COLLABORATOR_URL>"
+    param: X-Forwarded-Host
+    location: header
+rag_query: host header injection password reset poisoning
+invariant_type: oast_interaction
+repeater_tab_prefix: AI-HOST_HEADER

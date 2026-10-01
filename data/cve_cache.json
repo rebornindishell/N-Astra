@@ -1,0 +1,911 @@
+{
+  "apache:2.4.49": {
+    "status": "success",
+    "technology": "Apache",
+    "version": "2.4.49",
+    "cve_count": 2,
+    "cves": [
+      {
+        "id": "CVE-2021-41773",
+        "cvss": 9.8,
+        "summary": "A flaw was found in a change made to path normalization in Apache HTTP Server 2.4.49. An attacker could use a path traversal attack to map URLs to files outside the directories configured by Alias-like directives. If files outside of these directorie...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2021-42013",
+        "cvss": 9.8,
+        "summary": "It was found that the fix for CVE-2021-41773 in Apache HTTP Server 2.4.50 was insufficient. An attacker could use a path traversal attack to map URLs to files outside the directories configured by Alias-like directives. If files outside of these dire...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "nginx:1.18.0": {
+    "status": "success",
+    "technology": "nginx",
+    "version": "1.18.0",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Advisory CVE-2013-2028 Not vulnerable: 1.5.0+, 1.4.1+ Vulnerable: 1.3.9-1.4.0 The patch pgp Vulnerabilities with Windows directory aliases Severity: medium Advisory CVE-2011-4963 Not vulnerable: 1.3.1+, 1.2.1+ Vulnerable: nginx/Windows 0.7.52-1.3.0 B",
+        "url": "https://nginx.org/en/security_advisories.html"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Nginx in the CVE database",
+        "url": "https://app.opencve.io/cve/?vendor=nginx"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Which nginx 1.18.0 exploit claims are real? A breakdown of CVE-2021-23017 and the mp4 module CVEs affecting nginx/1.18.0, plus how to upgrade safely.",
+        "url": "https://safeguard.sh/resources/blog/nginx-1-18-0-exploit"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "openssl:1.1.1f": {
+    "status": "success",
+    "technology": "OpenSSL",
+    "version": "1.1.1f",
+    "cve_count": 1,
+    "cves": [
+      {
+        "id": "CVE-2020-1967",
+        "cvss": 7.5,
+        "summary": "Server or client applications that call the SSL_check_chain() function during or after a TLS 1.3 handshake may crash due to a NULL pointer dereference as a result of incorrect handling of the \"signature_algorithms_cert\" TLS extension. The crash occur...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "wordpress:5.8.1": {
+    "status": "success",
+    "technology": "WordPress",
+    "version": "5.8.1",
+    "cve_count": 6,
+    "cves": [
+      {
+        "id": "CVE-2018-9020",
+        "cvss": 5.4,
+        "summary": "The Events Manager plugin before 5.8.1.2 for WordPress allows XSS via the events-manager.js mapTitle parameter in the Google Maps miniature.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2020-36172",
+        "cvss": 6.1,
+        "summary": "The Advanced Custom Fields plugin before 5.8.12 for WordPress mishandles the escaping of strings in Select2 dropdowns, potentially leading to XSS.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2021-39200",
+        "cvss": 5.3,
+        "summary": "WordPress is a free and open-source content management system written in PHP and paired with a MySQL or MariaDB database. In affected versions output data of the function wp_die() can be leaked under certain conditions, which can include data like no...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2020-36750",
+        "cvss": 4.3,
+        "summary": "The EWWW Image Optimizer plugin for WordPress is vulnerable to Cross-Site Request Forgery in versions up to, and including, 5.8.1. This is due to missing or incorrect nonce validation on the ewww_ngg_bulk_init() function. This makes it possible for u...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2023-3779",
+        "cvss": 5.3,
+        "summary": "The Essential Addons For Elementor plugin for WordPress is vulnerable to unauthenticated API key disclosure in versions up to, and including, 5.8.1 due to the plugin adding the API key to the source code of any page running the MailChimp block. This ...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2024-1053",
+        "cvss": 4.3,
+        "summary": "The Event Tickets and Registration plugin for WordPress is vulnerable to unauthorized access of data due to a missing capability check on the 'email' action in all versions up to, and including, 5.8.1. This makes it possible for authenticated attacke...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "wso2 carbon server:": {
+    "status": "success",
+    "technology": "WSO2 Carbon Server",
+    "version": null,
+    "cve_count": 5,
+    "cves": [
+      {
+        "id": "CVE-2016-4315",
+        "cvss": 5.7,
+        "summary": "Cross-site request forgery (CSRF) vulnerability in WSO2 Carbon 4.4.5 allows remote attackers to hijack the authentication of privileged users for requests that shutdown a server via a shutdown action to server-admin/proxy_ajaxprocessor.jsp.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2017-14651",
+        "cvss": 4.8,
+        "summary": "WSO2 Data Analytics Server 3.1.0 has XSS in carbon/resources/add_collection_ajaxprocessor.jsp via the collectionName or parentPath parameter.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2020-24703",
+        "cvss": 8.8,
+        "summary": "An issue was discovered in certain WSO2 products. A valid Carbon Management Console session cookie may be sent to an attacker-controlled server if the victim submits a crafted Try It request, aka Session Hijacking. This affects API Manager 2.2.0, API...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2020-24705",
+        "cvss": 8.8,
+        "summary": "An issue was discovered in certain WSO2 products. A valid Carbon Management Console session cookie may be sent to an attacker-controlled server if the victim submits a crafted Try It request, aka Session Hijacking. This affects API Manager through 3....",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2025-3125",
+        "cvss": 6.7,
+        "summary": "An arbitrary file upload vulnerability exists in multiple WSO2 products due to improper input validation in the CarbonAppUploader admin service endpoint. An authenticated attacker with appropriate privileges can upload a malicious file to a user-cont...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "cloudflare envoy:": {
+    "status": "success",
+    "technology": "cloudflare envoy",
+    "version": null,
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Cloudflare in the CVE database",
+        "url": "https://app.opencve.io/cve/?vendor=cloudflare"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Envoy in the CVE database",
+        "url": "https://app.opencve.io/cve/?product=envoy&vendor=envoyproxy"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "The vulnerability affects nginx, Apache httpd, Microsoft IIS, Envoy proxy, and Cloudflare Pingora, with over 880,000 public-facing servers confirmed exposed via Shodan scan. How CVE-2026-49975 Exploits HTTP/2 HPACK Compression Against nginx, Apache, ",
+        "url": "https://dailysecurityreview.com/cyber-security/cve-2026-49975-http-2-bomb-hits-nginx-apache-envoy-and-cloudflare/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "cloudflare:": {
+    "status": "success",
+    "technology": "cloudflare",
+    "version": null,
+    "cve_count": 6,
+    "cves": [
+      {
+        "id": "CVE-2017-7235",
+        "cvss": 8.8,
+        "summary": "An issue was discovered in cloudflare-scrape 1.6.6 through 1.7.1. A malicious website owner could craft a page that executes arbitrary Python code against any cfscrape user who scrapes that website. This is fixed in 1.8.0.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2019-10842",
+        "cvss": 9.8,
+        "summary": "Arbitrary code execution (via backdoor code) was discovered in bootstrap-sass 3.2.0.3, when downloaded from rubygems.org. An unauthenticated attacker can craft the ___cfduid cookie value with base64 arbitrary code to be executed via eval(), which can...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2020-15236",
+        "cvss": 8.6,
+        "summary": "In Wiki.js before version 2.5.151, directory traversal outside of Wiki.js context is possible when a storage module with local asset cache fetching is enabled. A malicious user can potentially read any file on the file system by crafting a special UR...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2020-35152",
+        "cvss": 4.5,
+        "summary": "Cloudflare WARP for Windows allows privilege escalation due to an unquoted service path. A malicious user or process running with non-administrative privileges can become an administrator by abusing the unquoted service path issue. Since version 1.2....",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2021-3761",
+        "cvss": 7.5,
+        "summary": "Any CA issuer in the RPKI can trick OctoRPKI prior to 1.3.0 into emitting an invalid VRP \"MaxLength\" value, causing RTR sessions to terminate. An attacker can use this to disable RPKI Origin Validation in a victim network (for example AS 13335 - Clou...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2021-43800",
+        "cvss": 7.5,
+        "summary": "Wiki.js is a wiki app built on Node.js. Prior to version 2.5.254, directory traversal outside of Wiki.js context is possible when a storage module with local asset cache fetching is enabled on a Windows host. A malicious user can potentially read any...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "microsoft-iis:10.0": {
+    "status": "success",
+    "technology": "Microsoft-IIS",
+    "version": "10.0",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "List of known security vulnerabilities in Microsoft Internet Information Services (IIS) 10.0, including CVE and CWE identifiers, severity, exploit and KEV status, first fixed releases, and related security bulletins.",
+        "url": "https://www.cybersecurity-help.cz/vdb/soft/microsoft/microsoft_iis/10.0/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Iis in the CVE database",
+        "url": "https://app.opencve.io/cve/?product=iis&vendor=microsoft"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Microsoft Security Advisory CVE-2026-69304 - ASP.NET Core Denial of Service Vulnerability Executive summary Microsoft is releasing this security advisory to provide information about a vulnerability in ASP.NET Core IIS out-of-process hosting and requ",
+        "url": "https://github.com/dotnet/Announcements/issues/443"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "microsoft-iis:8.5": {
+    "status": "success",
+    "technology": "Microsoft-IIS",
+    "version": "8.5",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "List of known security vulnerabilities in Microsoft Internet Information Services (IIS) 8.5, including CVE and CWE identifiers, severity, exploit and KEV status, first fixed releases, and related security bulletins.",
+        "url": "https://www.cybersecurity-help.cz/vdb/soft/microsoft/microsoft_iis/8.5/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Internet Information Server in the CVE database",
+        "url": "https://app.opencve.io/cve/?product=internet_information_server&vendor=microsoft"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Incident Response Assistance and Non-NVD Related Technical Cyber Security Questions: US-CERT Security Operations Center Email: soc@us-cert.gov Phone: 1-888-282-0870",
+        "url": "https://nvd.nist.gov/vuln/detail/cve-2014-4078"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "nginx:": {
+    "status": "success",
+    "technology": "nginx",
+    "version": null,
+    "cve_count": 6,
+    "cves": [
+      {
+        "id": "CVE-2009-2629",
+        "cvss": 7.5,
+        "summary": "Buffer underflow in src/http/ngx_http_parse.c in nginx 0.1.0 through 0.5.37, 0.6.x before 0.6.39, 0.7.x before 0.7.62, and 0.8.x before 0.8.15 allows remote attackers to execute arbitrary code via crafted HTTP requests.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2009-3896",
+        "cvss": 5.0,
+        "summary": "src/http/ngx_http_parse.c in nginx (aka Engine X) 0.1.0 through 0.4.14, 0.5.x before 0.5.38, 0.6.x before 0.6.39, 0.7.x before 0.7.62, and 0.8.x before 0.8.14 allows remote attackers to cause a denial of service (NULL pointer dereference and worker p...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2009-3898",
+        "cvss": 4.9,
+        "summary": "Directory traversal vulnerability in src/http/modules/ngx_http_dav_module.c in nginx (aka Engine X) before 0.7.63, and 0.8.x before 0.8.17, allows remote authenticated users to create or overwrite arbitrary files via a .. (dot dot) in the Destination...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2009-4487",
+        "cvss": 6.8,
+        "summary": "nginx 0.7.64 writes data to a log file without sanitizing non-printable characters, which might allow remote attackers to modify a window's title, or possibly execute arbitrary commands or overwrite files, via an HTTP request containing an escape seq...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2010-2263",
+        "cvss": 5.0,
+        "summary": "nginx 0.8 before 0.8.40 and 0.7 before 0.7.66, when running on Windows, allows remote attackers to obtain source code or unparsed content of arbitrary files under the web document root by appending ::$DATA to the URI.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2010-2266",
+        "cvss": 5.0,
+        "summary": "nginx 0.8.36 allows remote attackers to cause a denial of service (crash) via certain encoded directory traversal sequences that trigger memory corruption, as demonstrated using the \"%c0.%c0.\" sequence.",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "apache:": {
+    "status": "success",
+    "technology": "Apache",
+    "version": null,
+    "cve_count": 10,
+    "cves": [
+      {
+        "id": "CVE-2026-34486",
+        "cvss": 9.8,
+        "summary": "[CISA KEV] Apache Tomcat Missing Encryption of Sensitive Data Vulnerability: Apache Tomcat contains a missing encryption of sensitive data vulnerability that allows the bypass of the EncryptInterceptor. This vulnerability can be chained with CVE\u20112025\u201124813.",
+        "is_cisa_kev": true
+      },
+      {
+        "id": "CVE-2026-34197",
+        "cvss": 9.8,
+        "summary": "[CISA KEV] Apache ActiveMQ Improper Input Validation Vulnerability: Apache ActiveMQ contains an improper input validation vulnerability that allows for code injection.",
+        "is_cisa_kev": true
+      },
+      {
+        "id": "CVE-2024-38475",
+        "cvss": 9.8,
+        "summary": "[CISA KEV] Apache HTTP Server Improper Escaping of Output Vulnerability: Apache HTTP Server contains an improper escaping of output vulnerability in mod_rewrite that allows an attacker to map URLs to filesystem locations that are permitted to be served by the server but ar",
+        "is_cisa_kev": true
+      },
+      {
+        "id": "CVE-2025-24813",
+        "cvss": 9.8,
+        "summary": "[CISA KEV] Apache Tomcat Path Equivalence Vulnerability: Apache Tomcat contains a path equivalence vulnerability that allows a remote attacker to execute code, disclose information, or inject malicious content via a partial PUT request. This vulnerability c",
+        "is_cisa_kev": true
+      },
+      {
+        "id": "CVE-1999-0236",
+        "cvss": 7.5,
+        "summary": "ScriptAlias directory in NCSA and Apache httpd allowed attackers to read CGI programs.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-1999-0071",
+        "cvss": 7.5,
+        "summary": "Apache httpd cookie buffer overflow for versions 1.1.1 and earlier.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-1999-0107",
+        "cvss": 5.0,
+        "summary": "Buffer overflow in Apache 1.2.5 and earlier allows a remote attacker to cause a denial of service with a large number of GET requests containing a large number of / characters.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-1999-1199",
+        "cvss": 10.0,
+        "summary": "Apache WWW server 1.3.1 and earlier allows remote attackers to cause a denial of service (resource exhaustion) via a large number of MIME headers with the same name, aka the \"sioux\" vulnerability.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-1999-0448",
+        "cvss": 5.0,
+        "summary": "IIS 4.0 and Apache log HTTP request methods, regardless of how long they are, allowing a remote attacker to hide the URL they really request.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-1999-0678",
+        "cvss": 5.0,
+        "summary": "A default configuration of Apache on Debian GNU/Linux sets the ServerRoot to /usr/doc, which allows remote users to read documentation files for the entire server.",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "trainn:": {
+    "status": "success",
+    "technology": "Trainn",
+    "version": null,
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Get timely updates on security threats, vulnerabilities, and recommended solutions through Qualys security advisories, helping you secure your infrastructure.",
+        "url": "https://www.qualys.com/research/security-advisories"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security Advisories &amp; Bulletins Security advisories for Atlassian Data Center products are released on Tuesdays. Security Bulletins are released on the third Tuesday of every month. To search previous disclosures, see our Vulnerability Disclosure",
+        "url": "https://www.atlassian.com/trust/security/advisories"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "At cve.org, we provide the authoritative reference method for publicly known information-security vulnerabilities and exposures",
+        "url": "https://www.cve.org/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "google tag manager:": {
+    "status": "success",
+    "technology": "Google Tag Manager",
+    "version": null,
+    "cve_count": 6,
+    "cves": [
+      {
+        "id": "CVE-2008-7061",
+        "cvss": 4.3,
+        "summary": "The tooltip manager (chrome/views/tooltip_manager.cc) in Google Chrome 0.2.149.29 Build 1798 and possibly other versions before 0.2.149.30 allows remote attackers to cause a denial of service (CPU consumption or crash) via a tag with a long title att...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2022-1707",
+        "cvss": 6.1,
+        "summary": "The Google Tag Manager for WordPress plugin for WordPress is vulnerable to reflected Cross-Site Scripting via the s parameter due to the site search populating into the data layer of sites with insufficient sanitization in versions up to an including...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2022-1961",
+        "cvss": 5.5,
+        "summary": "The Google Tag Manager for WordPress (GTM4WP) plugin is vulnerable to Stored Cross-Site Scripting due to insufficient escaping via the `gtm4wp-options[scroller-contentid]` parameter found in the `~/public/frontend.php` file which allowed attackers wi...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2023-23801",
+        "cvss": 4.3,
+        "summary": "Cross-Site Request Forgery (CSRF) vulnerability in HasThemes Really Simple Google Tag Manager plugin <=\u00a01.0.6 versions.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2023-22693",
+        "cvss": 4.3,
+        "summary": "Cross-Site Request Forgery (CSRF) vulnerability in conlabzgmbh WP Google Tag Manager plugin <=\u00a01.1 versions.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2023-37467",
+        "cvss": 6.8,
+        "summary": "Discourse is an open source discussion platform. Prior to version 3.1.0.beta7 of the `beta` and `tests-passed` branches, a CSP (Content Security Policy) nonce reuse vulnerability was discovered could allow cross-site scripting (XSS) attacks to bypass...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "netlify:": {
+    "status": "success",
+    "technology": "Netlify",
+    "version": null,
+    "cve_count": 6,
+    "cves": [
+      {
+        "id": "CVE-2022-39239",
+        "cvss": 6.1,
+        "summary": "netlify-ipx is an on-Demand image optimization for Netlify using ipx. In versions prior to 1.2.3, an attacker can bypass the source image domain allowlist by sending specially crafted headers, causing the handler to load and return arbitrary images. ...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2023-38904",
+        "cvss": 5.4,
+        "summary": "A Cross Site Scripting (XSS) vulnerability in Netlify CMS v.2.10.192 allows a remote attacker to execute arbitrary code via a crafted payload to the body parameter of the new post function.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2024-56332",
+        "cvss": 5.3,
+        "summary": "Next.js is a React framework for building full-stack web applications. Starting in version 13.0.0 and prior to versions 13.5.8, 14.2.21, and 15.1.2, Next.js is vulnerable to a Denial of Service (DoS) attack that allows attackers to construct requests...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2025-54793",
+        "cvss": 6.1,
+        "summary": "Astro is a web framework for content-driven websites. In versions 5.2.0 through 5.12.7, there is an Open Redirect vulnerability in the trailing slash redirection logic when handling paths with double slashes. This allows an attacker to redirect users...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2026-54300",
+        "cvss": 5.3,
+        "summary": "@astrojs/netlify is an adapter that allows Astro to deploy your hybrid or server rendered site to Netlify. Prior to 7.0.13, @astrojs/netlify converts Astro image.remotePatterns into Netlify Image CDN images.remote_images regular expressions with broa...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2026-73425",
+        "cvss": 3.7,
+        "summary": "Astro is a web framework for content-driven websites. Prior to 8.1.2, the Astro Netlify adapter converts each image.remotePatterns entry into a regular expression written to .netlify/v1/config.json under images.remote_images for Netlify's Image CDN a...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "play:": {
+    "status": "success",
+    "technology": "Play",
+    "version": null,
+    "cve_count": 10,
+    "cves": [
+      {
+        "id": "CVE-2014-0502",
+        "cvss": 9.8,
+        "summary": "[CISA KEV] Adobe Flash Player Double Free Vulnerablity: Adobe Flash Player contains a double free vulnerability that allows a remote attacker to execute arbitrary code.",
+        "is_cisa_kev": true
+      },
+      {
+        "id": "CVE-2013-0648",
+        "cvss": 9.8,
+        "summary": "[CISA KEV] Adobe Flash Player Code Execution Vulnerability: Adobe Flash Player contains an unspecified vulnerability in the ExternalInterface ActionScript functionality that allows a remote attacker to execute arbitrary code via crafted SWF content.",
+        "is_cisa_kev": true
+      },
+      {
+        "id": "CVE-2013-0643",
+        "cvss": 9.8,
+        "summary": "[CISA KEV] Adobe Flash Player Incorrect Default Permissions Vulnerability: Adobe Flash Player contains an incorrect default permissions vulnerability in the Firefox sandbox that allows a remote attacker to execute arbitrary code via crafted SWF content. ",
+        "is_cisa_kev": true
+      },
+      {
+        "id": "CVE-2014-0497",
+        "cvss": 9.8,
+        "summary": "[CISA KEV] Adobe Flash Player Integer Underflow Vulnerablity: Adobe Flash Player contains an integer underflow vulnerability that allows a remote attacker to execute arbitrary code.",
+        "is_cisa_kev": true
+      },
+      {
+        "id": "CVE-1999-1110",
+        "cvss": 5.0,
+        "summary": "Windows Media Player ActiveX object as used in Internet Explorer 5.0 returns a specific error code when a file does not exist, which allows remote malicious web sites to determine the existence of files on the client.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-1999-1007",
+        "cvss": 7.6,
+        "summary": "Buffer overflow in VDO Live Player allows remote attackers to execute commands on the VDO client via a malformed .vdo file.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2000-0223",
+        "cvss": 7.2,
+        "summary": "Buffer overflow in the wmcdplay CD player program for the WindowMaker desktop allows local users to gain root privileges via a long parameter.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2000-0624",
+        "cvss": 7.5,
+        "summary": "Buffer overflow in Winamp 2.64 and earlier allows remote attackers to execute arbitrary commands via a long #EXTINF: extension in the M3U playlist.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2000-0929",
+        "cvss": 5.0,
+        "summary": "Microsoft Windows Media Player 7 allows attackers to cause a denial of service in RTF-enabled email clients via an embedded OCX control that is not closed properly, aka the \"OCX Attachment\" vulnerability.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2000-1112",
+        "cvss": 4.6,
+        "summary": "Microsoft Windows Media Player 7 executes scripts in custom skin (.WMS) files, which could allow remote attackers to gain privileges via a skin that contains a malicious script, aka the \".WMS Script Execution\" vulnerability.",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "jquery:1.6.18": {
+    "status": "success",
+    "technology": "jQuery",
+    "version": "1.6.18",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Incident Response Assistance and Non-NVD Related Technical Cyber Security Questions: US-CERT Security Operations Center Email: soc@us-cert.gov Phone: 1-888-282-0870",
+        "url": "https://nvd.nist.gov/vuln/detail/cve-2020-11022"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for npm package jquery-touchswipe 1.6.18",
+        "url": "https://security.snyk.io/package/npm/jquery-touchswipe/1.6.18"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "A Ghost CVE is a vulnerability identifier that appears in the wild \u2014 through GitHub Gists, security advisories, social media, or RSS feeds \u2014 yet remains marked as RESERVED or NOT_FOUND in the official CVE registries like NVD and MITRE. Also called &q",
+        "url": "https://cve.circl.lu/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "apache:2.4.41": {
+    "status": "success",
+    "technology": "Apache",
+    "version": "2.4.41",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2020-1934",
+        "cvss": 5.3,
+        "summary": "In Apache HTTP Server 2.4.0 to 2.4.41, mod_proxy_ftp may use uninitialized memory when proxying to a malicious FTP server.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2020-1927",
+        "cvss": 6.1,
+        "summary": "In Apache HTTP Server 2.4.0 to 2.4.41, redirects configured with mod_rewrite that were intended to be self-referential might be fooled by encoded newlines and redirect instead to an an unexpected URL within the request URL.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2020-13950",
+        "cvss": 7.5,
+        "summary": "Apache HTTP Server versions 2.4.41 to 2.4.46 mod_proxy_http can be made to crash (NULL pointer dereference) with specially crafted requests using both Content-Length and Transfer-Encoding headers, leading to a Denial of Service",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "apache http server:2.4.41": {
+    "status": "success",
+    "technology": "Apache HTTP Server",
+    "version": "2.4.41",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2020-1934",
+        "cvss": 5.3,
+        "summary": "In Apache HTTP Server 2.4.0 to 2.4.41, mod_proxy_ftp may use uninitialized memory when proxying to a malicious FTP server.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2020-1927",
+        "cvss": 6.1,
+        "summary": "In Apache HTTP Server 2.4.0 to 2.4.41, redirects configured with mod_rewrite that were intended to be self-referential might be fooled by encoded newlines and redirect instead to an an unexpected URL within the request URL.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2020-13950",
+        "cvss": 7.5,
+        "summary": "Apache HTTP Server versions 2.4.41 to 2.4.46 mod_proxy_http can be made to crash (NULL pointer dereference) with specially crafted requests using both Content-Length and Transfer-Encoding headers, leading to a Denial of Service",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "apache:2.4.52": {
+    "status": "success",
+    "technology": "Apache",
+    "version": "2.4.52",
+    "cve_count": 4,
+    "cves": [
+      {
+        "id": "CVE-2022-22719",
+        "cvss": 7.5,
+        "summary": "A carefully crafted request body can cause a read to a random memory area which could cause the process to crash. This issue affects Apache HTTP Server 2.4.52 and earlier.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2022-22720",
+        "cvss": 9.8,
+        "summary": "Apache HTTP Server 2.4.52 and earlier fails to close inbound connection when errors are encountered discarding the request body, exposing the server to HTTP Request Smuggling",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2022-22721",
+        "cvss": 9.1,
+        "summary": "If LimitXMLRequestBody is set to allow request bodies larger than 350MB (defaults to 1M) on 32 bit systems an integer overflow happens which later causes out of bounds writes. This issue affects Apache HTTP Server 2.4.52 and earlier.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2022-23943",
+        "cvss": 9.8,
+        "summary": "Out-of-bounds Write vulnerability in mod_sed of Apache HTTP Server allows an attacker to overwrite heap memory with possibly attacker provided data. This issue affects Apache HTTP Server 2.4 version 2.4.52 and prior versions.",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "apache http server:2.4.52": {
+    "status": "success",
+    "technology": "Apache HTTP Server",
+    "version": "2.4.52",
+    "cve_count": 4,
+    "cves": [
+      {
+        "id": "CVE-2022-22719",
+        "cvss": 7.5,
+        "summary": "A carefully crafted request body can cause a read to a random memory area which could cause the process to crash. This issue affects Apache HTTP Server 2.4.52 and earlier.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2022-22720",
+        "cvss": 9.8,
+        "summary": "Apache HTTP Server 2.4.52 and earlier fails to close inbound connection when errors are encountered discarding the request body, exposing the server to HTTP Request Smuggling",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2022-22721",
+        "cvss": 9.1,
+        "summary": "If LimitXMLRequestBody is set to allow request bodies larger than 350MB (defaults to 1M) on 32 bit systems an integer overflow happens which later causes out of bounds writes. This issue affects Apache HTTP Server 2.4.52 and earlier.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2022-23943",
+        "cvss": 9.8,
+        "summary": "Out-of-bounds Write vulnerability in mod_sed of Apache HTTP Server allows an attacker to overwrite heap memory with possibly attacker provided data. This issue affects Apache HTTP Server 2.4 version 2.4.52 and prior versions.",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "jquery:3.6.0": {
+    "status": "success",
+    "technology": "jQuery",
+    "version": "3.6.0",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "No assigned CVE affects jQuery core 3.7.1 at the time of writing; like 3.6.0, it sits above the last core security fix in 3.5.0. Alerts against 3.7.1 are almost always version-currency policy rules, jQuery UI or plugin findings, or misattributed olde",
+        "url": "https://safeguard.sh/resources/blog/jquery-3-6-0-vulnerabilities-exploitable"
+      },
+      {
+        "id": "CVE-2020-11022",
+        "cvss": "MEDIUM",
+        "summary": "The last security fixes to land in jQuery core were CVE-2020-11022 and CVE-2020-11023, both cross-site scripting issues resolved in 3.5.0 \u2014 a full release before 3.6.0 shipped in March 2021.",
+        "url": "https://safeguard.sh/resources/blog/jquery-3-6-0-vulnerabilities-guide"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Jquery in the CVE database",
+        "url": "https://app.opencve.io/cve/?vendor=jquery"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "nginx:1.28.2": {
+    "status": "success",
+    "technology": "nginx",
+    "version": "1.28.2",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Nginx in the CVE database",
+        "url": "https://app.opencve.io/cve/?vendor=nginx"
+      },
+      {
+        "id": "CVE-2013-2028",
+        "cvss": "MEDIUM",
+        "summary": "Advisory CVE-2013-2028 Not vulnerable: 1.5.0+, 1.4.1+ Vulnerable: 1.3.9-1.4.0 The patch pgp Vulnerabilities with Windows directory aliases Severity: medium Advisory CVE-2011-4963 Not vulnerable: 1.3.1+, 1.2.1+ Vulnerable: nginx/Windows 0.7.52-1.3.0 B",
+        "url": "https://nginx.org/en/security_advisories.html"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Docker image scan results for library/nginx:1.28.2. See all known vulnerabilities found by our Docker image vulnerability scanner.",
+        "url": "https://sliplane.io/tools/cve/library/nginx:1.28.2"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "apache:2.2.8": {
+    "status": "success",
+    "technology": "Apache",
+    "version": "2.2.8",
+    "cve_count": 2,
+    "cves": [
+      {
+        "id": "CVE-2008-2364",
+        "cvss": 5.0,
+        "summary": "The ap_proxy_http_process_response function in mod_proxy_http.c in the mod_proxy module in the Apache HTTP Server 2.0.63 and 2.2.8 does not limit the number of forwarded interim responses, which allows remote HTTP servers to cause a denial of service...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2022-29405",
+        "cvss": 6.5,
+        "summary": "In Apache Archiva, any registered user can reset password for any users. This is fixed in Archiva 2.2.8",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "apache http server:2.2.8": {
+    "status": "success",
+    "technology": "Apache HTTP Server",
+    "version": "2.2.8",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "This page lists all security vulnerabilities fixed in released versions of Apache HTTP Server 2.2. Each vulnerability is given a security impact rating by the Apache security team - please note that this rating may well vary from platform to platform",
+        "url": "https://httpd.apache.org/security/vulnerabilities_22.html"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Http Server in the CVE database",
+        "url": "https://app.opencve.io/cve/?product=http_server&vendor=apache"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Apache in the CVE database",
+        "url": "https://app.opencve.io/cve/?vendor=apache"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "php:5.2.4": {
+    "status": "success",
+    "technology": "PHP",
+    "version": "5.2.4",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Php in the CVE database",
+        "url": "https://app.opencve.io/cve/?vendor=php"
+      },
+      {
+        "id": "CVE-2009-1271",
+        "cvss": "MEDIUM",
+        "summary": "CVE-2009-1271 The JSON_parser function (ext/json/JSON_parser.c) in PHP 5.2.x prior to 5.2.9 allows remote malicious users to cause a denial of service (segmentation fault) via a malformed string to the json_decode API function.",
+        "url": "https://vulmon.com/searchpage?q=php+php+5.2.4"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "The PHP Security Advisories Database references known security vulnerabilities in various PHP projects and libraries. This database must not serve as the primary source of information for security issues, it is not authoritative for any referenced so",
+        "url": "https://github.com/FriendsOfPHP/security-advisories"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "mod_dav:2": {
+    "status": "success",
+    "technology": "mod_dav",
+    "version": "2",
+    "cve_count": 6,
+    "cves": [
+      {
+        "id": "CVE-2002-1593",
+        "cvss": 5.0,
+        "summary": "mod_dav in Apache before 2.0.42 does not properly handle versioning hooks, which may allow remote attackers to kill a child process via a null dereference and cause a denial of service (CPU consumption) in a preforked multi-processing module.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2003-0245",
+        "cvss": 5.0,
+        "summary": "Vulnerability in the apr_psprintf function in the Apache Portable Runtime (APR) library for Apache 2.0.37 through 2.0.45 allows remote attackers to cause a denial of service (crash) and possibly execute arbitrary code via long strings, as demonstrate...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2004-0809",
+        "cvss": 5.0,
+        "summary": "The mod_dav module in Apache 2.0.50 and earlier allows remote attackers to cause a denial of service (child process crash) via a certain sequence of LOCK requests for a location that allows WebDAV authoring access.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2010-1452",
+        "cvss": 5.0,
+        "summary": "The (1) mod_cache and (2) mod_dav modules in the Apache HTTP Server 2.2.x before 2.2.16 allow remote attackers to cause a denial of service (process crash) via a request that lacks a path.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2011-1752",
+        "cvss": 5.0,
+        "summary": "The mod_dav_svn module for the Apache HTTP Server, as distributed in Apache Subversion before 1.6.17, allows remote attackers to cause a denial of service (NULL pointer dereference and daemon crash) via a request for a baselined WebDAV resource, as e...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2013-1896",
+        "cvss": 4.3,
+        "summary": "mod_dav.c in the Apache HTTP Server before 2.2.25 does not properly determine whether DAV is enabled for a URI, which allows remote attackers to cause a denial of service (segmentation fault) via a MERGE request in which the URI is configured for han...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "mockservice:1.2.3": {
+    "status": "success",
+    "technology": "MockService",
+    "version": "1.2.3",
+    "cve_count": 1,
+    "cves": [
+      {
+        "id": "CVE-2023-99999",
+        "cvss": 9.8,
+        "summary": "Test vulnerability in MockService.",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  }
+}

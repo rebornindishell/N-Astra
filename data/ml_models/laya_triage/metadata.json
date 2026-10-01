@@ -1,0 +1,9 @@
+{
+  "created_at": 1790850359.4077907,
+  "num_samples": 1169,
+  "fp_count": 271,
+  "tp_count": 898,
+  "features": 5000,
+  "calibration": "sigmoid",
+  "pipeline_file": "laya_decision_pipeline.pkl"
+}

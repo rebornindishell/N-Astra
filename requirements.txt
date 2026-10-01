@@ -1,0 +1,33 @@
+# Core Web & API Framework
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.8.0
+python-multipart>=0.0.9
+python-dotenv>=1.0.1
+jinja2>=3.1.4
+requests>=2.32.0
+httpx>=0.27.0
+aiohttp>=3.9.5
+websockets>=13.0
+psutil>=5.9.8
+loguru>=0.7.2
+ratelimit>=2.2.1
+watchfiles>=0.24.0
+
+# AI, Machine Learning & Laya Triage Engine
+scikit-learn>=1.5.0
+numpy>=1.26.0
+scipy>=1.13.0
+onnxruntime>=1.18.0
+laya>=0.3.22
+huggingface_hub>=0.24.0
+transformers>=4.44.0
+torch>=2.4.0
+
+# Optional System-2 AI Providers
+google-genai>=2.0.0
+ollama>=0.3.0
+
+# DAST & Headless Crawling
+playwright>=1.46.0
+arjun>=2.2.7

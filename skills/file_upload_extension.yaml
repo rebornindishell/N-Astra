@@ -1,0 +1,26 @@
+id: file_upload_extension
+name: Unrestricted File Upload & Extension Bypass
+category: FILE_UPLOAD
+description: Probes file upload endpoints with alternate executable extensions (.php5, .phtml) and traversal filenames.
+wstg_id: WSTG-BUSL-09
+portswigger_category: file-upload
+severity: CRITICAL
+triggers:
+  content_types:
+    - multipart/form-data
+  param_names:
+    - avatar
+    - upload
+    - file
+    - attachment
+    - image
+mutations:
+  - label: php5_extension
+    value: "shell.php5"
+  - label: phtml_extension
+    value: "shell.phtml"
+  - label: traversal_filename
+    value: "..%2fshell.php"
+rag_query: unrestricted file upload php5 phtml webshell
+invariant_type: status_code
+repeater_tab_prefix: AI-FILE_UPLOAD

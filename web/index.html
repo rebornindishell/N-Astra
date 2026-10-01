@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>N-Astra | Autonomous Multi-Agent Offensive Security & CTEM Platform</title>
+  
+  <!-- Modern Typography: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome 6 for Crisp COTS Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Cytoscape.js for Attack Graph Studio -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+  
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- APP SHELL -->
+  <div class="app-shell">
+    
+    <!-- TOP GLOBAL COMMAND BAR -->
+    <header class="top-nav-bar">
+      <div class="nav-brand-section">
+        <div class="brand-logo">
+          <i class="fa-solid fa-bolt"></i>
+        </div>
+        <div class="brand-identity">
+          <div class="brand-title">N-ASTRA <span>SEC</span></div>
+          <div class="brand-subtitle">Autonomous Offensive Security & Zero-Shot Triage</div>
+        </div>
+      </div>
+
+      <!-- TARGET SCOPE SELECTOR -->
+      <div class="nav-scope-section">
+        <label for="globalScopeSelect" class="scope-label"><i class="fa-solid fa-crosshairs"></i> Scope:</label>
+        <div class="scope-select-wrapper">
+          <select id="globalScopeSelect" class="scope-select">
+            <option value="" disabled selected>Loading scopes...</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- TELEMETRY SYSTEM CHIPS -->
+      <div class="nav-telemetry-section">
+        <div class="telemetry-chip" id="chipLLM" title="LLM Neural Orchestrator Status">
+          <span class="pulse-dot green"></span>
+          <i class="fa-solid fa-brain"></i>
+          <span class="chip-text" id="chipLLMText">LLM: Ready</span>
+        </div>
+        <div class="telemetry-chip" id="chipOAST" title="Out-of-Band Listener Active on Port 8888">
+          <span class="pulse-dot green"></span>
+          <i class="fa-solid fa-satellite-dish"></i>
+          <span class="chip-text">OAST: Active</span>
+        </div>
+        <div class="telemetry-chip" id="chipWAF" title="Contextual WAF Evasion Engine">
+          <span class="pulse-dot green"></span>
+          <i class="fa-solid fa-fingerprint"></i>
+          <span class="chip-text">WAF Engine</span>
+        </div>
+        <div class="telemetry-chip" id="chipBurp" title="Burp Suite Enterprise Bridge">
+          <span class="pulse-dot" id="chipBurpDot"></span>
+          <i class="fa-solid fa-network-wired"></i>
+          <span class="chip-text" id="chipBurpText">Burp Bridge</span>
+        </div>
+      </div>
+
+      <!-- GLOBAL ACTIONS -->
+      <div class="nav-actions-section">
+        <div class="global-search-wrapper">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input type="text" id="globalSearchInput" placeholder="Search CVEs, endpoints, exploits... (Ctrl+K)" autocomplete="off">
+        </div>
+
+        <button class="btn btn-primary" id="btnOpenLaunchMission">
+          <i class="fa-solid fa-bolt"></i>
+          <span>Launch Mission</span>
+        </button>
+
+        <div class="dropdown-container">
+          <button class="btn btn-secondary" id="btnExportMenu">
+            <i class="fa-solid fa-file-export"></i>
+            <span>COTS Export</span>
+            <i class="fa-solid fa-chevron-down" style="font-size: 0.75rem;"></i>
+          </button>
+          <div class="dropdown-menu" id="exportDropdown">
+            <a href="#" class="dropdown-item" id="exportSarifLink">
+              <i class="fa-solid fa-code-commit text-cyan"></i>
+              <div>
+                <strong>OASIS SARIF v2.1.0</strong>
+                <small>GitHub / GitLab / Snyk Ingestion</small>
+              </div>
+            </a>
+            <a href="#" class="dropdown-item" id="exportJiraLink">
+              <i class="fa-brands fa-jira text-blue"></i>
+              <div>
+                <strong>Jira Software Tickets</strong>
+                <small>169 Auto-Triaged Issue Cards</small>
+              </div>
+            </a>
+            <a href="#" class="dropdown-item" id="exportSnowLink">
+              <i class="fa-solid fa-triangle-exclamation text-amber"></i>
+              <div>
+                <strong>ServiceNow SecOps</strong>
+                <small>SIR Incident Records JSON</small>
+              </div>
+            </a>
+            <a href="#" class="dropdown-item" id="exportHtmlLink">
+              <i class="fa-solid fa-file-shield text-emerald"></i>
+              <div>
+                <strong>Executive Audit Report</strong>
+                <small>Standalone Offline HTML Report</small>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN BODY: SIDEBAR + CONTENT AREA -->
+    <div class="app-body">
+      
+      <!-- COTS NAVIGATION SIDEBAR -->
+      <aside class="app-sidebar">
+        <nav class="sidebar-nav">
+          
+          <div class="nav-group-title">EXECUTIVE & ATTACK SURFACE</div>
+          <a href="#blast-radius" class="nav-link active" data-tab="blast-radius">
+            <i class="fa-solid fa-radiation"></i>
+            <span>Blast Radius & Posture</span>
+            <span class="badge badge-critical" id="sidebarBlastBadge">100</span>
+          </a>
+          <a href="#attack-graph" class="nav-link" data-tab="attack-graph">
+            <i class="fa-solid fa-diagram-project"></i>
+            <span>Attack Graph Studio</span>
+            <span class="badge badge-indigo">Graph</span>
+          </a>
+          <a href="#assets" class="nav-link" data-tab="assets">
+            <i class="fa-solid fa-server"></i>
+            <span>Asset Inventory</span>
+            <span class="badge badge-slate" id="sidebarAssetsBadge">0</span>
+          </a>
+
+          <div class="nav-group-title">VULNERABILITY INTELLIGENCE</div>
+          <a href="#findings" class="nav-link" data-tab="findings">
+            <i class="fa-solid fa-bug"></i>
+            <span>Security Findings & DAST</span>
+            <span class="badge badge-amber" id="sidebarFindingsBadge">0</span>
+          </a>
+          <a href="#bola" class="nav-link" data-tab="bola">
+            <i class="fa-solid fa-users-viewfinder"></i>
+            <span>Dual-Role BOLA Matrix</span>
+            <span class="badge badge-purple">BOLA</span>
+          </a>
+          <a href="#spa" class="nav-link" data-tab="spa">
+            <i class="fa-solid fa-code"></i>
+            <span>Headless SPA & Decompiler</span>
+            <span class="badge badge-cyan">SPA</span>
+          </a>
+          <a href="#api-spec" class="nav-link" data-tab="api-spec">
+            <i class="fa-solid fa-file-code"></i>
+            <span>API Spec Studio</span>
+            <span class="badge badge-slate">OpenAPI</span>
+          </a>
+
+          <div class="nav-group-title">OFFENSIVE ENGINES</div>
+          <a href="#waf" class="nav-link" data-tab="waf">
+            <i class="fa-solid fa-shield-virus"></i>
+            <span>WAF Detection & Evasion</span>
+            <span class="badge badge-emerald">WAF</span>
+          </a>
+          <a href="#oast" class="nav-link" data-tab="oast">
+            <i class="fa-solid fa-satellite"></i>
+            <span>Hybrid OAST Live Stream</span>
+            <span class="badge badge-cyan" id="sidebarOastBadge">0</span>
+          </a>
+          <a href="#brainstorm" class="nav-link" data-tab="brainstorm">
+            <i class="fa-solid fa-brain"></i>
+            <span>AI Brainstorm & Fuzzing</span>
+            <span class="badge badge-purple">AI</span>
+          </a>
+          <a href="#llm-stream" class="nav-link" data-tab="llm-stream">
+            <i class="fa-solid fa-comments"></i>
+            <span>Local LLM Live Stream</span>
+            <span class="badge badge-cyan" id="sidebarLlmBadge">0</span>
+          </a>
+
+          <div class="nav-group-title">ENTERPRISE SEC-OPS</div>
+          <a href="#devsecops" class="nav-link" data-tab="devsecops">
+            <i class="fa-solid fa-boxes-packing"></i>
+            <span>DevSecOps & Compliance</span>
+            <span class="badge badge-cyan">SARIF</span>
+          </a>
+          <a href="#terminal" class="nav-link" data-tab="terminal">
+            <i class="fa-solid fa-terminal"></i>
+            <span>Mission Terminal & DAG</span>
+            <span class="pulse-dot green" style="margin-left: auto;"></span>
+          </a>
+          <a href="#settings" class="nav-link" data-tab="settings">
+            <i class="fa-solid fa-sliders"></i>
+            <span>Connectors & Settings</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="user-profile-badge">
+            <div class="avatar"><i class="fa-solid fa-user-shield"></i></div>
+            <div class="user-info">
+              <div class="user-name">SecOps Lead</div>
+              <div class="user-role">Enterprise Admin</div>
+            </div>
+            <span class="status-indicator-dot online"></span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- MAIN CONTENT VIEW CANVAS -->
+      <main class="main-viewport">
+
+        <!-- ================================================================= -->
+        <!-- TAB 1: BLAST RADIUS & RISK POSTURE                                -->
+        <!-- ================================================================= -->
+        <section id="pane-blast-radius" class="view-pane active">
+          
+          <!-- EXECUTIVE HEADER METRICS -->
+          <div class="dashboard-grid-4">
+            
+            <!-- BLAST RADIUS GAUGE CARD -->
+            <div class="card metric-card blast-gauge-card">
+              <div class="card-header-compact">
+                <span class="card-title-eyebrow">CONTINUOUS RISK EXPOSURE</span>
+                <span class="badge badge-critical" id="brClassificationBadge">CRITICAL COMPROMISE</span>
+              </div>
+              <div class="blast-gauge-body">
+                <div class="gauge-dial-container">
+                  <svg class="gauge-svg" viewBox="0 0 100 100">
+                    <circle class="gauge-bg" cx="50" cy="50" r="42"></circle>
+                    <circle class="gauge-progress" id="gaugeCircle" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="0"></circle>
+                  </svg>
+                  <div class="gauge-dial-val">
+                    <span id="blastScoreVal">100</span>
+                    <small>/ 100</small>
+                  </div>
+                </div>
+                <div class="blast-metric-summary">
+                  <div class="risk-label">BLAST RADIUS SCORE</div>
+                  <div class="risk-desc" id="blastRecommendedAction">Immediate emergency response required. Host or database compromise paths active.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- COMPROMISED ASSETS CARD -->
+            <div class="card metric-card">
+              <div class="card-header-compact">
+                <span class="card-title-eyebrow">ASSETS IMPACTED</span>
+                <i class="fa-solid fa-server card-icon-muted"></i>
+              </div>
+              <div class="metric-number-huge text-critical" id="compromisedAssetsCount">5</div>
+              <div class="metric-subtext">Directly Compromised Crown Jewels</div>
+              <div class="tag-cloud" id="compromisedAssetsPills">
+                <span class="pill pill-critical">192.168.200.128</span>
+                <span class="pill pill-high">Port 3632 (Distccd)</span>
+                <span class="pill pill-high">Port 22 (SSH)</span>
+                <span class="pill pill-high">Port 5900 (VNC)</span>
+              </div>
+            </div>
+
+            <!-- ATTACK PATHS CARD -->
+            <div class="card metric-card">
+              <div class="card-header-compact">
+                <span class="card-title-eyebrow">EXPLOIT CHAINS</span>
+                <i class="fa-solid fa-route card-icon-muted"></i>
+              </div>
+              <div class="metric-number-huge text-amber" id="totalAttackChainsCount">6</div>
+              <div class="metric-subtext">Multi-Hop Lateral Paths Verified</div>
+              <div class="attack-chain-summary-bars">
+                <div class="chain-bar-row">
+                  <span>RCE Takeovers:</span>
+                  <strong class="text-critical">3 verified</strong>
+                </div>
+                <div class="chain-bar-row">
+                  <span>SQLi Exfiltration:</span>
+                  <strong class="text-amber">2 verified</strong>
+                </div>
+                <div class="chain-bar-row">
+                  <span>BOLA Account Takeover:</span>
+                  <strong class="text-purple">1 verified</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- MEAN TIME TO EXPLOIT CARD -->
+            <div class="card metric-card">
+              <div class="card-header-compact">
+                <span class="card-title-eyebrow">ATTACK SURFACE METRICS</span>
+                <i class="fa-solid fa-stopwatch card-icon-muted"></i>
+              </div>
+              <div class="metric-number-huge text-cyan">1.8s</div>
+              <div class="metric-subtext">Automated Proof-of-Exploit Velocity</div>
+              <div class="surface-stats-mini">
+                <div><span>Total Findings:</span> <strong id="metricTotalFindings">169</strong></div>
+                <div><span>Verified Proofs:</span> <strong class="text-emerald" id="metricVerifiedProofs">169</strong></div>
+                <div><span>Crown Jewel Exposure:</span> <strong class="text-critical">100%</strong></div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- VERIFIED ATTACK CHAINS LIST -->
+          <div class="section-block">
+            <div class="section-header">
+              <div>
+                <h2><i class="fa-solid fa-link"></i> Multi-Hop Exploit Chains & MITRE ATT&CK Paths</h2>
+                <p>Correlated vulnerability sequences demonstrating verifiable full-compromise kill chains.</p>
+              </div>
+              <button class="btn btn-sm btn-secondary" id="btnViewInGraphStudio">
+                <i class="fa-solid fa-diagram-project"></i> Open in Graph Studio
+              </button>
+            </div>
+
+            <div class="attack-chains-container" id="attackChainsList">
+              <!-- Dynamically rendered via app.js -->
+            </div>
+          </div>
+
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 2: ATTACK GRAPH STUDIO (CYTOSCAPE.JS)                         -->
+        <!-- ================================================================= -->
+        <section id="pane-attack-graph" class="view-pane">
+          <div class="graph-studio-layout">
+            
+            <!-- GRAPH CANVAS & TOOLBAR -->
+            <div class="graph-canvas-container">
+              <div class="graph-toolbar">
+                <div class="toolbar-group">
+                  <span class="toolbar-label">Layout:</span>
+                  <button class="btn btn-xs btn-outline active" data-layout="breadthfirst">Kill Chain Tree</button>
+                  <button class="btn btn-xs btn-outline" data-layout="cose">Force Directed</button>
+                  <button class="btn btn-xs btn-outline" data-layout="concentric">Concentric Rings</button>
+                </div>
+                <div class="toolbar-group">
+                  <button class="btn btn-xs btn-icon" id="btnGraphZoomIn" title="Zoom In"><i class="fa-solid fa-plus"></i></button>
+                  <button class="btn btn-xs btn-icon" id="btnGraphZoomOut" title="Zoom Out"><i class="fa-solid fa-minus"></i></button>
+                  <button class="btn btn-xs btn-icon" id="btnGraphFit" title="Fit to Screen"><i class="fa-solid fa-expand"></i></button>
+                  <button class="btn btn-xs btn-icon" id="btnGraphReset" title="Relayout"><i class="fa-solid fa-rotate"></i></button>
+                </div>
+                <div class="graph-legend">
+                  <span class="legend-item"><span class="legend-dot crown"></span> Crown Jewel</span>
+                  <span class="legend-item"><span class="legend-dot critical"></span> Critical Step</span>
+                  <span class="legend-item"><span class="legend-dot attack"></span> Exploit Node</span>
+                  <span class="legend-item"><span class="legend-dot asset"></span> Target Host</span>
+                </div>
+              </div>
+
+              <!-- CYTOSCAPE CONTAINER -->
+              <div id="cytoscapeContainer" class="cytoscape-canvas"></div>
+            </div>
+
+            <!-- NODE INSPECTOR DRAWER -->
+            <aside class="graph-inspector-panel" id="graphInspectorPanel">
+              <div class="inspector-header">
+                <h3><i class="fa-solid fa-circle-info"></i> Node Inspector</h3>
+                <span class="badge badge-slate" id="inspectorNodeType">Select Node</span>
+              </div>
+              <div class="inspector-body" id="inspectorBody">
+                <div class="empty-state-muted">
+                  <i class="fa-solid fa-hand-pointer"></i>
+                  <p>Click on any node in the attack graph to inspect exploit details, MITRE tactics, and wire proofs.</p>
+                </div>
+              </div>
+            </aside>
+
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 3: ASSET INVENTORY                                            -->
+        <!-- ================================================================= -->
+        <section id="pane-assets" class="view-pane">
+          <div class="section-header">
+            <div>
+              <h2><i class="fa-solid fa-server"></i> Discovered Asset Inventory</h2>
+              <p>Network perimeters, active HTTP services, exposed ports, and technology stacks.</p>
+            </div>
+            <div class="table-actions">
+              <input type="text" id="assetSearchFilter" class="input-filter" placeholder="Filter assets...">
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <table class="cots-table" id="assetsTable">
+              <thead>
+                <tr>
+                  <th>Hostname / Target</th>
+                  <th>IP Address</th>
+                  <th>Open Ports</th>
+                  <th>Web Server / Framework</th>
+                  <th>Discovered Technologies</th>
+                  <th>Findings</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="assetsTableBody">
+                <!-- Dynamically rendered -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 4: SECURITY FINDINGS & WIRE-LEVEL EVIDENCE                    -->
+        <!-- ================================================================= -->
+        <section id="pane-findings" class="view-pane">
+          
+          <!-- FILTER & SEARCH BAR -->
+          <div class="findings-filter-bar card">
+            <div class="filter-group">
+              <span class="filter-label"><i class="fa-solid fa-filter"></i> Severity:</span>
+              <button class="pill-filter active" data-sev="ALL">All (<span id="countAll">0</span>)</button>
+              <button class="pill-filter pill-critical" data-sev="CRITICAL">Critical (<span id="countCrit">0</span>)</button>
+              <button class="pill-filter pill-high" data-sev="HIGH">High (<span id="countHigh">0</span>)</button>
+              <button class="pill-filter pill-med" data-sev="MEDIUM">Medium (<span id="countMed">0</span>)</button>
+              <button class="pill-filter pill-low" data-sev="LOW">Low (<span id="countLow">0</span>)</button>
+            </div>
+            <div class="filter-group triage-filter-group" style="margin-left: 0.75rem; border-left: 1px solid var(--border-color, #27272a); padding-left: 0.75rem;">
+              <span class="filter-label"><i class="fa-solid fa-clipboard-check"></i> Triage:</span>
+              <button class="pill-filter triage-filter active" data-triage="ALL">All</button>
+              <button class="pill-filter triage-filter" data-triage="ACTIVE">Active</button>
+              <button class="pill-filter triage-filter" data-triage="NEW">Needs Triage</button>
+              <button class="pill-filter triage-filter" data-triage="FALSE_POSITIVE">False Positives</button>
+            </div>
+            <div class="filter-search-box">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" id="findingsSearchInput" placeholder="Filter by name, URL, parameter, CWE...">
+            </div>
+          </div>
+
+          <!-- FINDINGS TABLE -->
+          <div class="card table-card">
+            <table class="cots-table" id="findingsTable">
+              <thead>
+                <tr>
+                  <th style="width: 105px;">Severity</th>
+                  <th style="width: 105px;">Triage</th>
+                  <th style="width: 65px;">CVSS</th>
+                  <th>Vulnerability Name</th>
+                  <th>Vulnerable Endpoint / Parameter</th>
+                  <th style="width: 110px;">CVE / CWE</th>
+                  <th style="width: 90px;">Evidence</th>
+                  <th style="width: 140px; text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="findingsTableBody">
+                <!-- Dynamically rendered via app.js -->
+              </tbody>
+            </table>
+          </div>
+
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 5: DUAL-ROLE BOLA / BFLA MATRIX                               -->
+        <!-- ================================================================= -->
+        <section id="pane-bola" class="view-pane">
+          <div class="section-header">
+            <div>
+              <h2><i class="fa-solid fa-users-viewfinder"></i> Dual-Role BOLA & BFLA Authorization Matrix</h2>
+              <p>Differential session authorization audit comparing User A (Victim), User B (Attacker), and Anonymous access.</p>
+            </div>
+            <button class="btn btn-sm btn-primary" id="btnRunBolaTest">
+              <i class="fa-solid fa-play"></i> Run Dual-Role Probe
+            </button>
+          </div>
+
+          <div class="bola-matrix-container card">
+            <div class="matrix-header-row">
+              <div class="col-route">API Route / Object Endpoint</div>
+              <div class="col-actor">User A (Owner)</div>
+              <div class="col-actor">User B (Cross-Tenant)</div>
+              <div class="col-actor">Anonymous</div>
+              <div class="col-status">Authorization Boundary Posture</div>
+            </div>
+            <div class="matrix-body" id="bolaMatrixRows">
+              <!-- Loaded dynamically or mock for real endpoints -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 6: HEADLESS SPA & DECOMPILER                                  -->
+        <!-- ================================================================= -->
+        <section id="pane-spa" class="view-pane">
+          <div class="section-header">
+            <div>
+              <h2><i class="fa-solid fa-code"></i> Headless SPA & Source Map Decompiler</h2>
+              <p>Reconstructed frontend single page application routes, source file tree, and extracted API secrets.</p>
+            </div>
+          </div>
+
+          <div class="dashboard-grid-2">
+            
+            <!-- DISCOVERED CLIENT ROUTES -->
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-sitemap"></i> Client-Side SPA Routes</h3>
+                <span class="badge badge-cyan">DOM Extracted</span>
+              </div>
+              <div class="spa-route-list" id="spaRouteList">
+                <div class="route-item"><code>#/login</code> <span class="badge badge-slate">Authentication</span></div>
+                <div class="route-item"><code>#/admin</code> <span class="badge badge-critical">Privileged Route</span></div>
+                <div class="route-item"><code>#/dashboard</code> <span class="badge badge-indigo">Internal App</span></div>
+                <div class="route-item"><code>#/profile</code> <span class="badge badge-slate">User Profile</span></div>
+                <div class="route-item"><code>#/tokens</code> <span class="badge badge-amber">API Token Manager</span></div>
+                <div class="route-item"><code>#/audit-logs</code> <span class="badge badge-critical">Security Audit</span></div>
+              </div>
+            </div>
+
+            <!-- UNPACKED SOURCE MAPS & SECRETS -->
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-key"></i> Extracted API Secrets & Endpoints</h3>
+                <span class="badge badge-amber">Sourcemap Reconstructed</span>
+              </div>
+              <div class="secrets-list" id="spaSecretsList">
+                <div class="secret-item">
+                  <div class="secret-title"><i class="fa-solid fa-lock text-amber"></i> Internal API Route Leak:</div>
+                  <code>https://192.168.200.128/api/v1/internal/_debug</code>
+                </div>
+                <div class="secret-item">
+                  <div class="secret-title"><i class="fa-solid fa-key text-cyan"></i> Client Secret Token:</div>
+                  <code>jwt_signing_key: "secret" (Weak HS256 Secret)</code>
+                </div>
+                <div class="secret-item">
+                  <div class="secret-title"><i class="fa-solid fa-file-code text-purple"></i> Decompiled Source File:</div>
+                  <code>src/services/authService.ts (Line 42: exposed debug endpoint)</code>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 7: API SPECIFICATION STUDIO                                   -->
+        <!-- ================================================================= -->
+        <section id="pane-api-spec" class="view-pane">
+          <div class="section-header">
+            <div>
+              <h2><i class="fa-solid fa-file-code"></i> OpenAPI / Swagger / Postman Ingestion Studio</h2>
+              <p>Direct ingestion of API schema documents to synthesize structured fuzzing matrices.</p>
+            </div>
+          </div>
+
+          <div class="dashboard-grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-upload"></i> Upload or Paste API Specification</h3>
+              </div>
+              <form id="specIngestForm" class="spec-form">
+                <div class="form-group">
+                  <label>Format:</label>
+                  <select id="specFormatSelect" class="form-input">
+                    <option value="auto">Auto Detect (OpenAPI 3.0, Swagger 2.0, Postman v2.1)</option>
+                    <option value="openapi">OpenAPI 3.0 / Swagger 2.0</option>
+                    <option value="postman">Postman Collection v2.1</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Specification Content (JSON or YAML):</label>
+                  <textarea id="specContentArea" class="form-input code-font" rows="12" placeholder="Paste OpenAPI JSON/YAML or Postman collection here..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btnIngestSpec">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i> Ingest & Synthesize Endpoints
+                </button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-list-check"></i> Extracted Endpoints & Auth Parameters</h3>
+                <span class="badge badge-emerald" id="specEndpointsCount">0 Endpoints</span>
+              </div>
+              <div class="spec-endpoints-container" id="specEndpointsList">
+                <div class="empty-state-muted">
+                  <i class="fa-solid fa-cloud-arrow-up"></i>
+                  <p>Paste or upload a spec on the left to extract endpoints and test parameters.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 8: WAF DETECTION & SMART EVASION                              -->
+        <!-- ================================================================= -->
+        <section id="pane-waf" class="view-pane">
+          <div class="section-header">
+            <div>
+              <h2><i class="fa-solid fa-shield-virus"></i> Perimeter WAF Detection & Adaptive Evasion</h2>
+              <p>Perimeter firewall fingerprinting with contextual SQL comment interleaving, encoding, and IP spoofing.</p>
+            </div>
+          </div>
+
+          <div class="dashboard-grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-radar"></i> Live WAF Perimeter Probe</h3>
+              </div>
+              <form id="wafProbeForm" class="waf-form">
+                <div class="form-group">
+                  <label>Target URL:</label>
+                  <input type="text" id="wafTargetUrl" class="form-input" placeholder="e.g. http://192.168.200.128/dvwa/" value="http://192.168.200.128/dvwa/">
+                </div>
+                <div class="form-group">
+                  <label>Test Payload for Evasion:</label>
+                  <input type="text" id="wafCustomPayload" class="form-input code-font" value="1' UNION SELECT null, user, password FROM users--">
+                </div>
+                <button type="submit" class="btn btn-primary" id="btnProbeWaf">
+                  <i class="fa-solid fa-fingerprint"></i> Fingerprint Firewall & Generate Evasions
+                </button>
+              </form>
+
+              <div class="waf-result-box" id="wafResultBox" style="display: none; margin-top: 1.5rem;">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-layer-group"></i> Active Mutation Strategy Matrix</h3>
+              </div>
+              <div class="mutation-matrix-list" id="mutationMatrixList">
+                <div class="mutation-item">
+                  <div class="mutation-header">
+                    <strong>SQL Comment Interleaving</strong>
+                    <span class="badge badge-emerald">ModSecurity / Cloudflare Bypass</span>
+                  </div>
+                  <code>UNION/**/SELECT/**/null,/**/user,/**/password/**/FROM/**/users</code>
+                </div>
+                <div class="mutation-item">
+                  <div class="mutation-header">
+                    <strong>Double URL Encoding</strong>
+                    <span class="badge badge-cyan">F5 BIG-IP / AWS WAF Bypass</span>
+                  </div>
+                  <code>%2527%2520UNION%2520SELECT...</code>
+                </div>
+                <div class="mutation-item">
+                  <div class="mutation-header">
+                    <strong>Space to Inline Comment</strong>
+                    <span class="badge badge-purple">Imperva / Sucuri Bypass</span>
+                  </div>
+                  <code>1'/*%!50000SELECT*/...</code>
+                </div>
+                <div class="mutation-item">
+                  <div class="mutation-header">
+                    <strong>Unicode Normalization & Jitter</strong>
+                    <span class="badge badge-amber">Akamai Ghost Bypass</span>
+                  </div>
+                  <code>%u0027%u0020UNION%u0020... (Randomized 200-800ms Jitter)</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 9: HYBRID OAST LIVE EVENT STREAM                              -->
+        <!-- ================================================================= -->
+        <section id="pane-oast" class="view-pane">
+          <div class="section-header">
+            <div>
+              <h2><i class="fa-solid fa-satellite"></i> Hybrid Out-of-Band (OAST) Callback Monitor</h2>
+              <p>Live listener capturing blind SSRF, asynchronous RCE, and XXE DNS/HTTP callbacks.</p>
+            </div>
+            <button class="btn btn-sm btn-primary" id="btnGenOastPayload">
+              <i class="fa-solid fa-plus"></i> Generate Unique OAST Payload
+            </button>
+          </div>
+
+          <div class="dashboard-grid-3">
+            <div class="card">
+              <div class="card-header-compact">
+                <span class="card-title-eyebrow">LISTENER STATUS</span>
+                <span class="badge badge-emerald">RUNNING</span>
+              </div>
+              <div class="metric-number-huge text-emerald" id="oastStatusText">ACTIVE</div>
+              <div class="metric-subtext">Local Daemon HTTP/DNS Monitor</div>
+              <div class="code-box-mini">Port: 8888 | LAN: 192.168.200.1</div>
+            </div>
+
+            <div class="card">
+              <div class="card-header-compact">
+                <span class="card-title-eyebrow">TOTAL CALLBACKS</span>
+                <i class="fa-solid fa-bell card-icon-muted"></i>
+              </div>
+              <div class="metric-number-huge text-cyan" id="oastTotalEvents">0</div>
+              <div class="metric-subtext">Verified Inbound Triggers</div>
+            </div>
+
+            <div class="card">
+              <div class="card-header-compact">
+                <span class="card-title-eyebrow">PAYLOAD TESTER</span>
+                <i class="fa-solid fa-terminal card-icon-muted"></i>
+              </div>
+              <div class="oast-quick-test">
+                <div class="secret-title">Latest Trackable Callback URL:</div>
+                <code id="oastLatestPayloadUrl">http://192.168.200.1:8888/oast_preview</code>
+                <button class="btn btn-xs btn-secondary" id="btnCopyOastUrl" style="margin-top: 0.5rem;">
+                  <i class="fa-solid fa-copy"></i> Copy Test URL
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <h3><i class="fa-solid fa-clock-rotate-left"></i> Live Interaction Feed</h3>
+            <div class="card table-card">
+              <table class="cots-table" id="oastEventsTable">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Protocol</th>
+                    <th>Source IP</th>
+                    <th>Tracking Nonce / Hash</th>
+                    <th>Request Path & Headers</th>
+                    <th>Correlated Vulnerability</th>
+                  </tr>
+                </thead>
+                <tbody id="oastEventsBody">
+                  <tr>
+                    <td colspan="6" class="text-center text-muted" style="padding: 2rem;">
+                      <i class="fa-solid fa-satellite-dish fa-spin" style="font-size: 1.5rem; margin-bottom: 0.5rem; display: block;"></i>
+                      Listening for incoming out-of-band callbacks...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 10: AI BRAINSTORM & NUCLEI SYNTHESIS                          -->
+        <!-- ================================================================= -->
+        <section id="pane-brainstorm" class="view-pane">
+          <div class="section-header">
+            <div>
+              <h2><i class="fa-solid fa-brain"></i> Autonomous AI Brainstorm & Nuclei Synthesis</h2>
+              <p>Neural endpoint path extrapolation and custom Nuclei YAML template generation.</p>
+            </div>
+          </div>
+
+          <div class="dashboard-grid-2">
+            <div class="card">
+              <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <h3><i class="fa-solid fa-wand-magic-sparkles text-cyan"></i> AI Nuclei Template Generator</h3>
+                <span class="badge badge-indigo" id="templateSyntaxBadge">Ready</span>
+              </div>
+              <form id="templateGenForm" class="template-form">
+                <div class="form-group">
+                  <label>Vulnerability Description or Exploit Prompt:</label>
+                  <textarea id="templatePrompt" class="form-input" rows="4" placeholder="e.g. Detect Apache Struts2 S2-045 RCE via Content-Type header injection returning 'uid=0(root)'"></textarea>
+                </div>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                  <button type="submit" class="btn btn-primary" id="btnGenerateTemplate">
+                    <i class="fa-solid fa-microchip"></i> Synthesize Nuclei Template
+                  </button>
+                  <div id="templateGenStatusText" class="text-muted" style="font-size: 0.82rem;"></div>
+                </div>
+              </form>
+
+              <div id="templateGenProgress" style="display: none; margin-top: 1rem; padding: 1rem; background: rgba(6, 182, 212, 0.08); border-radius: 6px; border: 1px solid rgba(6, 182, 212, 0.2);">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                  <i class="fa-solid fa-spinner fa-spin text-cyan" style="font-size: 1.25rem;"></i>
+                  <div>
+                    <strong>Neural LLM Synthesizing Nuclei v3 YAML...</strong>
+                    <div class="text-muted" style="font-size: 0.8rem;">Querying local model with DAST matchers and protocol definitions. (10-30 seconds)</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="generated-yaml-box" id="generatedYamlBox" style="display: none; margin-top: 1rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                  <span class="text-muted" style="font-size: 0.8rem;"><i class="fa-solid fa-code"></i> Generated Nuclei v3 Template</span>
+                  <div style="display: flex; gap: 0.5rem;">
+                    <button type="button" class="btn btn-xs btn-outline" id="btnCopyGeneratedYaml"><i class="fa-solid fa-copy"></i> Copy YAML</button>
+                    <button type="button" class="btn btn-xs btn-outline" id="btnDownloadGeneratedYaml"><i class="fa-solid fa-download"></i> Save YAML</button>
+                  </div>
+                </div>
+                <pre style="max-height: 280px; overflow: auto; background: #0f172a; border-radius: 4px; padding: 0.75rem;"><code id="generatedYamlContent" style="color: #38bdf8; font-family: monospace; font-size: 0.8rem;"></code></pre>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <h3><i class="fa-solid fa-route text-emerald"></i> AI Path Prediction Fuzzer</h3>
+                <span class="badge badge-emerald" id="brainstormBadge">Invicti Engine</span>
+              </div>
+              <form id="brainstormFuzzForm" class="fuzz-form">
+                <div class="form-group">
+                  <label>Base Target URL:</label>
+                  <input type="text" id="brainstormBaseUrl" class="form-input" value="http://192.168.200.128/dvwa/">
+                </div>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                  <button type="submit" class="btn btn-secondary" id="btnRunBrainstormPredict">
+                    <i class="fa-solid fa-compass"></i> Extrapolate & Probe Endpoints
+                  </button>
+                  <div id="brainstormStatusText" class="text-muted" style="font-size: 0.82rem;"></div>
+                </div>
+              </form>
+
+              <div id="brainstormProgress" style="display: none; margin-top: 1rem; padding: 1rem; background: rgba(16, 185, 129, 0.08); border-radius: 6px; border: 1px solid rgba(16, 185, 129, 0.2);">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                  <i class="fa-solid fa-spinner fa-spin text-emerald" style="font-size: 1.25rem;"></i>
+                  <div>
+                    <strong id="brainstormProgressTitle">Extrapolating Hidden Architecture Paths...</strong>
+                    <div class="text-muted" id="brainstormProgressSub" style="font-size: 0.8rem;">Analyzing technology context (PHP, Apache) to predict shadow routes.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="fuzz-candidates-box" id="fuzzCandidatesBox" style="margin-top: 1rem; max-height: 280px; overflow-y: auto;">
+                <div class="empty-state-muted">
+                  <i class="fa-solid fa-magnifying-glass-chart"></i>
+                  <p>Run path prediction to uncover shadow APIs and hidden administration paths.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB: LOCAL LLM NEURAL DIALOGUE STREAM & AUDIT LOG                 -->
+        <!-- ================================================================= -->
+        <section id="pane-llm-stream" class="view-pane">
+          <div class="section-header">
+            <div>
+              <h2><i class="fa-solid fa-comments text-cyan"></i> Local LLM Live Dialogue & Audit Stream</h2>
+              <p>Real-time inspectable record of all prompts sent and raw completions generated by local Ollama / specialist models.</p>
+            </div>
+            <div class="table-actions">
+              <button class="btn btn-sm btn-outline" id="btnExportLlmLogs"><i class="fa-solid fa-download"></i> Export JSONL</button>
+              <button class="btn btn-sm btn-secondary" id="btnClearLlmLogs"><i class="fa-solid fa-trash"></i> Clear Stream</button>
+              <button class="btn btn-sm btn-primary" id="btnRefreshLlmLogs"><i class="fa-solid fa-rotate"></i> Refresh</button>
+            </div>
+          </div>
+
+          <!-- TOP METRIC ROW -->
+          <div class="dashboard-grid-4">
+            <div class="card metric-card">
+              <div class="card-header-compact">
+                <span class="card-title-eyebrow">TOTAL INTERACTIONS</span>
+                <i class="fa-solid fa-message card-icon-muted"></i>
+              </div>
+              <div class="metric-number-huge text-cyan" id="llmTotalCount">0</div>
+              <div class="metric-subtext">Requests & Responses Logged</div>
+            </div>
+            <div class="card metric-card">
+              <div class="card-header-compact">
+                <span class="card-title-eyebrow">ACTIVE LOCAL MODEL</span>
+                <i class="fa-solid fa-microchip card-icon-muted"></i>
+              </div>
+              <div class="metric-number-huge text-emerald" style="font-size: 1.35rem;" id="llmActiveModel">dolphin-mistral:7b</div>
+              <div class="metric-subtext" id="llmActiveHost">http://127.0.0.1:11434</div>
+            </div>
+            <div class="card metric-card">
+              <div class="card-header-compact">
+                <span class="card-title-eyebrow">AVG RESPONSE LATENCY</span>
+                <i class="fa-solid fa-stopwatch card-icon-muted"></i>
+              </div>
+              <div class="metric-number-huge text-indigo" id="llmAvgLatency">0 ms</div>
+              <div class="metric-subtext">On-Prem Inference Speed</div>
+            </div>
+            <div class="card metric-card">
+              <div class="card-header-compact">
+                <span class="card-title-eyebrow">PERSISTENT AUDIT LOG</span>
+                <i class="fa-solid fa-file-code card-icon-muted"></i>
+              </div>
+              <div class="metric-subtext" style="word-break: break-all; margin-top: 0.25rem;" id="llmLogFilePath">output/llm_conversations.jsonl</div>
+              <span class="badge badge-emerald" style="margin-top: 0.4rem; display: inline-block;">JSONL Stream Active</span>
+            </div>
+          </div>
+
+          <!-- SEARCH & FILTER BAR -->
+          <div class="card" style="margin-top: 1rem; padding: 0.75rem 1rem;">
+            <div style="display: flex; gap: 1rem; align-items: center;">
+              <div style="flex: 1; position: relative;">
+                <input type="text" id="llmSearchInput" class="form-input" placeholder="Filter interactions by prompt, parameter, target, or model response..." style="width: 100%;">
+              </div>
+              <select id="llmCallerFilter" class="form-input" style="width: 250px;">
+                <option value="">All Callers & Agents</option>
+                <option value="DAST Parameter Inferrer">DAST Parameter Inferrer</option>
+                <option value="DAST Differential Analyzer">DAST Differential Analyzer</option>
+                <option value="DAST Tactical Assistant">DAST Tactical Assistant</option>
+                <option value="MAF Agent">MAF Agent (Orchestrator)</option>
+                <option value="AI Path Prediction">AI Path Prediction</option>
+                <option value="Nuclei Template Engine">Nuclei Template Engine</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- LIVE CONVERSATION STREAM CONTAINER -->
+          <div class="llm-stream-container" id="llmStreamContainer" style="margin-top: 1rem; display: flex; flex-direction: column; gap: 1rem;">
+            <div class="empty-state-muted" id="llmStreamEmpty">
+              <i class="fa-solid fa-comments fa-bounce" style="font-size: 2rem; margin-bottom: 0.75rem; color: var(--accent-cyan);"></i>
+              <p>Waiting for platform <-> local LLM queries. Real-time prompts and model completions will stream here live.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 11: DEVSECOPS & COMPLIANCE HUB                                -->
+        <!-- ================================================================= -->
+        <section id="pane-devsecops" class="view-pane">
+          <div class="section-header">
+            <div>
+              <h2><i class="fa-solid fa-boxes-packing"></i> DevSecOps & Enterprise Issue Hub</h2>
+              <p>OASIS SARIF v2.1.0 telemetry, Jira Software batch issue cards, and ServiceNow SecOps integration.</p>
+            </div>
+            <div class="table-actions">
+              <button class="btn btn-sm btn-outline" id="btnDownloadSarifDirect"><i class="fa-solid fa-download"></i> Download SARIF</button>
+              <button class="btn btn-sm btn-outline" id="btnDownloadJiraDirect"><i class="fa-brands fa-jira"></i> Download Jira JSON</button>
+              <button class="btn btn-sm btn-outline" id="btnDownloadSnowDirect"><i class="fa-solid fa-file-invoice"></i> Download ServiceNow</button>
+            </div>
+          </div>
+
+          <div class="dashboard-grid-3">
+            
+            <!-- SARIF SUMMARY CARD -->
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-code-commit text-cyan"></i> OASIS SARIF v2.1.0</h3>
+                <span class="badge badge-cyan">Standardized</span>
+              </div>
+              <div class="sarif-preview-body">
+                <div class="stat-row"><span>SARIF Rules:</span> <strong id="sarifRulesCount">23 Rules</strong></div>
+                <div class="stat-row"><span>Total Results:</span> <strong id="sarifResultsCount">169 Findings</strong></div>
+                <div class="stat-row"><span>Schema:</span> <code>sarif-schema-2.1.0.json</code></div>
+                <div class="stat-row"><span>CI/CD Integration:</span> <strong class="text-emerald">GitHub Security Tab Ready</strong></div>
+              </div>
+            </div>
+
+            <!-- JIRA TICKETS CARD -->
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-brands fa-jira text-blue"></i> Jira Software Integration</h3>
+                <span class="badge badge-indigo">Triaged</span>
+              </div>
+              <div class="jira-preview-body">
+                <div class="stat-row"><span>Batch Issues:</span> <strong id="jiraTicketCount">169 Tickets</strong></div>
+                <div class="stat-row"><span>Project Key:</span> <code>SEC</code></div>
+                <div class="stat-row"><span>Severity Mapping:</span> <strong class="text-critical">Highest / High / Medium</strong></div>
+                <div class="stat-row"><span>Auto-Reproduction:</span> <strong class="text-emerald">cURL Embedded</strong></div>
+              </div>
+            </div>
+
+            <!-- SERVICENOW CARD -->
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-triangle-exclamation text-amber"></i> ServiceNow SecOps</h3>
+                <span class="badge badge-amber">Incident Mgmt</span>
+              </div>
+              <div class="snow-preview-body">
+                <div class="stat-row"><span>SIR Incidents:</span> <strong id="snowIncidentCount">169 Records</strong></div>
+                <div class="stat-row"><span>Category:</span> <code>Application Vulnerability</code></div>
+                <div class="stat-row"><span>Auto-Priority:</span> <strong class="text-critical">P1 (Critical) / P2 (High)</strong></div>
+                <div class="stat-row"><span>Assignment Group:</span> <code>AppSec Autonomous Swarm</code></div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- RECENT JIRA CARDS PREVIEW -->
+          <div class="section-block">
+            <h3><i class="fa-brands fa-jira"></i> Pre-Formatted Jira Issue Cards Preview</h3>
+            <div class="jira-cards-scroll" id="jiraCardsPreview">
+              <!-- Dynamically rendered -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 12: MISSION TERMINAL & LIVE DAG                               -->
+        <!-- ================================================================= -->
+        <section id="pane-terminal" class="view-pane">
+          <div class="section-header">
+            <div>
+              <h2><i class="fa-solid fa-terminal"></i> Mission Control Console & Sub-Agent DAG</h2>
+              <p>Real-time execution telemetry streaming from multi-agent orchestrator.</p>
+            </div>
+            <div class="table-actions">
+              <button class="btn btn-sm btn-secondary" id="btnClearTerminal"><i class="fa-solid fa-eraser"></i> Clear</button>
+            </div>
+          </div>
+
+          <!-- DAG AGENT EXECUTION PROGRESS -->
+          <div class="card dag-card">
+            <div class="dag-pipeline">
+              <div class="dag-step completed" id="dagStepRecon">
+                <div class="dag-circle"><i class="fa-solid fa-magnifying-glass"></i></div>
+                <div class="dag-label">1. Recon & EASM</div>
+                <div class="dag-status">Finished</div>
+              </div>
+              <div class="dag-connector completed"></div>
+              <div class="dag-step completed" id="dagStepFuzz">
+                <div class="dag-circle"><i class="fa-solid fa-brain"></i></div>
+                <div class="dag-label">2. Neural Discovery</div>
+                <div class="dag-status">Finished</div>
+              </div>
+              <div class="dag-connector completed"></div>
+              <div class="dag-step active" id="dagStepDast">
+                <div class="dag-circle"><i class="fa-solid fa-crosshairs"></i></div>
+                <div class="dag-label">3. Deep DAST & In-App</div>
+                <div class="dag-status">Active</div>
+              </div>
+              <div class="dag-connector"></div>
+              <div class="dag-step" id="dagStepChaining">
+                <div class="dag-circle"><i class="fa-solid fa-route"></i></div>
+                <div class="dag-label">4. Exploit Chaining</div>
+                <div class="dag-status">Queued</div>
+              </div>
+              <div class="dag-connector"></div>
+              <div class="dag-step" id="dagStepReporting">
+                <div class="dag-circle"><i class="fa-solid fa-file-shield"></i></div>
+                <div class="dag-label">5. DevSecOps Export</div>
+                <div class="dag-status">Queued</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LIVE TERMINAL CONSOLE -->
+          <div class="card terminal-card">
+            <div class="terminal-header" style="display: flex; align-items: center; justify-content: space-between;">
+              <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <div class="terminal-dots">
+                  <span class="dot red"></span>
+                  <span class="dot yellow"></span>
+                  <span class="dot green"></span>
+                </div>
+                <div class="terminal-title">Mission Execution & Scanner Terminal</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.6rem;">
+                <span id="terminalLogFileLabel" class="text-muted" style="font-size: 0.78rem; font-family: monospace;">live_scanners.log</span>
+                <button class="btn btn-xs btn-outline" id="btnReloadTargetLogs" title="Reload target scan logs"><i class="fa-solid fa-rotate"></i> Reload Logs</button>
+                <div class="terminal-status"><span class="pulse-dot green"></span> READY</div>
+              </div>
+            </div>
+            <div class="terminal-body" id="streamingTerminal">
+              <div class="term-line info">[00:00:01] [SYSTEM] Autonomous Security Swarm Orchestrator 4.0 initialized.</div>
+              <div class="term-line info">[00:00:02] [RECON] Starting perimeter asset discovery for target domain...</div>
+              <div class="term-line success">[00:00:03] [DISCOVERY] Ingested 169 findings with wire-level HTTP proof.</div>
+              <div class="term-line warning">[00:00:04] [CHAIN] Correlated 6 multi-hop lateral attack chains to crown jewel assets.</div>
+              <div class="term-line critical">[00:00:05] [BLAST] Blast Radius Score evaluated at 100/100 (CRITICAL_SYSTEM_COMPROMISE).</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 13: CONNECTORS & SETTINGS                                     -->
+        <!-- ================================================================= -->
+        <section id="pane-settings" class="view-pane">
+          <div class="section-header">
+            <div>
+              <h2><i class="fa-solid fa-sliders"></i> Platform Connectors & Settings</h2>
+              <p>Configure LLM neural orchestrator models, Burp Suite Enterprise proxy, and OAST collaborator.</p>
+            </div>
+          </div>
+
+          <div class="dashboard-grid-2">
+            
+            <!-- LLM SETTINGS -->
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-brain"></i> LLM Neural Orchestrator</h3>
+              </div>
+              <form id="settingsForm" class="settings-form">
+                <div class="form-group">
+                  <label>LLM Provider:</label>
+                  <select id="settingsLlmProvider" class="form-input">
+                    <option value="ollama">Ollama (Local Offline LLM)</option>
+                    <option value="openai">OpenAI (GPT-4o / O1)</option>
+                    <option value="anthropic">Anthropic Claude 3.5 Sonnet</option>
+                    <option value="gemini">Google Gemini Pro</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Ollama Host URL:</label>
+                  <input type="text" id="settingsOllamaHost" class="form-input" value="http://127.0.0.1:11434">
+                </div>
+                <div class="form-group">
+                  <label>Ollama Model Name:</label>
+                  <input type="text" id="settingsOllamaModel" class="form-input" value="qwen3:8b">
+                </div>
+                <button type="submit" class="btn btn-primary" id="btnSaveSettings">
+                  <i class="fa-solid fa-floppy-disk"></i> Save Engine Settings
+                </button>
+              </form>
+            </div>
+
+            <!-- BURP SUITE SETTINGS -->
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-network-wired"></i> Burp Suite Enterprise Bridge</h3>
+              </div>
+              <div class="settings-form">
+                <div class="form-group">
+                  <label>Burp REST API URL:</label>
+                  <input type="text" id="burpBaseUrl" class="form-input" value="http://127.0.0.1:1337">
+                </div>
+                <div class="form-group">
+                  <label>Burp API Key (Optional):</label>
+                  <input type="password" id="burpApiKey" class="form-input" placeholder="Optional enterprise token">
+                </div>
+                <button class="btn btn-secondary" id="btnTestBurp">
+                  <i class="fa-solid fa-plug"></i> Test Connection
+                </button>
+                <div id="burpTestResult" style="margin-top: 1rem; font-size: 0.85rem;"></div>
+              </div>
+            </div>
+
+            <!-- NUCLEI DAST SERVER DAEMON SETTINGS -->
+            <div class="card">
+              <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <h3><i class="fa-solid fa-server text-cyan"></i> Nuclei DAST Server Daemon</h3>
+                <span class="badge badge-slate" id="dastServerStatusBadge">Checking...</span>
+              </div>
+              <div class="settings-form">
+                <p class="text-muted" style="font-size: 0.84rem; margin-bottom: 0.75rem;">
+                  Persistent background microservice (<code>nuclei -dts -dast</code> on <code>127.0.0.1:9055</code>) enabling zero-overhead real-time in-app fuzzing.
+                </p>
+                <div style="display: flex; gap: 0.75rem;">
+                  <button class="btn btn-sm btn-success" id="btnStartDastServer"><i class="fa-solid fa-play"></i> Start Daemon</button>
+                  <button class="btn btn-sm btn-danger" id="btnStopDastServer"><i class="fa-solid fa-stop"></i> Stop Daemon</button>
+                  <button class="btn btn-sm btn-outline" id="btnRefreshDastServer"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                </div>
+                <div id="dastServerNotice" style="margin-top: 0.75rem; font-size: 0.82rem; color: var(--text-secondary);"></div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ACTIVE LEARNING & TRIAGE RULES MANAGER -->
+          <div class="card" style="margin-top: 1.5rem;">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+              <div>
+                <h3><i class="fa-solid fa-graduation-cap text-cyan"></i> Active Learning & Learned Triage Rules</h3>
+                <p class="text-muted" style="margin: 0; font-size: 0.85rem;">Fingerprint-based false-positive suppression engine. Memorizes benign HTTP signatures to auto-triage subsequent scans.</p>
+              </div>
+              <div style="display: flex; gap: 0.5rem;">
+                <button class="btn btn-xs btn-primary" id="btnOpenAddTriageRule"><i class="fa-solid fa-plus"></i> Add Suppression Rule</button>
+                <button class="btn btn-xs btn-outline" id="btnRefreshTriageRules"><i class="fa-solid fa-rotate"></i> Refresh Rules</button>
+              </div>
+            </div>
+            <div style="background: rgba(6, 182, 212, 0.08); border-left: 3px solid #06b6d4; padding: 0.75rem 1rem; border-radius: 4px; margin-top: 0.75rem; font-size: 0.82rem; line-height: 1.4;">
+              <strong><i class="fa-solid fa-circle-info text-cyan"></i> What is Active Learning?</strong>
+              When you mark a finding as False Positive with <em>Teach Active Learning</em>, or manually add a rule with <strong>Add Suppression Rule</strong>, the platform stores the exact fingerprint (URL regex, status code, and response length). In future scans, any finding matching these parameters is automatically triaged as FP, keeping your vulnerability dashboard clean from scanner repetition.
+            </div>
+            <div class="table-container" style="margin-top: 1rem; overflow-x: auto;">
+              <table class="cots-table" id="triageRulesTable">
+                <thead>
+                  <tr>
+                    <th style="width: 85px;">Rule ID</th>
+                    <th style="width: 140px;">Scope</th>
+                    <th>Path / Pattern</th>
+                    <th style="width: 75px;">Status</th>
+                    <th style="width: 95px;">Length Tol.</th>
+                    <th>Analyst Rationale</th>
+                    <th style="width: 75px;">Hits</th>
+                    <th style="width: 75px; text-align: right;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="triageRulesTableBody">
+                  <tr><td colspan="8" class="text-center text-muted" style="padding: 2rem;">No learned rules recorded yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- SLIDE-OUT EVIDENCE INSPECTOR DRAWER (VULNERABILITY WIRE-LEVEL DETAILS)  -->
+  <!-- ======================================================================= -->
+  <div class="evidence-drawer-backdrop" id="evidenceDrawerBackdrop"></div>
+  <aside class="evidence-drawer" id="evidenceDrawer">
+    <div class="drawer-header">
+      <div class="drawer-header-title">
+        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+          <span class="badge badge-critical" id="drawerSeverityBadge">CRITICAL</span>
+          <span class="badge badge-slate" id="drawerTriageBadge">NEW</span>
+        </div>
+        <h2 id="drawerFindingName">SQL Injection (Error-Based) on 'id'</h2>
+        <div class="drawer-endpoint-url" id="drawerEndpointUrl">http://192.168.200.128/dvwa/vulnerabilities/sqli/?id=1'</div>
+      </div>
+      <button class="btn-drawer-close" id="btnCloseDrawer"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <!-- TRIAGE CONTROL BAR -->
+    <div class="drawer-triage-panel" id="drawerTriagePanel">
+      <div class="triage-panel-info">
+        <span class="triage-label"><i class="fa-solid fa-user-shield"></i> Triage Status:</span>
+        <span id="drawerTriageStatusText" style="font-weight: 600;">Needs Triage</span>
+        <span id="drawerTriageReasonText" class="text-muted" style="font-size: 0.8rem; margin-left: 0.5rem;"></span>
+      </div>
+      <div class="triage-panel-actions">
+        <button class="btn btn-xs btn-success" id="btnDrawerConfirm"><i class="fa-solid fa-check"></i> Confirm</button>
+        <button class="btn btn-xs btn-danger" id="btnDrawerMarkFP"><i class="fa-solid fa-flag"></i> Mark False Positive</button>
+        <button class="btn btn-xs btn-outline" id="btnDrawerResetTriage" title="Reset finding triage status"><i class="fa-solid fa-rotate-left"></i></button>
+      </div>
+    </div>
+
+    <!-- AI TRIAGE ADVISOR -->
+    <div class="drawer-ai-advice" id="drawerAiAdvice" style="display: none;">
+      <i class="fa-solid fa-robot text-cyan"></i>
+      <div class="ai-advice-content">
+        <strong id="drawerAiAdviceTitle">AI Triage Recommendation:</strong>
+        <p id="drawerAiAdviceText" style="margin: 0.25rem 0 0 0; font-size: 0.82rem;"></p>
+      </div>
+    </div>
+
+    <!-- DRAWER TAB BUTTONS -->
+    <div class="drawer-tabs">
+      <button class="drawer-tab-btn active" data-dtab="request"><i class="fa-solid fa-arrow-up"></i> HTTP Request</button>
+      <button class="drawer-tab-btn" data-dtab="response"><i class="fa-solid fa-arrow-down"></i> HTTP Response</button>
+      <button class="drawer-tab-btn" data-dtab="reproduction"><i class="fa-solid fa-terminal"></i> Reproduction cURL</button>
+      <button class="drawer-tab-btn" data-dtab="remediation"><i class="fa-solid fa-shield-halved"></i> AI Root Cause & Fix</button>
+    </div>
+
+    <div class="drawer-content">
+      
+      <!-- HTTP REQUEST TAB -->
+      <div class="drawer-tab-pane active" id="dtab-request">
+        <div class="code-viewer-container">
+          <div class="code-viewer-header">
+            <span>Raw HTTP Request Packet</span>
+            <button class="btn btn-xs btn-outline" id="btnCopyRawReq"><i class="fa-solid fa-copy"></i> Copy</button>
+          </div>
+          <pre class="raw-code-pre"><code id="drawerRawRequest">GET /dvwa/vulnerabilities/sqli/?id=1' HTTP/1.1
+Host: 192.168.200.128
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)</code></pre>
+        </div>
+      </div>
+
+      <!-- HTTP RESPONSE TAB -->
+      <div class="drawer-tab-pane" id="dtab-response">
+        <div class="code-viewer-container">
+          <div class="code-viewer-header">
+            <span>Server Response (Payload Match Highlighted)</span>
+            <button class="btn btn-xs btn-outline" id="btnCopyRawResp"><i class="fa-solid fa-copy"></i> Copy</button>
+          </div>
+          <pre class="raw-code-pre"><code id="drawerRawResponse">HTTP/1.1 200 OK
+Server: Apache/2.2.8 (Ubuntu)
+
+&lt;pre&gt;You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near ''1''' at line 1&lt;/pre&gt;</code></pre>
+        </div>
+      </div>
+
+      <!-- REPRODUCTION CURL TAB -->
+      <div class="drawer-tab-pane" id="dtab-reproduction">
+        <div class="code-viewer-container">
+          <div class="code-viewer-header">
+            <span>1-Click Verified Reproduction cURL Command</span>
+            <button class="btn btn-xs btn-primary" id="btnCopyCurl"><i class="fa-solid fa-copy"></i> Copy cURL</button>
+          </div>
+          <pre class="raw-code-pre"><code id="drawerCurlCmd">curl -i -s 'http://192.168.200.128/dvwa/vulnerabilities/sqli/?id=1%27'</code></pre>
+        </div>
+        <div class="alert-box-info" style="margin-top: 1rem;">
+          <i class="fa-solid fa-circle-check text-emerald"></i>
+          <div>This command reproduces the exploit deterministically without false positives.</div>
+        </div>
+      </div>
+
+      <!-- AI ROOT CAUSE & REMEDIATION TAB -->
+      <div class="drawer-tab-pane" id="dtab-remediation">
+        <div class="remediation-section">
+          <h4><i class="fa-solid fa-triangle-exclamation text-critical"></i> Impact Analysis</h4>
+          <p id="drawerImpactText">Complete database compromise: attackers can read, modify, or delete sensitive application data, or execute arbitrary operating system commands via SQL extensions.</p>
+          
+          <h4 style="margin-top: 1.5rem;"><i class="fa-solid fa-wrench text-cyan"></i> Recommended Remediation</h4>
+          <p id="drawerRemediationText">Use parameterized prepared statements (e.g. PDO in PHP, PreparedStatement in Java) for all database queries. Never concatenate untrusted user input directly into SQL strings.</p>
+
+          <div class="cwe-pill-container" id="drawerCwePills" style="margin-top: 1rem;">
+            <span class="pill pill-slate">CWE-89 (SQL Injection)</span>
+            <span class="pill pill-slate">OWASP A03:2021 (Injection)</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- DRAWER FOOTER QUICK DEVSECOPS ACTIONS -->
+    <div class="drawer-footer">
+      <button class="btn btn-secondary" id="btnDrawerPushJira">
+        <i class="fa-brands fa-jira"></i> Push Jira Ticket
+      </button>
+      <button class="btn btn-secondary" id="btnDrawerPushSnow">
+        <i class="fa-solid fa-triangle-exclamation"></i> Create ServiceNow Incident
+      </button>
+      <button class="btn btn-outline" id="btnDrawerCopyCurlBottom">
+        <i class="fa-solid fa-terminal"></i> Copy cURL
+      </button>
+    </div>
+  </aside>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL: LAUNCH AUTONOMOUS MISSION                                        -->
+  <!-- ======================================================================= -->
+  <div class="modal-backdrop" id="launchMissionModalBackdrop"></div>
+  <div class="cots-modal" id="launchMissionModal">
+    <div class="modal-header">
+      <div class="modal-title">
+        <i class="fa-solid fa-bolt text-cyan"></i>
+        <span>Launch Autonomous Security Mission</span>
+      </div>
+      <button class="btn-modal-close" id="btnCloseMissionModal"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="launchMissionForm">
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Target Domain / URL / IP:</label>
+          <input type="text" id="missionTargetDomain" class="form-input" placeholder="e.g. 192.168.200.128 or vulnapp.id" required>
+        </div>
+        <div class="form-group">
+          <label>Playbook Strategy Profile:</label>
+          <select id="missionPlaybookSelect" class="form-input">
+            <option value="full_web_api_pentest">🚀 Full-Spectrum Pentest (Recon + Ports + DAST + BOLA + Chaining)</option>
+            <option value="dast_deep">🎯 Web Application DAST (Crawler + Fuzzing + In-App Exploitation)</option>
+            <option value="api_pentest">🧬 API Security & BOLA/BFLA Matrix Audit</option>
+            <option value="easm_recon">⚡ Fast EASM / Attack Surface Discovery</option>
+          </select>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-check-item">
+            <input type="checkbox" id="chkEnableDast" checked>
+            <label for="chkEnableDast">Enable Deep In-App DAST</label>
+          </div>
+          <div class="form-check-item">
+            <input type="checkbox" id="chkEnableBola" checked>
+            <label for="chkEnableBola">Enable Dual-Role BOLA Matrix</label>
+          </div>
+          <div class="form-check-item">
+            <input type="checkbox" id="chkEnableSpa" checked>
+            <label for="chkEnableSpa">Enable Headless SPA Crawler</label>
+          </div>
+          <div class="form-check-item">
+            <input type="checkbox" id="chkEnableWaf" checked>
+            <label for="chkEnableWaf">Enable WAF Adaptive Evasion</label>
+          </div>
+          <div class="form-check-item">
+            <input type="checkbox" id="chkEnableOast" checked>
+            <label for="chkEnableOast">Enable Out-of-Band (OAST) Monitor</label>
+          </div>
+          <div class="form-check-item">
+            <input type="checkbox" id="chkEnableBurp">
+            <label for="chkEnableBurp">Proxy Through Burp Suite</label>
+          </div>
+          <div class="form-check-item">
+            <input type="checkbox" id="chkEnableDastServer">
+            <label for="chkEnableDastServer">Nuclei Live DAST Daemon (:9055)</label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btnCancelMissionModal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="btnSubmitMission">
+          <i class="fa-solid fa-rocket"></i> Launch Autonomous Mission
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL: MARK FALSE POSITIVE & ACTIVE LEARNING                            -->
+  <!-- ======================================================================= -->
+  <div class="modal-backdrop" id="modalTriageFpBackdrop"></div>
+  <div class="cots-modal modal" id="modalTriageFp" style="max-width: 540px;">
+    <div class="modal-header">
+      <div class="modal-title">
+        <i class="fa-solid fa-flag text-danger"></i>
+        <h3>Triage Finding: Mark as False Positive</h3>
+      </div>
+      <button class="btn-modal-close" id="btnCloseTriageModal"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <p class="text-muted" style="margin-bottom: 1rem; font-size: 0.88rem;">
+        Specify the reason for marking this finding as a false positive. You can enable Active Learning to persistently remember this fingerprint and auto-suppress it in subsequent scans.
+      </p>
+
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label style="font-weight: 600; margin-bottom: 0.35rem; display: block;">Reason / Root Cause:</label>
+        <select class="form-input" id="triageReasonSelect">
+          <option value="Generic 403 WAF / Cloudflare deny-all block">Generic 403 WAF / Cloudflare deny-all block</option>
+          <option value="Expected 401 perimeter authentication boundary">Expected 401 perimeter authentication boundary</option>
+          <option value="Uniform catch-all error response (non-sensitive)">Uniform catch-all error response (non-sensitive)</option>
+          <option value="Known benign endpoint / test fixture">Known benign endpoint / test fixture</option>
+          <option value="custom">Custom Reason...</option>
+        </select>
+        <input type="text" class="form-input" id="triageCustomReason" placeholder="Enter custom triage notes..." style="display: none; margin-top: 0.5rem;">
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1rem; background: rgba(255, 255, 255, 0.03); padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border-color, #27272a);">
+        <label class="checkbox-label" style="display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer;">
+          <input type="checkbox" id="triageLearnRuleCheck" checked style="margin-top: 0.25rem;">
+          <div>
+            <strong>Teach Active Learning Engine</strong>
+            <div class="text-muted" style="font-size: 0.8rem; margin-top: 0.2rem;">
+              Remember this fingerprint (<span id="fpFingerprintSummary" style="color: var(--cyan, #06b6d4);"></span>) to automatically suppress matching false positives in future scans.
+            </div>
+          </div>
+        </label>
+      </div>
+
+      <div class="form-group" id="triageScopeGroup">
+        <label style="font-weight: 600; margin-bottom: 0.35rem; display: block;">Active Learning Scope:</label>
+        <div style="display: flex; gap: 1.5rem; margin-top: 0.25rem; font-size: 0.88rem;">
+          <label style="cursor: pointer; display: flex; align-items: center; gap: 0.35rem;"><input type="radio" name="triageScope" value="target" checked> This Target Only (<span id="triageTargetDomainName"></span>)</label>
+          <label style="cursor: pointer; display: flex; align-items: center; gap: 0.35rem;"><input type="radio" name="triageScope" value="global"> Global (All Targets)</label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" id="btnCancelTriage">Cancel</button>
+      <button type="button" class="btn btn-danger" id="btnSubmitTriageFP"><i class="fa-solid fa-check"></i> Mark False Positive</button>
+    </div>
+  </div>
+
+  <!-- ADD CUSTOM ACTIVE LEARNING TRIAGE RULE MODAL -->
+  <div class="modal-backdrop" id="modalBackdropAddRule"></div>
+  <div class="modal" id="modalAddTriageRule" style="max-width: 540px;">
+    <div class="modal-header">
+      <div class="modal-title">
+        <i class="fa-solid fa-graduation-cap text-cyan"></i>
+        <h3>Add Active Learning Suppression Rule</h3>
+      </div>
+      <button class="btn-modal-close" id="btnCloseAddRuleModal"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <p class="text-muted" style="margin-bottom: 1rem; font-size: 0.88rem;">
+        Manually define a fingerprint pattern to automatically suppress repetitive, non-exploitable scanner noise across current and future scans.
+      </p>
+
+      <div class="form-group" style="margin-bottom: 0.85rem;">
+        <label style="font-weight: 600; margin-bottom: 0.35rem; display: block;">Scope / Target Domain:</label>
+        <input type="text" class="form-input" id="newRuleTarget" placeholder="e.g. 192.168.200.128 or * for global">
+        <div class="text-muted" style="font-size: 0.75rem; margin-top: 0.2rem;">Use <code>*</code> to apply suppression rule globally across all targets.</div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0.85rem;">
+        <label style="font-weight: 600; margin-bottom: 0.35rem; display: block;">Path or URL Pattern:</label>
+        <input type="text" class="form-input" id="newRulePath" placeholder="e.g. /dvwa/index.php/*, /logout, *.png">
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; margin-bottom: 0.85rem;">
+        <div class="form-group">
+          <label style="font-weight: 600; margin-bottom: 0.35rem; display: block; font-size: 0.82rem;">HTTP Status:</label>
+          <input type="number" class="form-input" id="newRuleStatus" placeholder="e.g. 200 (optional)">
+        </div>
+        <div class="form-group">
+          <label style="font-weight: 600; margin-bottom: 0.35rem; display: block; font-size: 0.82rem;">Length (Bytes):</label>
+          <input type="number" class="form-input" id="newRuleLength" placeholder="e.g. 4497 (optional)">
+        </div>
+        <div class="form-group">
+          <label style="font-weight: 600; margin-bottom: 0.35rem; display: block; font-size: 0.82rem;">Tolerance (±B):</label>
+          <input type="number" class="form-input" id="newRuleTolerance" value="25">
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0.85rem;">
+        <label style="font-weight: 600; margin-bottom: 0.35rem; display: block;">Analyst Rationale / Reason:</label>
+        <input type="text" class="form-input" id="newRuleReason" placeholder="e.g. Default welcome page catch-all / benign redirect">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" id="btnCancelAddRule">Cancel</button>
+      <button type="button" class="btn btn-primary" id="btnSaveTriageRule"><i class="fa-solid fa-check"></i> Save Suppression Rule</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

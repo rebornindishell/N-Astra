@@ -1,0 +1,27 @@
+id: csrf_state_change
+name: Cross-Site Request Forgery on State-Changing Action
+category: CSRF
+description: Checks if sensitive state-changing endpoints process requests without validating anti-CSRF tokens or enforcing SameSite cookies.
+wstg_id: WSTG-SESS-05
+portswigger_category: csrf
+severity: MEDIUM
+triggers:
+  methods:
+    - POST
+    - PUT
+    - DELETE
+  param_names:
+    - email
+    - password
+    - transfer
+    - delete
+    - update
+    - role
+    - status
+mutations:
+  - label: stripped_csrf_token
+    value: ""
+    param: csrf_token
+rag_query: cross site request forgery csrf token missing samesite
+invariant_type: status_code
+repeater_tab_prefix: AI-CSRF

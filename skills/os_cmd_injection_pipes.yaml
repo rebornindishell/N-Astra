@@ -1,0 +1,35 @@
+id: os_cmd_injection_pipes
+name: OS Command Injection via Shell Separators
+category: COMMAND_INJECTION
+description: Injects command chaining characters (| & ; `) with operating system commands (id, whoami) and OAST collaborator callbacks.
+wstg_id: WSTG-INPV-12
+portswigger_category: os-command-injection
+severity: CRITICAL
+triggers:
+  param_names:
+    - ip
+    - host
+    - hostname
+    - cmd
+    - command
+    - exec
+    - ping
+    - domain
+    - target
+    - query
+    - addr
+  param_locations:
+    - query
+    - form_body
+mutations:
+  - label: pipe_whoami
+    value: "| whoami"
+  - label: semicolon_id
+    value: "; id"
+  - label: ampersand_whoami
+    value: "& whoami"
+  - label: backtick_id
+    value: "`id`"
+rag_query: os command injection rce whoami pipe semicolon
+invariant_type: cmdi_invariant
+repeater_tab_prefix: AI-COMMAND_INJECTION

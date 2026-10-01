@@ -1,0 +1,28 @@
+id: mass_assignment_role
+name: Mass Assignment & Privilege Property Injection
+category: MASS_ASSIGNMENT
+description: Injects unprompted administrative properties (role, is_admin, admin) into request bodies to escalate privileges.
+wstg_id: WSTG-APIT-03
+portswigger_category: api-testing
+severity: HIGH
+triggers:
+  methods:
+    - POST
+    - PUT
+    - PATCH
+  content_types:
+    - json
+    - form
+mutations:
+  - label: role_admin
+    value: "admin"
+    param: role
+  - label: is_admin_true
+    value: true
+    param: is_admin
+  - label: admin_flag
+    value: 1
+    param: admin
+rag_query: mass assignment privilege escalation json role admin is_admin
+invariant_type: json_property_reflection
+repeater_tab_prefix: AI-MASS_ASSIGNMENT

@@ -1,0 +1,24 @@
+id: dvwa-command-execution
+info:
+  name: DVWA Command Execution (Remote Code Execution)
+  author: sec-agi
+  severity: critical
+  description: Detects command injection vulnerability on DVWA ping form
+  tags: cmdi,dast,rce,dvwa
+
+http:
+  - method: POST
+    path:
+      - "{{BaseURL}}/vulnerabilities/exec/"
+    body: "ip=127.0.0.1%3B+id&submit=submit"
+    headers:
+      Content-Type: application/x-www-form-urlencoded
+    matchers-condition: and
+    matchers:
+      - type: regex
+        regex:
+          - "uid=[0-9]+\\([a-z0-9_\\-]+\\) gid=[0-9]+\\([a-z0-9_\\-]+\\)"
+        part: body
+      - type: status
+        status:
+          - 200

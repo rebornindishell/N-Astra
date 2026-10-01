@@ -1,0 +1,24 @@
+id: prototype_pollution
+name: JavaScript Prototype Pollution
+category: PROTOTYPE_POLLUTION
+description: Injects __proto__ or constructor.prototype keys into JSON payloads or query strings.
+wstg_id: WSTG-CLNT-14
+portswigger_category: prototype-pollution
+severity: HIGH
+triggers:
+  content_types:
+    - json
+  param_names:
+    - settings
+    - config
+    - profile
+    - user
+    - data
+mutations:
+  - label: proto_property_injection
+    value: '{"__proto__": {"ai_polluted": true}}'
+  - label: constructor_prototype
+    value: '{"constructor": {"prototype": {"ai_polluted": true}}}'
+rag_query: prototype pollution proto constructor prototype
+invariant_type: json_property_reflection
+repeater_tab_prefix: AI-PROTOTYPE_POLLUTION

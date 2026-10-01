@@ -1,0 +1,31 @@
+id: nosql_operator_injection
+name: NoSQL Operator Injection ($ne / $regex)
+category: NOSQLI
+description: Injects MongoDB operators ($ne, $regex) into JSON or query parameters to bypass auth and filter restrictions.
+wstg_id: WSTG-INPV-06
+portswigger_category: nosql-injection
+severity: CRITICAL
+triggers:
+  param_names:
+    - user
+    - username
+    - password
+    - token
+    - search
+    - filter
+    - id
+    - login
+  param_locations:
+    - query
+    - form_body
+    - json_body
+mutations:
+  - label: nosql_ne_not_null
+    value: '{"$ne": null}'
+  - label: nosql_regex_wildcard
+    value: '{"$regex": ".*"}'
+  - label: nosql_gt_empty
+    value: '{"$gt": ""}'
+rag_query: nosql injection mongodb operator ne regex bypass
+invariant_type: nosqli_differential
+repeater_tab_prefix: AI-NOSQLI

@@ -1,0 +1,2590 @@
+{
+  "tech_to_vulns": {
+    "node": [
+      "prototype-pollution",
+      "nosql-injection",
+      "server-side-template-injection",
+      "cors"
+    ],
+    "express": [
+      "prototype-pollution",
+      "nosql-injection",
+      "server-side-template-injection"
+    ],
+    "python": [
+      "server-side-template-injection",
+      "sql-injection",
+      "ssrf"
+    ],
+    "flask": [
+      "server-side-template-injection",
+      "sql-injection"
+    ],
+    "django": [
+      "sql-injection",
+      "csrf",
+      "ssrf"
+    ],
+    "php": [
+      "file-upload-vulnerabilities",
+      "path-traversal",
+      "sql-injection",
+      "command-injection"
+    ],
+    "java": [
+      "insecure-deserialization",
+      "xxe",
+      "ssrf",
+      "sql-injection"
+    ],
+    "tomcat": [
+      "access-control-vulnerabilities",
+      "information-disclosure",
+      "path-traversal"
+    ],
+    "graphql": [
+      "graphql-api-vulnerabilities",
+      "information-disclosure",
+      "access-control-vulnerabilities"
+    ],
+    "rest": [
+      "api-testing",
+      "access-control-vulnerabilities",
+      "authentication"
+    ]
+  },
+  "param_to_vulns": {
+    "id": [
+      "API1: Broken Object Level Authorization (BOLA)",
+      "SQL Injection",
+      "IDOR"
+    ],
+    "user_id": [
+      "API1: Broken Object Level Authorization (BOLA)",
+      "IDOR",
+      "Account Takeover"
+    ],
+    "account": [
+      "API1: Broken Object Level Authorization (BOLA)",
+      "IDOR"
+    ],
+    "url": [
+      "Server-Side Request Forgery (SSRF)",
+      "Open Redirect"
+    ],
+    "redirect": [
+      "Open Redirect",
+      "OAuth Redirect URI Tampering"
+    ],
+    "callback": [
+      "OAuth Authentication Bypass",
+      "Cross-Origin Resource Sharing (CORS)"
+    ],
+    "file": [
+      "Directory / Path Traversal",
+      "File Upload Vulnerabilities",
+      "LFI"
+    ],
+    "path": [
+      "Directory / Path Traversal",
+      "SSRF"
+    ],
+    "query": [
+      "SQL Injection",
+      "NoSQL Injection",
+      "GraphQL API Vulnerabilities"
+    ],
+    "q": [
+      "SQL Injection",
+      "Cross-Site Scripting (XSS)"
+    ],
+    "template": [
+      "Server-Side Template Injection (SSTI)"
+    ],
+    "token": [
+      "JWT Authentication Bypass",
+      "Broken Authentication"
+    ]
+  },
+  "vuln_to_labs": {
+    "sql-injection": [
+      {
+        "title": "Lab: SQL injection vulnerability in WHERE clause allowing retrieval of hidden data",
+        "url": "https://portswigger.net/web-security/sql-injection/lab-retrieve-hidden-data",
+        "solution_preview": "Solution\nUse Burp Suite to intercept and modify the request that sets the product category filter.\nModify the\ncategory\nparameter, giving it the value\n'+OR+1=1--\nSubmit the request, and verify that the..."
+      },
+      {
+        "title": "Lab: SQL injection vulnerability allowing login bypass",
+        "url": "https://portswigger.net/web-security/sql-injection/lab-login-bypass",
+        "solution_preview": "Solution\nUse Burp Suite to intercept and modify the login request.\nModify the\nusername\nparameter, giving it the value:\nadministrator'--..."
+      },
+      {
+        "title": "Lab: SQL injection attack, querying the database type and version on Oracle",
+        "url": "https://portswigger.net/web-security/sql-injection/examining-the-database/lab-querying-database-version-oracle",
+        "solution_preview": "Hint\nOn Oracle databases, every\nSELECT\nstatement must specify a table to select\nFROM\n. If your\nUNION SELECT\nattack does not query from a table, you will still need to include the\nFROM\nkeyword followed..."
+      },
+      {
+        "title": "Lab: SQL injection attack, querying the database type and version on MySQL and Microsoft",
+        "url": "https://portswigger.net/web-security/sql-injection/examining-the-database/lab-querying-database-version-mysql-microsoft",
+        "solution_preview": "Hint\nYou can find some useful payloads on our\nSQL injection cheat sheet\n...."
+      },
+      {
+        "title": "Lab: SQL injection attack, listing the database contents on non-Oracle databases",
+        "url": "https://portswigger.net/web-security/sql-injection/examining-the-database/lab-listing-database-contents-non-oracle",
+        "solution_preview": "Hint\nYou can find some useful payloads on our\nSQL injection cheat sheet\n...."
+      },
+      {
+        "title": "Lab: SQL injection attack, listing the database contents on Oracle",
+        "url": "https://portswigger.net/web-security/sql-injection/examining-the-database/lab-listing-database-contents-oracle",
+        "solution_preview": "Hint\nOn Oracle databases, every\nSELECT\nstatement must specify a table to select\nFROM\n. If your\nUNION SELECT\nattack does not query from a table, you will still need to include the\nFROM\nkeyword followed..."
+      },
+      {
+        "title": "Lab: SQL injection UNION attack, determining the number of columns returned by the query",
+        "url": "https://portswigger.net/web-security/sql-injection/union-attacks/lab-determine-number-of-columns",
+        "solution_preview": "Solution\nUse Burp Suite to intercept and modify the request that sets the product category filter.\nModify the\ncategory\nparameter, giving it the value\n'+UNION+SELECT+NULL--\n. Observe that an error occu..."
+      },
+      {
+        "title": "Lab: SQL injection UNION attack, finding a column containing text",
+        "url": "https://portswigger.net/web-security/sql-injection/union-attacks/lab-find-column-containing-text",
+        "solution_preview": "Solution\nUse Burp Suite to intercept and modify the request that sets the product category filter.\nDetermine the\nnumber of columns that are being returned by the query\n. Verify that the query is retur..."
+      },
+      {
+        "title": "Lab: SQL injection UNION attack, retrieving data from other tables",
+        "url": "https://portswigger.net/web-security/sql-injection/union-attacks/lab-retrieve-data-from-other-tables",
+        "solution_preview": "Solution\nUse Burp Suite to intercept and modify the request that sets the product category filter.\nDetermine the\nnumber of columns that are being returned by the query\nand\nwhich columns contain text d..."
+      },
+      {
+        "title": "Lab: SQL injection UNION attack, retrieving multiple values in a single column",
+        "url": "https://portswigger.net/web-security/sql-injection/union-attacks/lab-retrieve-multiple-values-in-single-column",
+        "solution_preview": "Hint\nYou can find some useful payloads on our\nSQL injection cheat sheet\n...."
+      },
+      {
+        "title": "Lab: Blind SQL injection with conditional responses",
+        "url": "https://portswigger.net/web-security/sql-injection/blind/lab-conditional-responses",
+        "solution_preview": "Hint\nYou can assume that the password only contains lowercase, alphanumeric characters...."
+      },
+      {
+        "title": "Lab: Blind SQL injection with conditional errors",
+        "url": "https://portswigger.net/web-security/sql-injection/blind/lab-conditional-errors",
+        "solution_preview": "Hint\nThis lab uses an Oracle database. For more information, see the\nSQL injection cheat sheet\n...."
+      },
+      {
+        "title": "Lab: Visible error-based SQL injection",
+        "url": "https://portswigger.net/web-security/sql-injection/blind/lab-sql-injection-visible-error-based",
+        "solution_preview": "Solution\nUsing Burp's built-in browser, explore the lab functionality.\nGo to the\nProxy > HTTP history\ntab and find a\nGET /\nrequest that contains a\nTrackingId\ncookie.\nIn Repeater, append a single quote..."
+      },
+      {
+        "title": "Lab: Blind SQL injection with time delays",
+        "url": "https://portswigger.net/web-security/sql-injection/blind/lab-time-delays",
+        "solution_preview": "Hint\nYou can find some useful payloads on our\nSQL injection cheat sheet\n...."
+      },
+      {
+        "title": "Lab: Blind SQL injection with time delays and information retrieval",
+        "url": "https://portswigger.net/web-security/sql-injection/blind/lab-time-delays-info-retrieval",
+        "solution_preview": "Hint\nYou can find some useful payloads on our\nSQL injection cheat sheet\n...."
+      },
+      {
+        "title": "Lab: Blind SQL injection with out-of-band interaction",
+        "url": "https://portswigger.net/web-security/sql-injection/blind/lab-out-of-band",
+        "solution_preview": "Hint\nYou can find some useful payloads on our\nSQL injection cheat sheet\n...."
+      },
+      {
+        "title": "Lab: Blind SQL injection with out-of-band data exfiltration",
+        "url": "https://portswigger.net/web-security/sql-injection/blind/lab-out-of-band-data-exfiltration",
+        "solution_preview": "Hint\nYou can find some useful payloads on our\nSQL injection cheat sheet\n...."
+      },
+      {
+        "title": "Lab: SQL injection with filter bypass via XML encoding",
+        "url": "https://portswigger.net/web-security/sql-injection/lab-sql-injection-with-filter-bypass-via-xml-encoding",
+        "solution_preview": "Hint\nA web application firewall (WAF) will block requests that contain obvious signs of a SQL injection attack. You'll need to find a way to obfuscate your malicious query to bypass this filter. We re..."
+      }
+    ],
+    "cross-site-scripting": [
+      {
+        "title": "Lab: Reflected XSS into HTML context with nothing encoded",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/reflected/lab-html-context-nothing-encoded",
+        "solution_preview": "Solution\nCopy and paste the following into the search box:\n<script>alert(1)</script>\nClick \"Search\"...."
+      },
+      {
+        "title": "Lab: Stored XSS into HTML context with nothing encoded",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/stored/lab-html-context-nothing-encoded",
+        "solution_preview": "Solution\nEnter the following into the comment box:\n<script>alert(1)</script>\nEnter a name, email and website.\nClick \"Post comment\".\nGo back to the blog...."
+      },
+      {
+        "title": "Lab: DOM XSS indocument.writesink using sourcelocation.search",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/dom-based/lab-document-write-sink",
+        "solution_preview": "Solution\nEnter a random alphanumeric string into the search box.\nRight-click and inspect the element, and observe that your random string has been placed inside an\nimg src\nattribute.\nBreak out of the\n..."
+      },
+      {
+        "title": "Lab: DOM XSS ininnerHTMLsink using sourcelocation.search",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/dom-based/lab-innerhtml-sink",
+        "solution_preview": "Solution\nEnter the following into the into the search box:\n<img src=1 onerror=alert(1)>\nClick \"Search\".\nThe value of the\nsrc\nattribute is invalid and throws an error. This triggers the\nonerror\nevent h..."
+      },
+      {
+        "title": "Lab: DOM XSS in jQuery anchorhrefattribute sink usinglocation.searchsource",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/dom-based/lab-jquery-href-attribute-sink",
+        "solution_preview": "Solution\nOn the Submit feedback page, change the query parameter\nreturnPath\nto\n/\nfollowed by a random alphanumeric string.\nRight-click and inspect the element, and observe that your random string has ..."
+      },
+      {
+        "title": "Lab: DOM XSS in jQuery selector sink using a hashchange event",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/dom-based/lab-jquery-selector-hash-change-event",
+        "solution_preview": "Solution\nNotice the vulnerable code on the home page using Burp or the browser's DevTools.\nFrom the lab banner, open the exploit server.\nIn the\nBody\nsection, add the following malicious\niframe\n:\n<ifra..."
+      },
+      {
+        "title": "Lab: Reflected XSS into attribute with angle brackets HTML-encoded",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/lab-attribute-angle-brackets-html-encoded",
+        "solution_preview": "Hint\nJust because you're able to trigger the\nalert()\nyourself doesn't mean that this will work on the victim. You may need to try injecting your proof-of-concept payload with a variety of different at..."
+      },
+      {
+        "title": "Lab: Stored XSS into anchorhrefattribute with double quotes HTML-encoded",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/lab-href-attribute-double-quotes-html-encoded",
+        "solution_preview": "Solution\nPost a comment with a random alphanumeric string in the \"Website\" input, then use Burp Suite to intercept the request and send it to Burp Repeater.\nMake a second request in the browser to vie..."
+      },
+      {
+        "title": "Lab: Reflected XSS into a JavaScript string with angle brackets HTML encoded",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/lab-javascript-string-angle-brackets-html-encoded",
+        "solution_preview": "Solution\nSubmit a random alphanumeric string in the search box, then use Burp Suite to intercept the search request and send it to Burp Repeater.\nObserve that the random string has been reflected insi..."
+      },
+      {
+        "title": "Lab: DOM XSS indocument.writesink using sourcelocation.searchinside a select element",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/dom-based/lab-document-write-sink-inside-select-element",
+        "solution_preview": "Solution\nOn the product pages, notice that the dangerous JavaScript extracts a\nstoreId\nparameter from the\nlocation.search\nsource. It then uses\ndocument.write\nto create a new option in the select eleme..."
+      },
+      {
+        "title": "Lab: DOM XSS in AngularJS expression with angle brackets and double quotes HTML-encoded",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/dom-based/lab-angularjs-expression",
+        "solution_preview": "Solution\nEnter a random alphanumeric string into the search box.\nView the page source and observe that your random string is enclosed in an\nng-app\ndirective.\nEnter the following AngularJS expression i..."
+      },
+      {
+        "title": "Lab: Reflected DOM XSS",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/dom-based/lab-dom-xss-reflected",
+        "solution_preview": "Solution\nIn Burp Suite, go to the Proxy tool and make sure that the Intercept feature is switched on.\nBack in the lab, go to the target website and use the search bar to search for a random test strin..."
+      },
+      {
+        "title": "Lab: Stored DOM XSS",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/dom-based/lab-dom-xss-stored",
+        "solution_preview": "Solution\nPost a comment containing the following vector:\n<><img src=1 onerror=alert(1)>\nIn an attempt to prevent XSS, the website uses the JavaScript\nreplace()\nfunction to encode angle brackets. Howev..."
+      },
+      {
+        "title": "Lab: Reflected XSS into HTML context with most tags and attributes blocked",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/lab-html-context-with-most-tags-and-attributes-blocked",
+        "solution_preview": "Solution\nInject a standard XSS vector, such as:\n<img src=1 onerror=print()>\nObserve that this gets blocked. In the next few steps, we'll use use Burp Intruder to test which tags and attributes are bei..."
+      },
+      {
+        "title": "Lab: Reflected XSS into HTML context with all tags blocked except custom ones",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/lab-html-context-with-all-standard-tags-blocked",
+        "solution_preview": "Solution\nGo to the exploit server and paste the following code, replacing\nYOUR-LAB-ID\nwith your lab ID:\n<script>\nlocation = 'https://YOUR-LAB-ID.web-security-academy.net/?search=%3Cxss+id%3Dx+onfocus%..."
+      },
+      {
+        "title": "Lab: Reflected XSS with some SVG markup allowed",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/lab-some-svg-markup-allowed",
+        "solution_preview": "Solution\nInject a standard XSS payload, such as:\n<img src=1 onerror=alert(1)>\nObserve that this payload gets blocked. In the next few steps, we'll use Burp Intruder to test which tags and attributes a..."
+      },
+      {
+        "title": "Lab: Reflected XSS in canonical link tag",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/lab-canonical-link-tag",
+        "solution_preview": "Solution\nVisit the following URL, replacing\nYOUR-LAB-ID\nwith your lab ID:\nhttps://YOUR-LAB-ID.web-security-academy.net/?%27accesskey=%27x%27onclick=%27alert(1)\nThis sets the\nX\nkey as an access key for..."
+      },
+      {
+        "title": "Lab: Reflected XSS into a JavaScript string with single quote and backslash escaped",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/lab-javascript-string-single-quote-backslash-escaped",
+        "solution_preview": "Solution\nSubmit a random alphanumeric string in the search box, then use Burp Suite to intercept the search request and send it to Burp Repeater.\nObserve that the random string has been reflected insi..."
+      },
+      {
+        "title": "Lab: Reflected XSS into a JavaScript string with angle brackets and double quotes HTML-encoded and single quotes escaped",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/lab-javascript-string-angle-brackets-double-quotes-encoded-single-quotes-escaped",
+        "solution_preview": "Solution\nSubmit a random alphanumeric string in the search box, then use Burp Suite to intercept the search request and send it to Burp Repeater.\nObserve that the random string has been reflected insi..."
+      },
+      {
+        "title": "Lab: Stored XSS intoonclickevent with angle brackets and double quotes HTML-encoded and single quotes and backslash escaped",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/lab-onclick-event-angle-brackets-double-quotes-html-encoded-single-quotes-backslash-escaped",
+        "solution_preview": "Solution\nPost a comment with a random alphanumeric string in the \"Website\" input, then use Burp Suite to intercept the request and send it to Burp Repeater.\nMake a second request in the browser to vie..."
+      },
+      {
+        "title": "Lab: Reflected XSS into a template literal with angle brackets, single, double quotes, backslash and backticks Unicode-escaped",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/lab-javascript-template-literal-angle-brackets-single-double-quotes-backslash-backticks-escaped",
+        "solution_preview": "Solution\nSubmit a random alphanumeric string in the search box, then use Burp Suite to intercept the search request and send it to Burp Repeater.\nObserve that the random string has been reflected insi..."
+      },
+      {
+        "title": "Lab: Exploiting cross-site scripting to steal cookies",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/exploiting/lab-stealing-cookies",
+        "solution_preview": "Solution\nUsing Burp Suite Professional, go to the\nCollaborator\ntab.\nClick \"Copy to clipboard\" to copy a unique Burp Collaborator payload to your clipboard.\nSubmit the following payload in a blog comme..."
+      },
+      {
+        "title": "Lab: Exploiting cross-site scripting to capture passwords",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/exploiting/lab-capturing-passwords",
+        "solution_preview": "Solution\nUsing Burp Suite Professional, go to the\nCollaborator\ntab.\nClick \"Copy to clipboard\" to copy a unique Burp Collaborator payload to your clipboard.\nSubmit the following payload in a blog comme..."
+      },
+      {
+        "title": "Lab: Exploiting XSS to bypass CSRF defenses",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/exploiting/lab-perform-csrf",
+        "solution_preview": "Hint\nYou cannot register an email address that is already taken by another user. If you change your own email address while testing your exploit, use a different email address for the final exploit yo..."
+      },
+      {
+        "title": "Lab: Reflected XSS with AngularJS sandbox escape without strings",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/client-side-template-injection/lab-angular-sandbox-escape-without-strings",
+        "solution_preview": "Solution\nVisit the following URL, replacing\nYOUR-LAB-ID\nwith your lab ID:\nhttps://YOUR-LAB-ID.web-security-academy.net/?search=1&toString().constructor.prototype.charAt%3d[].join;[1]|orderBy:toString(..."
+      },
+      {
+        "title": "Lab: Reflected XSS with AngularJS sandbox escape and CSP",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/client-side-template-injection/lab-angular-sandbox-escape-and-csp",
+        "solution_preview": "Solution\nGo to the exploit server and paste the following code, replacing\nYOUR-LAB-ID\nwith your lab ID:\n<script>\nlocation='https://YOUR-LAB-ID.web-security-academy.net/?search=%3Cinput%20id=x%20ng-foc..."
+      },
+      {
+        "title": "Lab: Reflected XSS with event handlers andhrefattributes blocked",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/lab-event-handlers-and-href-attributes-blocked",
+        "solution_preview": "Solution\nVisit the following URL, replacing\nYOUR-LAB-ID\nwith your lab ID:\nhttps://YOUR-LAB-ID.web-security-academy.net/?search=%3Csvg%3E%3Ca%3E%3Canimate+attributeName%3Dhref+values%3Djavascript%3Aale..."
+      },
+      {
+        "title": "Lab: Reflected XSS in a JavaScript URL with some characters blocked",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/lab-javascript-url-some-characters-blocked",
+        "solution_preview": "Solution\nVisit the following URL, replacing\nYOUR-LAB-ID\nwith your lab ID:\nhttps://YOUR-LAB-ID.web-security-academy.net/post?postId=5&%27},x=x=%3E{throw/**/onerror=alert,1337},toString=x,window%2b%27%2..."
+      },
+      {
+        "title": "Lab: Reflected XSS protected by very strict CSP, with dangling markup attack",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/content-security-policy/lab-very-strict-csp-with-dangling-markup-attack",
+        "solution_preview": "Hint\nYou cannot register an email address that is already taken by another user. If you change your own email address while testing your exploit, make sure you use a different email address for the fi..."
+      },
+      {
+        "title": "Lab: Reflected XSS protected by CSP, with CSP bypass",
+        "url": "https://portswigger.net/web-security/cross-site-scripting/content-security-policy/lab-csp-bypass",
+        "solution_preview": "Solution\nEnter the following into the search box:\n<img src=1 onerror=alert(1)>\nObserve that the payload is reflected, but the CSP prevents the script from executing.\nIn Burp Proxy, observe that the re..."
+      }
+    ],
+    "csrf": [
+      {
+        "title": "Lab: CSRF vulnerability with no defenses",
+        "url": "https://portswigger.net/web-security/csrf/lab-no-defenses",
+        "solution_preview": "Hint\nYou cannot register an email address that is already taken by another user. If you change your own email address while testing your exploit, make sure you use a different email address for the fi..."
+      },
+      {
+        "title": "Lab: CSRF where token validation depends on request method",
+        "url": "https://portswigger.net/web-security/csrf/bypassing-token-validation/lab-token-validation-depends-on-request-method",
+        "solution_preview": "Hint\nYou cannot register an email address that is already taken by another user. If you change your own email address while testing your exploit, make sure you use a different email address for the fi..."
+      },
+      {
+        "title": "Lab: CSRF where token validation depends on token being present",
+        "url": "https://portswigger.net/web-security/csrf/bypassing-token-validation/lab-token-validation-depends-on-token-being-present",
+        "solution_preview": "Hint\nYou cannot register an email address that is already taken by another user. If you change your own email address while testing your exploit, make sure you use a different email address for the fi..."
+      },
+      {
+        "title": "Lab: CSRF where token is not tied to user session",
+        "url": "https://portswigger.net/web-security/csrf/bypassing-token-validation/lab-token-not-tied-to-user-session",
+        "solution_preview": "Hint\nYou cannot register an email address that is already taken by another user. If you change your own email address while testing your exploit, make sure you use a different email address for the fi..."
+      },
+      {
+        "title": "Lab: CSRF where token is tied to non-session cookie",
+        "url": "https://portswigger.net/web-security/csrf/bypassing-token-validation/lab-token-tied-to-non-session-cookie",
+        "solution_preview": "Hint\nYou cannot register an email address that is already taken by another user. If you change your own email address while testing your exploit, make sure you use a different email address for the fi..."
+      },
+      {
+        "title": "Lab: CSRF where token is duplicated in cookie",
+        "url": "https://portswigger.net/web-security/csrf/bypassing-token-validation/lab-token-duplicated-in-cookie",
+        "solution_preview": "Hint\nYou cannot register an email address that is already taken by another user. If you change your own email address while testing your exploit, make sure you use a different email address for the fi..."
+      },
+      {
+        "title": "Lab: SameSite Lax bypass via method override",
+        "url": "https://portswigger.net/web-security/csrf/bypassing-samesite-restrictions/lab-samesite-lax-bypass-via-method-override",
+        "solution_preview": "Hint\nYou cannot register an email address that is already taken by another user. If you change your own email address while testing your exploit, make sure you use a different email address for the fi..."
+      },
+      {
+        "title": "Lab: SameSite Strict bypass via client-side redirect",
+        "url": "https://portswigger.net/web-security/csrf/bypassing-samesite-restrictions/lab-samesite-strict-bypass-via-client-side-redirect",
+        "solution_preview": "Hint\nYou cannot register an email address that is already taken by another user. If you change your own email address while testing your exploit, make sure you use a different email address for the fi..."
+      },
+      {
+        "title": "Lab: SameSite Strict bypass via sibling domain",
+        "url": "https://portswigger.net/web-security/csrf/bypassing-samesite-restrictions/lab-samesite-strict-bypass-via-sibling-domain",
+        "solution_preview": "Hint\nMake sure you fully audit all of the available attack surface. Keep an eye out for additional vulnerabilities that may help you to deliver your attack, and bear in mind that two domains can be lo..."
+      },
+      {
+        "title": "Lab: CSRF where Referer validation depends on header being present",
+        "url": "https://portswigger.net/web-security/csrf/bypassing-referer-based-defenses/lab-referer-validation-depends-on-header-being-present",
+        "solution_preview": "Hint\nYou cannot register an email address that is already taken by another user. If you change your own email address while testing your exploit, make sure you use a different email address for the fi..."
+      },
+      {
+        "title": "Lab: CSRF with broken Referer validation",
+        "url": "https://portswigger.net/web-security/csrf/bypassing-referer-based-defenses/lab-referer-validation-broken",
+        "solution_preview": "Hint\nYou cannot register an email address that is already taken by another user. If you change your own email address while testing your exploit, make sure you use a different email address for the fi..."
+      }
+    ],
+    "clickjacking": [
+      {
+        "title": "Lab: Basic clickjacking with CSRF token protection",
+        "url": "https://portswigger.net/web-security/clickjacking/lab-basic-csrf-protected",
+        "solution_preview": "Solution\nLog in to your account on the target website.\nGo to the exploit server and paste the following HTML template into the\nBody\nsection:\n<style>\n    iframe {\n        position:relative;\n        wid..."
+      },
+      {
+        "title": "Lab: Clickjacking with form input data prefilled from a URL parameter",
+        "url": "https://portswigger.net/web-security/clickjacking/lab-prefilled-form-input",
+        "solution_preview": "Hint\nYou cannot register an email address that is already taken by another user. If you change your own email address while testing your exploit, make sure you use a different email address for the fi..."
+      },
+      {
+        "title": "Lab: Clickjacking with a frame buster script",
+        "url": "https://portswigger.net/web-security/clickjacking/lab-frame-buster-script",
+        "solution_preview": "Hint\nYou cannot register an email address that is already taken by another user. If you change your own email address while testing your exploit, make sure you use a different email address for the fi..."
+      },
+      {
+        "title": "Lab: Exploiting clickjacking vulnerability to trigger DOM-based XSS",
+        "url": "https://portswigger.net/web-security/clickjacking/lab-exploiting-to-trigger-dom-based-xss",
+        "solution_preview": "Solution\nGo to the exploit server and paste the following HTML template into the\nBody\nsection:\n<style>\n\tiframe {\n\t\tposition:relative;\n\t\twidth:$width_value;\n\t\theight: $height_value;\n\t\topacity: $opacity..."
+      },
+      {
+        "title": "Lab: Multistep clickjacking",
+        "url": "https://portswigger.net/web-security/clickjacking/lab-multistep",
+        "solution_preview": "Solution\nLog in to your account on the target website and go to the user account page.\nGo to the exploit server and paste the following HTML template into the \"Body\" section:\n<style>\n\tiframe {\n\t\tposit..."
+      }
+    ],
+    "dom-based": [
+      {
+        "title": "Lab: DOM XSS using web messages",
+        "url": "https://portswigger.net/web-security/dom-based/controlling-the-web-message-source/lab-dom-xss-using-web-messages",
+        "solution_preview": "Solution\nNotice that the home page contains an\naddEventListener()\ncall that listens for a web message.\nGo to the exploit server and add the following\niframe\nto the body. Remember to add your own lab I..."
+      },
+      {
+        "title": "Lab: DOM XSS using web messages and a JavaScript URL",
+        "url": "https://portswigger.net/web-security/dom-based/controlling-the-web-message-source/lab-dom-xss-using-web-messages-and-a-javascript-url",
+        "solution_preview": "Solution\nNotice that the home page contains an\naddEventListener()\ncall that listens for a web message. The JavaScript contains a flawed\nindexOf()\ncheck that looks for the strings\n\"http:\"\nor\n\"https:\"\na..."
+      },
+      {
+        "title": "Lab: DOM XSS using web messages andJSON.parse",
+        "url": "https://portswigger.net/web-security/dom-based/controlling-the-web-message-source/lab-dom-xss-using-web-messages-and-json-parse",
+        "solution_preview": "Solution\nNotice that the home page contains an event listener that listens for a web message. This event listener expects a string that is parsed using\nJSON.parse()\n. In the JavaScript, we can see tha..."
+      },
+      {
+        "title": "Lab: DOM-based open redirection",
+        "url": "https://portswigger.net/web-security/dom-based/open-redirection/lab-dom-open-redirection",
+        "solution_preview": "Solution\nThe blog post page contains the following link, which returns to the home page of the blog:\n<a href='#' onclick='returnURL' = /url=https?:\\/\\/.+)/.exec(location); if(returnUrl)location.href =..."
+      },
+      {
+        "title": "Lab: DOM-based cookie manipulation",
+        "url": "https://portswigger.net/web-security/dom-based/cookie-manipulation/lab-dom-cookie-manipulation",
+        "solution_preview": "Solution\nNotice that the home page uses a client-side cookie called\nlastViewedProduct\n, whose value is the URL of the last product page that the user visited.\nGo to the exploit server and add the foll..."
+      },
+      {
+        "title": "Lab: Exploiting DOM clobbering to enable XSS",
+        "url": "https://portswigger.net/web-security/dom-based/dom-clobbering/lab-dom-xss-exploiting-dom-clobbering",
+        "solution_preview": "Solution\nGo to one of the blog posts and create a comment containing the following anchors:\n<a id=defaultAvatar><a id=defaultAvatar name=avatar href=\"cid:&quot;onerror=alert(1)//\">\nReturn to the blog ..."
+      },
+      {
+        "title": "Lab: Clobbering DOM attributes to bypass HTML filters",
+        "url": "https://portswigger.net/web-security/dom-based/dom-clobbering/lab-dom-clobbering-attributes-to-bypass-html-filters",
+        "solution_preview": "Solution\nGo to one of the blog posts and create a comment containing the following HTML:\n<form id=x tabindex=0 onfocus=print()><input id=attributes>\nGo to the exploit server and add the following\nifra..."
+      }
+    ],
+    "cors": [
+      {
+        "title": "Lab: CORS vulnerability with basic origin reflection",
+        "url": "https://portswigger.net/web-security/cors/lab-basic-origin-reflection-attack",
+        "solution_preview": "Solution\nCheck intercept is off, then use the browser to log in and access your account page.\nReview the history and observe that your key is retrieved via an AJAX request to\n/accountDetails\n, and the..."
+      },
+      {
+        "title": "Lab: CORS vulnerability with trusted null origin",
+        "url": "https://portswigger.net/web-security/cors/lab-null-origin-whitelisted-attack",
+        "solution_preview": "Solution\nCheck intercept is off, then use Burp's browser to log in to your account. Click \"My account\".\nReview the history and observe that your key is retrieved via an AJAX request to\n/accountDetails..."
+      },
+      {
+        "title": "Lab: CORS vulnerability with trusted insecure protocols",
+        "url": "https://portswigger.net/web-security/cors/lab-breaking-https-attack",
+        "solution_preview": "Hint\nIf you could man-in-the-middle attack (MITM) the victim, you could use a MITM attack to hijack a connection to an insecure subdomain, and inject malicious JavaScript to exploit the CORS configura..."
+      }
+    ],
+    "xxe": [
+      {
+        "title": "Lab: Exploiting XXE using external entities to retrieve files",
+        "url": "https://portswigger.net/web-security/xxe/lab-exploiting-xxe-to-retrieve-files",
+        "solution_preview": "Solution\nVisit a product page, click \"Check stock\", and intercept the resulting POST request in Burp Suite.\nInsert the following external entity definition in between the XML declaration and the\nstock..."
+      },
+      {
+        "title": "Lab: Exploiting XXE to perform SSRF attacks",
+        "url": "https://portswigger.net/web-security/xxe/lab-exploiting-xxe-to-perform-ssrf",
+        "solution_preview": "Solution\nVisit a product page, click \"Check stock\", and intercept the resulting POST request in Burp Suite.\nInsert the following external entity definition in between the XML declaration and the\nstock..."
+      },
+      {
+        "title": "Lab: Blind XXE with out-of-band interaction",
+        "url": "https://portswigger.net/web-security/xxe/blind/lab-xxe-with-out-of-band-interaction",
+        "solution_preview": "Solution\nVisit a product page, click \"Check stock\" and intercept the resulting POST request in Burp Suite Professional.\nInsert the following external entity definition in between the XML declaration a..."
+      },
+      {
+        "title": "Lab: Blind XXE with out-of-band interaction via XML parameter entities",
+        "url": "https://portswigger.net/web-security/xxe/blind/lab-xxe-with-out-of-band-interaction-using-parameter-entities",
+        "solution_preview": "Solution\nVisit a product page, click \"Check stock\" and intercept the resulting POST request in Burp Suite Professional.\nInsert the following external entity definition in between the XML declaration a..."
+      },
+      {
+        "title": "Lab: Exploiting blind XXE to exfiltrate data using a malicious external DTD",
+        "url": "https://portswigger.net/web-security/xxe/blind/lab-xxe-with-out-of-band-exfiltration",
+        "solution_preview": "Solution\nUsing Burp Suite Professional, go to the\nCollaborator\ntab.\nClick \"Copy to clipboard\" to copy a unique Burp Collaborator payload to your clipboard.\nPlace the Burp Collaborator payload into a m..."
+      },
+      {
+        "title": "Lab: Exploiting blind XXE to retrieve data via error messages",
+        "url": "https://portswigger.net/web-security/xxe/blind/lab-xxe-with-data-retrieval-via-error-messages",
+        "solution_preview": "Solution\nClick \"Go to exploit server\" and save the following malicious DTD file on your server:\n<!ENTITY % file SYSTEM \"file:///etc/passwd\">\n<!ENTITY % eval \"<!ENTITY &#x25; exfil SYSTEM 'file:///inva..."
+      },
+      {
+        "title": "Lab: Exploiting XInclude to retrieve files",
+        "url": "https://portswigger.net/web-security/xxe/lab-xinclude-attack",
+        "solution_preview": "Hint\nBy default,\nXInclude\nwill try to parse the included document as XML. Since\n/etc/passwd\nisn't valid XML, you will need to add an extra attribute to the\nXInclude\ndirective to change this behavior...."
+      },
+      {
+        "title": "Lab: Exploiting XXE via image file upload",
+        "url": "https://portswigger.net/web-security/xxe/lab-xxe-via-file-upload",
+        "solution_preview": "Hint\nThe SVG image format uses XML...."
+      },
+      {
+        "title": "Lab: Exploiting XXE to retrieve data by repurposing a local DTD",
+        "url": "https://portswigger.net/web-security/xxe/blind/lab-xxe-trigger-error-message-by-repurposing-local-dtd",
+        "solution_preview": "Solution\nVisit a product page, click \"Check stock\", and intercept the resulting POST request in Burp Suite.\nInsert the following parameter entity definition in between the XML declaration and the\nstoc..."
+      }
+    ],
+    "ssrf": [
+      {
+        "title": "Lab: Basic SSRF against the local server",
+        "url": "https://portswigger.net/web-security/ssrf/lab-basic-ssrf-against-localhost",
+        "solution_preview": "Solution\nBrowse to\n/admin\nand observe that you can't directly access the admin page.\nVisit a product, click \"Check stock\", intercept the request in Burp Suite, and send it to Burp Repeater.\nChange the..."
+      },
+      {
+        "title": "Lab: Basic SSRF against another back-end system",
+        "url": "https://portswigger.net/web-security/ssrf/lab-basic-ssrf-against-backend-system",
+        "solution_preview": "Solution\nVisit a product, click\nCheck stock\n, intercept the request in Burp Suite, and send it to Burp Intruder.\nChange the\nstockApi\nparameter to\nhttp://192.168.0.1:8080/admin\nthen highlight the final..."
+      },
+      {
+        "title": "Lab: Blind SSRF with out-of-band detection",
+        "url": "https://portswigger.net/web-security/ssrf/blind/lab-out-of-band-detection",
+        "solution_preview": "Solution\nVisit a product, intercept the request in Burp Suite, and send it to Burp Repeater.\nGo to the Repeater tab. Select the Referer header, right-click and select \"Insert Collaborator Payload\" to ..."
+      },
+      {
+        "title": "Lab: SSRF with blacklist-based input filter",
+        "url": "https://portswigger.net/web-security/ssrf/lab-ssrf-with-blacklist-filter",
+        "solution_preview": "Solution\nVisit a product, click \"Check stock\", intercept the request in Burp Suite, and send it to Burp Repeater.\nChange the URL in the\nstockApi\nparameter to\nhttp://127.0.0.1/\nand observe that the req..."
+      },
+      {
+        "title": "Lab: SSRF with filter bypass via open redirection vulnerability",
+        "url": "https://portswigger.net/web-security/ssrf/lab-ssrf-filter-bypass-via-open-redirection",
+        "solution_preview": "Solution\nVisit a product, click \"Check stock\", intercept the request in Burp Suite, and send it to Burp Repeater.\nTry tampering with the\nstockApi\nparameter and observe that it isn't possible to make t..."
+      },
+      {
+        "title": "Lab: Blind SSRF with Shellshock exploitation",
+        "url": "https://portswigger.net/web-security/ssrf/blind/lab-shellshock-exploitation",
+        "solution_preview": "Solution\nIn Burp Suite Professional, install the Collaborator Everywhere extension from the BApp Store.\nAdd the domain of the lab to Burp Suite's\ntarget scope\n, so that Collaborator Everywhere will ta..."
+      },
+      {
+        "title": "Lab: SSRF with whitelist-based input filter",
+        "url": "https://portswigger.net/web-security/ssrf/lab-ssrf-with-whitelist-filter",
+        "solution_preview": "Solution\nVisit a product, click \"Check stock\", intercept the request in Burp Suite, and send it to Burp Repeater.\nChange the URL in the\nstockApi\nparameter to\nhttp://127.0.0.1/\nand observe that the app..."
+      }
+    ],
+    "request-smuggling": [
+      {
+        "title": "Lab: HTTP request smuggling, confirming a CL.TE vulnerability via differential responses",
+        "url": "https://portswigger.net/web-security/request-smuggling/finding/lab-confirming-cl-te-via-differential-responses",
+        "solution_preview": "Solution\nUsing Burp Repeater, issue the following request twice:\nPOST / HTTP/1.1\nHost: YOUR-LAB-ID.web-security-academy.net\nContent-Type: application/x-www-form-urlencoded\nContent-Length: 35\nTransfer-..."
+      },
+      {
+        "title": "Lab: HTTP request smuggling, confirming a TE.CL vulnerability via differential responses",
+        "url": "https://portswigger.net/web-security/request-smuggling/finding/lab-confirming-te-cl-via-differential-responses",
+        "solution_preview": "Solution\nIn Burp Suite, go to the Repeater menu and ensure that the \"Update Content-Length\" option is unchecked.\nUsing Burp Repeater, issue the following request twice:\nPOST / HTTP/1.1\nHost: YOUR-LAB-..."
+      },
+      {
+        "title": "Lab: Exploiting HTTP request smuggling to bypass front-end security controls, CL.TE vulnerability",
+        "url": "https://portswigger.net/web-security/request-smuggling/exploiting/lab-bypass-front-end-controls-cl-te",
+        "solution_preview": "Solution\nTry to visit\n/admin\nand observe that the request is blocked.\nUsing Burp Repeater, issue the following request twice:\nPOST / HTTP/1.1\nHost: YOUR-LAB-ID.web-security-academy.net\nContent-Type: a..."
+      },
+      {
+        "title": "Lab: Exploiting HTTP request smuggling to bypass front-end security controls, TE.CL vulnerability",
+        "url": "https://portswigger.net/web-security/request-smuggling/exploiting/lab-bypass-front-end-controls-te-cl",
+        "solution_preview": "Solution\nTry to visit\n/admin\nand observe that the request is blocked.\nIn Burp Suite, go to the Repeater menu and ensure that the \"Update Content-Length\" option is unchecked.\nUsing Burp Repeater, issue..."
+      },
+      {
+        "title": "Lab: Exploiting HTTP request smuggling to reveal front-end request rewriting",
+        "url": "https://portswigger.net/web-security/request-smuggling/exploiting/lab-reveal-front-end-request-rewriting",
+        "solution_preview": "Solution\nBrowse to\n/admin\nand observe that the admin panel can only be loaded from\n127.0.0.1\n.\nUse the site's search function and observe that it reflects the value of the\nsearch\nparameter.\nUse Burp R..."
+      },
+      {
+        "title": "Lab: Exploiting HTTP request smuggling to capture other users' requests",
+        "url": "https://portswigger.net/web-security/request-smuggling/exploiting/lab-capture-other-users-requests",
+        "solution_preview": "Hint\nIf you encounter a timeout, this may indicate that the number of bytes you're trying to capture is greater than the total number of bytes in the subsequent request. Try reducing the\nContent-Lengt..."
+      },
+      {
+        "title": "Lab: Exploiting HTTP request smuggling to deliver reflected XSS",
+        "url": "https://portswigger.net/web-security/request-smuggling/exploiting/lab-deliver-reflected-xss",
+        "solution_preview": "Solution\nVisit a blog post, and send the request to Burp Repeater.\nObserve that the comment form contains your\nUser-Agent\nheader in a hidden input.\nInject an XSS payload into the\nUser-Agent\nheader and..."
+      },
+      {
+        "title": "Lab: Response queue poisoning via H2.TE request smuggling",
+        "url": "https://portswigger.net/web-security/request-smuggling/advanced/response-queue-poisoning/lab-request-smuggling-h2-response-queue-poisoning-via-te-request-smuggling",
+        "solution_preview": "Solution\nUsing Burp Repeater, try smuggling an arbitrary prefix in the body of an HTTP/2 request using chunked encoding as follows. Remember to expand the Inspector's\nRequest Attributes\nsection and ma..."
+      },
+      {
+        "title": "Lab: H2.CL request smuggling",
+        "url": "https://portswigger.net/web-security/request-smuggling/advanced/lab-request-smuggling-h2-cl-request-smuggling",
+        "solution_preview": "Hint\nSolving this lab requires a technique that we covered in the earlier\nHTTP request smuggling materials\nYou need to poison the connection immediately before the victim's browser attempts to import ..."
+      },
+      {
+        "title": "Lab: HTTP/2 request smuggling via CRLF injection",
+        "url": "https://portswigger.net/web-security/request-smuggling/advanced/lab-request-smuggling-h2-request-smuggling-via-crlf-injection",
+        "solution_preview": "Hint\nTo inject newlines into HTTP/2 headers, use the Inspector to drill down into the header, then press the\nShift + Return\nkeys. Note that this feature is not available when you double-click on the h..."
+      },
+      {
+        "title": "Lab: HTTP/2 request splitting via CRLF injection",
+        "url": "https://portswigger.net/web-security/request-smuggling/advanced/lab-request-smuggling-h2-request-splitting-via-crlf-injection",
+        "solution_preview": "Hint\nTo inject newlines into HTTP/2 headers, use the Inspector to drill down into the header, then press the\nShift + Return\nkeys. Note that this feature is not available when you double-click on the h..."
+      },
+      {
+        "title": "Lab: 0.CL request smuggling",
+        "url": "https://portswigger.net/web-security/request-smuggling/advanced/lab-request-smuggling-0cl-request-smuggling",
+        "solution_preview": "Solution\nLivestream with James Kettle..."
+      },
+      {
+        "title": "Lab: CL.0 request smuggling",
+        "url": "https://portswigger.net/web-security/request-smuggling/browser/cl-0/lab-cl-0-request-smuggling",
+        "solution_preview": "Solution\nProbe for vulnerable endpoints\nFrom the\nProxy > HTTP history\n, send the\nGET /\nrequest to Burp Repeater twice.\nIn Burp Repeater, add both of these tabs to a new group.\nGo to the first request ..."
+      },
+      {
+        "title": "Lab: HTTP request smuggling, basic CL.TE vulnerability",
+        "url": "https://portswigger.net/web-security/request-smuggling/lab-basic-cl-te",
+        "solution_preview": "Solution\nUsing Burp Repeater, issue the following request twice:\nPOST / HTTP/1.1\nHost: YOUR-LAB-ID.web-security-academy.net\nConnection: keep-alive\nContent-Type: application/x-www-form-urlencoded\nConte..."
+      },
+      {
+        "title": "Lab: HTTP request smuggling, basic TE.CL vulnerability",
+        "url": "https://portswigger.net/web-security/request-smuggling/lab-basic-te-cl",
+        "solution_preview": "Solution\nIn Burp Suite, go to the Repeater menu and ensure that the \"Update Content-Length\" option is unchecked.\nUsing Burp Repeater, issue the following request twice:\nPOST / HTTP/1.1\nHost: YOUR-LAB-..."
+      },
+      {
+        "title": "Lab: HTTP request smuggling, obfuscating the TE header",
+        "url": "https://portswigger.net/web-security/request-smuggling/lab-obfuscating-te-header",
+        "solution_preview": "Solution\nIn Burp Suite, go to the Repeater menu and ensure that the \"Update Content-Length\" option is unchecked.\nUsing Burp Repeater, issue the following request twice:\nPOST / HTTP/1.1\nHost: YOUR-LAB-..."
+      },
+      {
+        "title": "Lab: Exploiting HTTP request smuggling to perform web cache poisoning",
+        "url": "https://portswigger.net/web-security/request-smuggling/exploiting/lab-perform-web-cache-poisoning",
+        "solution_preview": "Solution\nOpen a blog post, click \"Next post\", and try smuggling the resulting request with a different Host header:\nPOST / HTTP/1.1\nHost: YOUR-LAB-ID.web-security-academy.net\nContent-Type: application..."
+      },
+      {
+        "title": "Lab: Exploiting HTTP request smuggling to perform web cache deception",
+        "url": "https://portswigger.net/web-security/request-smuggling/exploiting/lab-perform-web-cache-deception",
+        "solution_preview": "Solution\nLog in to your account and access the user account page.\nObserve that the response doesn't have any anti-caching headers.\nSmuggle a request to fetch the API key:\nPOST / HTTP/1.1\nHost: YOUR-LA..."
+      },
+      {
+        "title": "Lab: Bypassing access controls via HTTP/2 request tunnelling",
+        "url": "https://portswigger.net/web-security/request-smuggling/advanced/request-tunnelling/lab-request-smuggling-h2-bypass-access-controls-via-request-tunnelling",
+        "solution_preview": "Hint\nThe front-end server appends a series of\nclient authentication headers\nto incoming requests. You need to find a way of leaking these...."
+      },
+      {
+        "title": "Lab: Web cache poisoning via HTTP/2 request tunnelling",
+        "url": "https://portswigger.net/web-security/request-smuggling/advanced/request-tunnelling/lab-request-smuggling-h2-web-cache-poisoning-via-request-tunnelling",
+        "solution_preview": "Solution\nSend a request for\nGET /\nto Burp Repeater. Expand the Inspector's\nRequest Attributes\nsection and make sure the protocol is set to HTTP/2.\nUsing the Inspector, try smuggling an arbitrary heade..."
+      },
+      {
+        "title": "Lab: Client-side desync",
+        "url": "https://portswigger.net/web-security/request-smuggling/browser/client-side-desync/lab-client-side-desync",
+        "solution_preview": "Hint\nThis lab is a client-side variation of a technique we covered in a\nprevious request smuggling lab\n...."
+      },
+      {
+        "title": "Lab: Server-side pause-based request smuggling",
+        "url": "https://portswigger.net/web-security/request-smuggling/browser/pause-based-desync/lab-server-side-pause-based-request-smuggling",
+        "solution_preview": "Solution\nIdentify a desync vector\nIn Burp, notice from the\nServer\nresponse header that the lab is using\nApache 2.4.52\n. This version of Apache is potentially vulnerable to pause-based CL.0 attacks on ..."
+      }
+    ],
+    "os-command-injection": [
+      {
+        "title": "Lab: OS command injection, simple case",
+        "url": "https://portswigger.net/web-security/os-command-injection/lab-simple",
+        "solution_preview": "Solution\nUse Burp Suite to intercept and modify a request that checks the stock level.\nModify the\nstoreID\nparameter, giving it the value\n1|whoami\n.\nObserve that the response contains the name of the c..."
+      },
+      {
+        "title": "Lab: Blind OS command injection with time delays",
+        "url": "https://portswigger.net/web-security/os-command-injection/lab-blind-time-delays",
+        "solution_preview": "Solution\nUse Burp Suite to intercept and modify the request that submits feedback.\nModify the\nemail\nparameter, changing it to:\nemail=x||ping+-c+10+127.0.0.1||\nObserve that the response takes 10 second..."
+      },
+      {
+        "title": "Lab: Blind OS command injection with output redirection",
+        "url": "https://portswigger.net/web-security/os-command-injection/lab-blind-output-redirection",
+        "solution_preview": "Solution\nUse Burp Suite to intercept and modify the request that submits feedback.\nModify the\nemail\nparameter, changing it to:\nemail=||whoami>/var/www/images/output.txt||\nNow use Burp Suite to interce..."
+      },
+      {
+        "title": "Lab: Blind OS command injection with out-of-band interaction",
+        "url": "https://portswigger.net/web-security/os-command-injection/lab-blind-out-of-band",
+        "solution_preview": "Solution\nUse Burp Suite to intercept and modify the request that submits feedback.\nModify the\nemail\nparameter, changing it to:\nemail=x||nslookup+x.BURP-COLLABORATOR-SUBDOMAIN||\nRight-click and select ..."
+      },
+      {
+        "title": "Lab: Blind OS command injection with out-of-band data exfiltration",
+        "url": "https://portswigger.net/web-security/os-command-injection/lab-blind-out-of-band-data-exfiltration",
+        "solution_preview": "Solution\nUse Burp Suite Professional to intercept and modify the request that submits feedback.\nGo to the\nCollaborator\ntab.\nClick \"Copy to clipboard\" to copy a unique Burp Collaborator payload to your..."
+      }
+    ],
+    "server-side-template-injection": [
+      {
+        "title": "Lab: Basic server-side template injection",
+        "url": "https://portswigger.net/web-security/server-side-template-injection/exploiting/lab-server-side-template-injection-basic",
+        "solution_preview": "Solution\nNotice that when you try to view more details about the first product, a\nGET\nrequest uses the\nmessage\nparameter to render\n\"Unfortunately this product is out of stock\"\non the home page.\nIn the..."
+      },
+      {
+        "title": "Lab: Basic server-side template injection (code context)",
+        "url": "https://portswigger.net/web-security/server-side-template-injection/exploiting/lab-server-side-template-injection-basic-code-context",
+        "solution_preview": "Hint\nTake a closer look at the \"preferred name\" functionality...."
+      },
+      {
+        "title": "Lab: Server-side template injection using documentation",
+        "url": "https://portswigger.net/web-security/server-side-template-injection/exploiting/lab-server-side-template-injection-using-documentation",
+        "solution_preview": "Hint\nYou should try solving this lab using only the documentation. However, if you get really stuck, you can try finding a well-known exploit by @albinowax that you can use to solve the lab...."
+      },
+      {
+        "title": "Lab: Server-side template injection in an unknown language with a documented exploit",
+        "url": "https://portswigger.net/web-security/server-side-template-injection/exploiting/lab-server-side-template-injection-in-an-unknown-language-with-a-documented-exploit",
+        "solution_preview": "Solution\nNotice that when you try to view more details about the first product, a\nGET\nrequest uses the\nmessage\nparameter to render\n\"Unfortunately this product is out of stock\"\non the home page.\nExperi..."
+      },
+      {
+        "title": "Lab: Server-side template injection with information disclosure via user-supplied objects",
+        "url": "https://portswigger.net/web-security/server-side-template-injection/exploiting/lab-server-side-template-injection-with-information-disclosure-via-user-supplied-objects",
+        "solution_preview": "Solution\nLog in and edit one of the product description templates.\nChange one of the template expressions to something invalid, such as a fuzz string\n${{<%[%'\"}}%\\\n, and save the template. The error m..."
+      },
+      {
+        "title": "Lab: Server-side template injection in a sandboxed environment",
+        "url": "https://portswigger.net/web-security/server-side-template-injection/exploiting/lab-server-side-template-injection-in-a-sandboxed-environment",
+        "solution_preview": "Solution\nLog in and edit one of the product description templates. Notice that you have access to the\nproduct\nobject.\nLoad the JavaDoc for the\nObject\nclass to find methods that should be available on ..."
+      },
+      {
+        "title": "Lab: Server-side template injection with a custom exploit",
+        "url": "https://portswigger.net/web-security/server-side-template-injection/exploiting/lab-server-side-template-injection-with-a-custom-exploit",
+        "solution_preview": "Solution\nWhile proxying traffic through Burp, log in and post a comment on one of the blogs.\nGo to the \"My account\" page. Notice that the functionality for setting a preferred name is vulnerable to se..."
+      }
+    ],
+    "file-path-traversal": [
+      {
+        "title": "Lab: File path traversal, simple case",
+        "url": "https://portswigger.net/web-security/file-path-traversal/lab-simple",
+        "solution_preview": "Solution\nUse Burp Suite to intercept and modify a request that fetches a product image.\nModify the\nfilename\nparameter, giving it the value:\n../../../etc/passwd\nObserve that the response contains the c..."
+      },
+      {
+        "title": "Lab: File path traversal, traversal sequences blocked with absolute path bypass",
+        "url": "https://portswigger.net/web-security/file-path-traversal/lab-absolute-path-bypass",
+        "solution_preview": "Solution\nUse Burp Suite to intercept and modify a request that fetches a product image.\nModify the\nfilename\nparameter, giving it the value\n/etc/passwd\n.\nObserve that the response contains the contents..."
+      },
+      {
+        "title": "Lab: File path traversal, traversal sequences stripped non-recursively",
+        "url": "https://portswigger.net/web-security/file-path-traversal/lab-sequences-stripped-non-recursively",
+        "solution_preview": "Solution\nUse Burp Suite to intercept and modify a request that fetches a product image.\nModify the\nfilename\nparameter, giving it the value:\n....//....//....//etc/passwd\nObserve that the response conta..."
+      },
+      {
+        "title": "Lab: File path traversal, traversal sequences stripped with superfluous URL-decode",
+        "url": "https://portswigger.net/web-security/file-path-traversal/lab-superfluous-url-decode",
+        "solution_preview": "Solution\nUse Burp Suite to intercept and modify a request that fetches a product image.\nModify the\nfilename\nparameter, giving it the value:\n..%252f..%252f..%252fetc/passwd\nObserve that the response co..."
+      },
+      {
+        "title": "Lab: File path traversal, validation of start of path",
+        "url": "https://portswigger.net/web-security/file-path-traversal/lab-validate-start-of-path",
+        "solution_preview": "Solution\nUse Burp Suite to intercept and modify a request that fetches a product image.\nModify the\nfilename\nparameter, giving it the value:\n/var/www/images/../../../etc/passwd\nObserve that the respons..."
+      },
+      {
+        "title": "Lab: File path traversal, validation of file extension with null byte bypass",
+        "url": "https://portswigger.net/web-security/file-path-traversal/lab-validate-file-extension-null-byte-bypass",
+        "solution_preview": "Solution\nUse Burp Suite to intercept and modify a request that fetches a product image.\nModify the\nfilename\nparameter, giving it the value:\n../../../etc/passwd%00.png\nObserve that the response contain..."
+      }
+    ],
+    "access-control": [
+      {
+        "title": "Lab: Unprotected admin functionality",
+        "url": "https://portswigger.net/web-security/access-control/lab-unprotected-admin-functionality",
+        "solution_preview": "Solution\nGo to the lab and view\nrobots.txt\nby appending\n/robots.txt\nto the lab URL. Notice that the\nDisallow\nline discloses the path to the admin panel.\nIn the URL bar, replace\n/robots.txt\nwith\n/admin..."
+      },
+      {
+        "title": "Lab: Unprotected admin functionality with unpredictable URL",
+        "url": "https://portswigger.net/web-security/access-control/lab-unprotected-admin-functionality-with-unpredictable-url",
+        "solution_preview": "Solution\nReview the lab home page's source using Burp Suite or your web browser's developer tools.\nObserve that it contains some JavaScript that discloses the URL of the admin panel.\nLoad the admin pa..."
+      },
+      {
+        "title": "Lab: User role controlled by request parameter",
+        "url": "https://portswigger.net/web-security/access-control/lab-user-role-controlled-by-request-parameter",
+        "solution_preview": "Solution\nBrowse to\n/admin\nand observe that you can't access the admin panel.\nBrowse to the login page.\nIn Burp Proxy, turn interception on and enable response interception.\nComplete and submit the log..."
+      },
+      {
+        "title": "Lab: User role can be modified in user profile",
+        "url": "https://portswigger.net/web-security/access-control/lab-user-role-can-be-modified-in-user-profile",
+        "solution_preview": "Solution\nLog in using the supplied credentials and access your account page.\nUse the provided feature to update the email address associated with your account.\nObserve that the response contains your ..."
+      },
+      {
+        "title": "Lab: User ID controlled by request parameter",
+        "url": "https://portswigger.net/web-security/access-control/lab-user-id-controlled-by-request-parameter",
+        "solution_preview": "Solution\nLog in using the supplied credentials and go to your account page.\nNote that the URL contains your username in the \"id\" parameter.\nSend the request to Burp Repeater.\nChange the \"id\" parameter..."
+      },
+      {
+        "title": "Lab: User ID controlled by request parameter, with unpredictable user IDs",
+        "url": "https://portswigger.net/web-security/access-control/lab-user-id-controlled-by-request-parameter-with-unpredictable-user-ids",
+        "solution_preview": "Solution\nFind a blog post by\ncarlos\n.\nClick on\ncarlos\nand observe that the URL contains his user ID. Make a note of this ID.\nLog in using the supplied credentials and access your account page.\nChange ..."
+      },
+      {
+        "title": "Lab: User ID controlled by request parameter with data leakage in redirect",
+        "url": "https://portswigger.net/web-security/access-control/lab-user-id-controlled-by-request-parameter-with-data-leakage-in-redirect",
+        "solution_preview": "Solution\nLog in using the supplied credentials and access your account page.\nSend the request to Burp Repeater.\nChange the \"id\" parameter to\ncarlos\n.\nObserve that although the response is now redirect..."
+      },
+      {
+        "title": "Lab: User ID controlled by request parameter with password disclosure",
+        "url": "https://portswigger.net/web-security/access-control/lab-user-id-controlled-by-request-parameter-with-password-disclosure",
+        "solution_preview": "Solution\nLog in using the supplied credentials and access the user account page.\nChange the \"id\" parameter in the URL to\nadministrator\n.\nView the response in Burp and observe that it contains the admi..."
+      },
+      {
+        "title": "Lab: Insecure direct object references",
+        "url": "https://portswigger.net/web-security/access-control/lab-insecure-direct-object-references",
+        "solution_preview": "Solution\nSelect the\nLive chat\ntab.\nSend a message and then select\nView transcript\n.\nReview the URL and observe that the transcripts are text files assigned a filename containing an incrementing number..."
+      },
+      {
+        "title": "Lab: URL-based access control can be circumvented",
+        "url": "https://portswigger.net/web-security/access-control/lab-url-based-access-control-can-be-circumvented",
+        "solution_preview": "Solution\nTry to load\n/admin\nand observe that you get blocked. Notice that the response is very plain, suggesting it may originate from a front-end system.\nSend the request to Burp Repeater. Change the..."
+      },
+      {
+        "title": "Lab: Method-based access control can be circumvented",
+        "url": "https://portswigger.net/web-security/access-control/lab-method-based-access-control-can-be-circumvented",
+        "solution_preview": "Solution\nLog in using the admin credentials.\nBrowse to the admin panel, promote\ncarlos\n, and send the HTTP request to Burp Repeater.\nOpen a private/incognito browser window, and log in with the non-ad..."
+      },
+      {
+        "title": "Lab: Multi-step process with no access control on one step",
+        "url": "https://portswigger.net/web-security/access-control/lab-multi-step-process-with-no-access-control-on-one-step",
+        "solution_preview": "Solution\nLog in using the admin credentials.\nBrowse to the admin panel, promote\ncarlos\n, and send the confirmation HTTP request to Burp Repeater.\nOpen a private/incognito browser window, and log in wi..."
+      },
+      {
+        "title": "Lab: Referer-based access control",
+        "url": "https://portswigger.net/web-security/access-control/lab-referer-based-access-control",
+        "solution_preview": "Solution\nLog in using the admin credentials.\nBrowse to the admin panel, promote\ncarlos\n, and send the HTTP request to Burp Repeater.\nOpen a private/incognito browser window, and log in with the non-ad..."
+      }
+    ],
+    "authentication": [
+      {
+        "title": "Lab: Username enumeration via different responses",
+        "url": "https://portswigger.net/web-security/authentication/password-based/lab-username-enumeration-via-different-responses",
+        "solution_preview": "Solution\nWith Burp running, investigate the login page and submit an invalid username and password.\nIn Burp, go to\nProxy > HTTP history\nand find the\nPOST /login\nrequest. Highlight the value of the\nuse..."
+      },
+      {
+        "title": "Lab: 2FA simple bypass",
+        "url": "https://portswigger.net/web-security/authentication/multi-factor/lab-2fa-simple-bypass",
+        "solution_preview": "Solution\nLog in to your own account. Your 2FA verification code will be sent to you by email. Click the\nEmail client\nbutton to access your emails.\nGo to your account page and make a note of the URL.\nL..."
+      },
+      {
+        "title": "Lab: Password reset broken logic",
+        "url": "https://portswigger.net/web-security/authentication/other-mechanisms/lab-password-reset-broken-logic",
+        "solution_preview": "Solution\nWith Burp running, click the\nForgot your password?\nlink and enter your own username.\nClick the\nEmail client\nbutton to view the password reset email that was sent. Click the link in the email ..."
+      },
+      {
+        "title": "Lab: Username enumeration via subtly different responses",
+        "url": "https://portswigger.net/web-security/authentication/password-based/lab-username-enumeration-via-subtly-different-responses",
+        "solution_preview": "Solution\nWith Burp running, submit an invalid username and password. Highlight the\nusername\nparameter in the\nPOST /login\nrequest and send it to Burp Intruder.\nGo to\nIntruder\n. Notice that the\nusername..."
+      },
+      {
+        "title": "Lab: Username enumeration via response timing",
+        "url": "https://portswigger.net/web-security/authentication/password-based/lab-username-enumeration-via-response-timing",
+        "solution_preview": "Hint\nTo add to the challenge, the lab also implements a form of IP-based brute-force protection. However, this can be easily bypassed by manipulating HTTP request headers...."
+      },
+      {
+        "title": "Lab: Broken brute-force protection, IP block",
+        "url": "https://portswigger.net/web-security/authentication/password-based/lab-broken-bruteforce-protection-ip-block",
+        "solution_preview": "Hint\nAdvanced users may want to solve this lab by using a macro or the Turbo Intruder extension. However, it is possible to solve the lab without using these advanced features...."
+      },
+      {
+        "title": "Lab: Username enumeration via account lock",
+        "url": "https://portswigger.net/web-security/authentication/password-based/lab-username-enumeration-via-account-lock",
+        "solution_preview": "Solution\nWith Burp running, investigate the login page and submit an invalid username and password. Send the\nPOST /login\nrequest to Burp Intruder.\nSelect\nCluster bomb attack\nfrom the attack type drop-..."
+      },
+      {
+        "title": "Lab: 2FA broken logic",
+        "url": "https://portswigger.net/web-security/authentication/multi-factor/lab-2fa-broken-logic",
+        "solution_preview": "Hint\nCarlos will not attempt to log in to the website himself...."
+      },
+      {
+        "title": "Lab: Brute-forcing a stay-logged-in cookie",
+        "url": "https://portswigger.net/web-security/authentication/other-mechanisms/lab-brute-forcing-a-stay-logged-in-cookie",
+        "solution_preview": "Solution\nWith Burp running, log in to your own account with the\nStay logged in\noption selected. Notice that this sets a\nstay-logged-in\ncookie.\nExamine this cookie in the\nInspector\npanel and notice tha..."
+      },
+      {
+        "title": "Lab: Offline password cracking",
+        "url": "https://portswigger.net/web-security/authentication/other-mechanisms/lab-offline-password-cracking",
+        "solution_preview": "Solution\nWith Burp running, use your own account to investigate the \"Stay logged in\" functionality. Notice that the\nstay-logged-in\ncookie is Base64 encoded.\nIn the\nProxy > HTTP history\ntab,  go to the..."
+      },
+      {
+        "title": "Lab: Password reset poisoning via middleware",
+        "url": "https://portswigger.net/web-security/authentication/other-mechanisms/lab-password-reset-poisoning-via-middleware",
+        "solution_preview": "Solution\nWith Burp running, investigate the password reset functionality. Observe that a link containing a unique reset token is sent via email.\nSend the\nPOST /forgot-password\nrequest to Burp Repeater..."
+      },
+      {
+        "title": "Lab: Password brute-force via password change",
+        "url": "https://portswigger.net/web-security/authentication/other-mechanisms/lab-password-brute-force-via-password-change",
+        "solution_preview": "Solution\nWith Burp running, log in and experiment with the password change functionality. Observe that the username is submitted as hidden input in the request.\nNotice the behavior when you enter the ..."
+      },
+      {
+        "title": "Lab: Broken brute-force protection, multiple credentials per request",
+        "url": "https://portswigger.net/web-security/authentication/password-based/lab-broken-brute-force-protection-multiple-credentials-per-request",
+        "solution_preview": "Solution\nWith Burp running, investigate the login page. Notice that the\nPOST /login\nrequest submits the login credentials in\nJSON\nformat. Send this request to Burp Repeater.\nIn Burp Repeater, replace ..."
+      },
+      {
+        "title": "Lab: 2FA bypass using a brute-force attack",
+        "url": "https://portswigger.net/web-security/authentication/multi-factor/lab-2fa-bypass-using-a-brute-force-attack",
+        "solution_preview": "Hint\nYou will need to use Burp macros in conjunction with Burp Intruder to solve this lab. For more information about macros, please refer to the\nBurp Suite documentation\n. Users proficient in Python ..."
+      }
+    ],
+    "websockets": [
+      {
+        "title": "Lab: Manipulating WebSocket messages to exploit vulnerabilities",
+        "url": "https://portswigger.net/web-security/websockets/lab-manipulating-messages-to-exploit-vulnerabilities",
+        "solution_preview": "Solution\nClick \"Live chat\" and send a chat message.\nIn Burp Proxy, go to the WebSockets history tab, and observe that the chat message has been sent via a WebSocket message.\nUsing the browser, send a ..."
+      },
+      {
+        "title": "Lab: Cross-site WebSocket hijacking",
+        "url": "https://portswigger.net/web-security/websockets/cross-site-websocket-hijacking/lab",
+        "solution_preview": "Solution\nClick \"Live chat\" and send a chat message.\nReload the page.\nIn Burp Proxy, in the WebSockets history tab, observe that the \"READY\" command retrieves past chat messages from the server.\nIn Bur..."
+      },
+      {
+        "title": "Lab: Manipulating the WebSocket handshake to exploit vulnerabilities",
+        "url": "https://portswigger.net/web-security/websockets/lab-manipulating-handshake-to-exploit-vulnerabilities",
+        "solution_preview": "Hint\nIf you're struggling to bypass the XSS filter, try out our\nXSS labs\n.\nSometimes you can bypass IP-based restrictions using HTTP headers like\nX-Forwarded-For\n...."
+      }
+    ],
+    "web-cache-poisoning": [
+      {
+        "title": "Lab: Web cache poisoning with an unkeyed header",
+        "url": "https://portswigger.net/web-security/web-cache-poisoning/exploiting-design-flaws/lab-web-cache-poisoning-with-an-unkeyed-header",
+        "solution_preview": "Hint\nThis lab supports the\nX-Forwarded-Host\nheader...."
+      },
+      {
+        "title": "Lab: Web cache poisoning with an unkeyed cookie",
+        "url": "https://portswigger.net/web-security/web-cache-poisoning/exploiting-design-flaws/lab-web-cache-poisoning-with-an-unkeyed-cookie",
+        "solution_preview": "Solution\nWith Burp running, load the website's home page.\nIn Burp, go to \"Proxy\" > \"HTTP history\" and study the requests and responses that you generated. Notice that the first response you received s..."
+      },
+      {
+        "title": "Lab: Web cache poisoning with multiple headers",
+        "url": "https://portswigger.net/web-security/web-cache-poisoning/exploiting-design-flaws/lab-web-cache-poisoning-with-multiple-headers",
+        "solution_preview": "Hint\nThis lab supports both the\nX-Forwarded-Host\nand\nX-Forwarded-Scheme\nheaders...."
+      },
+      {
+        "title": "Lab: Targeted web cache poisoning using an unknown header",
+        "url": "https://portswigger.net/web-security/web-cache-poisoning/exploiting-design-flaws/lab-web-cache-poisoning-targeted-using-an-unknown-header",
+        "solution_preview": "Solution\nSolving this lab requires multiple steps. First, you need to identify where the vulnerability is and study how the cache behaves. You then need to find a way of targeting the right subset of ..."
+      },
+      {
+        "title": "Lab: Web cache poisoning via an unkeyed query string",
+        "url": "https://portswigger.net/web-security/web-cache-poisoning/exploiting-implementation-flaws/lab-web-cache-poisoning-unkeyed-query",
+        "solution_preview": "Hint\nIf you're struggling, you can use the\nPragma: x-get-cache-key\nheader to display the cache key in the response. This applies to some of the other labs as well.\nAlthough you can't use a query param..."
+      },
+      {
+        "title": "Lab: Web cache poisoning via an unkeyed query parameter",
+        "url": "https://portswigger.net/web-security/web-cache-poisoning/exploiting-implementation-flaws/lab-web-cache-poisoning-unkeyed-param",
+        "solution_preview": "Hint\nWebsites often exclude certain UTM analytics parameters from the cache key...."
+      },
+      {
+        "title": "Lab: Parameter cloaking",
+        "url": "https://portswigger.net/web-security/web-cache-poisoning/exploiting-implementation-flaws/lab-web-cache-poisoning-param-cloaking",
+        "solution_preview": "Hint\nThe website excludes a certain UTM analytics parameter...."
+      },
+      {
+        "title": "Lab: Web cache poisoning via a fat GET request",
+        "url": "https://portswigger.net/web-security/web-cache-poisoning/exploiting-implementation-flaws/lab-web-cache-poisoning-fat-get",
+        "solution_preview": "Solution\nObserve that every page imports the script\n/js/geolocate.js\n, executing the callback function\nsetCountryCookie()\n. Send the request\nGET /js/geolocate.js?callback=setCountryCookie\nto Burp Repe..."
+      },
+      {
+        "title": "Lab: URL normalization",
+        "url": "https://portswigger.net/web-security/web-cache-poisoning/exploiting-implementation-flaws/lab-web-cache-poisoning-normalization",
+        "solution_preview": "Solution\nIn Burp Repeater, browse to any non-existent path, such as\nGET /random\n. Notice that the path you requested is reflected in the error message.\nAdd a suitable reflected XSS payload to the requ..."
+      },
+      {
+        "title": "Lab: Web cache poisoning to exploit a DOM vulnerability via a cache with strict cacheability criteria",
+        "url": "https://portswigger.net/web-security/web-cache-poisoning/exploiting-design-flaws/lab-web-cache-poisoning-to-exploit-a-dom-vulnerability-via-a-cache-with-strict-cacheability-criteria",
+        "solution_preview": "Solution\nWith Burp running, open the website's home page.\nIn Burp, go to \"Proxy\" > \"HTTP history\" and study the requests and responses that you generated. Find the\nGET\nrequest for the home page and se..."
+      },
+      {
+        "title": "Lab: Combining web cache poisoning vulnerabilities",
+        "url": "https://portswigger.net/web-security/web-cache-poisoning/exploiting-design-flaws/lab-web-cache-poisoning-combining-vulnerabilities",
+        "solution_preview": "Solution\nThis lab requires you to poison the cache with multiple malicious responses simultaneously and coordinate this with the victim's browsing behavior.\nWith Burp running, load the website's home ..."
+      },
+      {
+        "title": "Lab: Cache key injection",
+        "url": "https://portswigger.net/web-security/web-cache-poisoning/exploiting-implementation-flaws/lab-web-cache-poisoning-cache-key-injection",
+        "solution_preview": "Hint\nSolving this lab requires an understanding of several other web vulnerabilities. If you're still having trouble solving it after several hours, we recommend completing all other topics on the\nWeb..."
+      },
+      {
+        "title": "Lab: Internal cache poisoning",
+        "url": "https://portswigger.net/web-security/web-cache-poisoning/exploiting-implementation-flaws/lab-web-cache-poisoning-internal",
+        "solution_preview": "Solution\nNotice that the home page is a suitable cache oracle and send the\nGET /\nrequest to Burp Repeater.\nObserve that any changes to the query string are always reflected in the response. This indic..."
+      }
+    ],
+    "deserialization": [
+      {
+        "title": "Lab: Modifying serialized objects",
+        "url": "https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-modifying-serialized-objects",
+        "solution_preview": "Solution\nLog in using your own credentials. Notice that the post-login\nGET /my-account\nrequest contains a session cookie that appears to be URL and Base64-encoded.\nUse Burp's Inspector panel to study ..."
+      },
+      {
+        "title": "Lab: Modifying serialized data types",
+        "url": "https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-modifying-serialized-data-types",
+        "solution_preview": "Hint\nTo access another user's account, you will need to exploit a quirk in how PHP compares data of different types.\nNote that PHP's comparison behavior differs between versions. This lab assumes beha..."
+      },
+      {
+        "title": "Lab: Using application functionality to exploit insecure deserialization",
+        "url": "https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-using-application-functionality-to-exploit-insecure-deserialization",
+        "solution_preview": "Solution\nLog in to your own account. On the \"My account\" page, notice the option to delete your account by sending a\nPOST\nrequest to\n/my-account/delete\n.\nSend a request containing a session cookie to ..."
+      },
+      {
+        "title": "Lab: Arbitrary object injection in PHP",
+        "url": "https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-arbitrary-object-injection-in-php",
+        "solution_preview": "Hint\nYou can sometimes read source code by appending a tilde (\n~)\nto a filename to retrieve an editor-generated backup file...."
+      },
+      {
+        "title": "Lab: Exploiting Java deserialization with Apache Commons",
+        "url": "https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-exploiting-java-deserialization-with-apache-commons",
+        "solution_preview": "Hint\nIn Java versions 16 and above, you need to set a series of command-line arguments for Java to run ysoserial. For example:\njava \\\n   --add-opens=java.xml/com.sun.org.apache.xalan.internal.xsltc.tr..."
+      },
+      {
+        "title": "Lab: Exploiting PHP deserialization with a pre-built gadget chain",
+        "url": "https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-exploiting-php-deserialization-with-a-pre-built-gadget-chain",
+        "solution_preview": "Solution\nLog in and send a request containing your session cookie to Burp Repeater. Highlight the cookie and look at the\nInspector\npanel.\nNotice that the cookie contains a Base64-encoded token, signed..."
+      },
+      {
+        "title": "Lab: Exploiting Ruby deserialization using a documented gadget chain",
+        "url": "https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-exploiting-ruby-deserialization-using-a-documented-gadget-chain",
+        "solution_preview": "Hint\nTry searching for \"ruby deserialization gadget chain\" online...."
+      },
+      {
+        "title": "Lab: Developing a custom gadget chain for Java deserialization",
+        "url": "https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-developing-a-custom-gadget-chain-for-java-deserialization",
+        "solution_preview": "Hint\nTo save you some of the effort, we've provided a\ngeneric Java program for serializing objects\n. You can adapt this to generate a suitable object for your exploit. If you don't already have a Java..."
+      },
+      {
+        "title": "Lab: Developing a custom gadget chain for PHP deserialization",
+        "url": "https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-developing-a-custom-gadget-chain-for-php-deserialization",
+        "solution_preview": "Hint\nYou can sometimes read source code by appending a tilde (\n~\n) to a filename to retrieve an editor-generated backup file...."
+      },
+      {
+        "title": "Lab: Using PHAR deserialization to deploy a custom gadget chain",
+        "url": "https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-using-phar-deserialization-to-deploy-a-custom-gadget-chain",
+        "solution_preview": "Solution\nObserve that the website has a feature for uploading your own avatar, which only accepts\nJPG\nimages. Upload a valid\nJPG\nas your avatar. Notice that it is loaded using\nGET /cgi-bin/avatar.php?..."
+      }
+    ],
+    "information-disclosure": [
+      {
+        "title": "Lab: Information disclosure in error messages",
+        "url": "https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-in-error-messages",
+        "solution_preview": "Solution\nWith Burp running, open one of the product pages.\nIn Burp, go to \"Proxy\" > \"HTTP history\" and notice that the\nGET\nrequest for product pages contains a\nproductID\nparameter. Send the\nGET /produ..."
+      },
+      {
+        "title": "Lab: Information disclosure on debug page",
+        "url": "https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-on-debug-page",
+        "solution_preview": "Solution\nWith Burp running, browse to the home page.\nGo to the \"Target\" > \"Site Map\" tab. Right-click on the top-level entry for the lab and select \"Engagement tools\" > \"Find comments\". Notice that th..."
+      },
+      {
+        "title": "Lab: Source code disclosure via backup files",
+        "url": "https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-via-backup-files",
+        "solution_preview": "Solution\nBrowse to\n/robots.txt\nand notice that it reveals the existence of a\n/backup\ndirectory. Browse to\n/backup\nto find the file\nProductTemplate.java.bak\n. Alternatively, right-click on the lab in t..."
+      },
+      {
+        "title": "Lab: Authentication bypass via information disclosure",
+        "url": "https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-authentication-bypass",
+        "solution_preview": "Solution\nIn Burp Repeater, browse to\nGET /admin\n. The response discloses that the admin panel is only accessible if logged in as an administrator, or if requested from a local IP.\nSend the request aga..."
+      },
+      {
+        "title": "Lab: Information disclosure in version control history",
+        "url": "https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-in-version-control-history",
+        "solution_preview": "Solution\nOpen the lab and browse to\n/.git\nto reveal the lab's Git version control data.\nDownload a copy of this entire directory. For Linux users, the easiest way to do this is using the command:\nwget..."
+      }
+    ],
+    "logic-flaws": [
+      {
+        "title": "Lab: Excessive trust in client-side controls",
+        "url": "https://portswigger.net/web-security/logic-flaws/examples/lab-logic-flaws-excessive-trust-in-client-side-controls",
+        "solution_preview": "Solution\nWith Burp running, log in and attempt to buy the leather jacket. The order is rejected because you don't have enough store credit.\nIn Burp, go to \"Proxy\" > \"HTTP history\" and study the order ..."
+      },
+      {
+        "title": "Lab: High-level logic vulnerability",
+        "url": "https://portswigger.net/web-security/logic-flaws/examples/lab-logic-flaws-high-level",
+        "solution_preview": "Solution\nWith Burp running, log in and add a cheap item to your cart.\nIn Burp, go to \"Proxy\" > \"HTTP history\" and study the corresponding HTTP messages. Notice that the quantity is determined by a par..."
+      },
+      {
+        "title": "Lab: Inconsistent security controls",
+        "url": "https://portswigger.net/web-security/logic-flaws/examples/lab-logic-flaws-inconsistent-security-controls",
+        "solution_preview": "Solution\nOpen the lab then go to the \"Target\" > \"Site map\" tab in Burp. Right-click on the lab domain and select \"Engagement tools\" > \"Discover content\" to open the content discovery tool.\nClick \"Sess..."
+      },
+      {
+        "title": "Lab: Flawed enforcement of business rules",
+        "url": "https://portswigger.net/web-security/logic-flaws/examples/lab-logic-flaws-flawed-enforcement-of-business-rules",
+        "solution_preview": "Solution\nLog in and notice that there is a coupon code,\nNEWCUST5\n.\nAt the bottom of the page, sign up to the newsletter. You receive another coupon code,\nSIGNUP30\n.\nAdd the leather jacket to your cart..."
+      },
+      {
+        "title": "Lab: Low-level logic flaw",
+        "url": "https://portswigger.net/web-security/logic-flaws/examples/lab-logic-flaws-low-level",
+        "solution_preview": "Hint\nYou will need to use Burp Intruder (or Turbo Intruder) to solve this lab.\nTo make sure the price increases in predictable increments, we recommend configuring your attack to only send one request..."
+      },
+      {
+        "title": "Lab: Inconsistent handling of exceptional input",
+        "url": "https://portswigger.net/web-security/logic-flaws/examples/lab-logic-flaws-inconsistent-handling-of-exceptional-input",
+        "solution_preview": "Hint\nYou can use the link in the lab banner to access an email client connected to your own private mail server. The client will display all messages sent to\n@YOUR-EMAIL-ID.web-security-academy.net\nan..."
+      },
+      {
+        "title": "Lab: Weak isolation on dual-use endpoint",
+        "url": "https://portswigger.net/web-security/logic-flaws/examples/lab-logic-flaws-weak-isolation-on-dual-use-endpoint",
+        "solution_preview": "Solution\nWith Burp running, log in and access your account page.\nChange your password.\nStudy the\nPOST /my-account/change-password\nrequest in Burp Repeater.\nNotice that if you remove the\ncurrent-passwo..."
+      },
+      {
+        "title": "Lab: Insufficient workflow validation",
+        "url": "https://portswigger.net/web-security/logic-flaws/examples/lab-logic-flaws-insufficient-workflow-validation",
+        "solution_preview": "Solution\nWith Burp running, log in and buy any item that you can afford with your store credit.\nStudy the proxy history. Observe that when you place an order, the\nPOST /cart/checkout\nrequest redirects..."
+      },
+      {
+        "title": "Lab: Authentication bypass via flawed state machine",
+        "url": "https://portswigger.net/web-security/logic-flaws/examples/lab-logic-flaws-authentication-bypass-via-flawed-state-machine",
+        "solution_preview": "Solution\nWith Burp running, complete the login process and notice that you need to select your role before you are taken to the home page.\nUse the content discovery tool to identify the\n/admin\npath.\nT..."
+      },
+      {
+        "title": "Lab: Infinite money logic flaw",
+        "url": "https://portswigger.net/web-security/logic-flaws/examples/lab-logic-flaws-infinite-money",
+        "solution_preview": "Solution\nThis solution uses Burp Intruder to automate the process of buying and redeeming gift cards. Users proficient in Python might prefer to use the Turbo Intruder extension instead.\nWith Burp run..."
+      },
+      {
+        "title": "Lab: Authentication bypass via encryption oracle",
+        "url": "https://portswigger.net/web-security/logic-flaws/examples/lab-logic-flaws-authentication-bypass-via-encryption-oracle",
+        "solution_preview": "Solution\nLog in with the \"Stay logged in\" option enabled and post a comment. Study the corresponding requests and responses using Burp's manual testing tools. Observe that the\nstay-logged-in\ncookie is..."
+      },
+      {
+        "title": "Lab: Bypassing access controls using email address parsing discrepancies",
+        "url": "https://portswigger.net/web-security/logic-flaws/examples/lab-logic-flaws-bypassing-access-controls-using-email-address-parsing-discrepancies",
+        "solution_preview": "Solution\nIdentify the registration restriction\nOpen the lab and click\nRegister\n.\nAttempt to register an account with the email\nfoo@exploit-server.net\n.\nNotice that the application blocks the request a..."
+      }
+    ],
+    "host-header": [
+      {
+        "title": "Lab: Basic password reset poisoning",
+        "url": "https://portswigger.net/web-security/host-header/exploiting/password-reset-poisoning/lab-host-header-basic-password-reset-poisoning",
+        "solution_preview": "Solution\nGo to the login page and notice the \"Forgot your password?\" functionality. Request a password reset for your own account.\nGo to the exploit server and open the email client. Observe that you ..."
+      },
+      {
+        "title": "Lab: Host header authentication bypass",
+        "url": "https://portswigger.net/web-security/host-header/exploiting/lab-host-header-authentication-bypass",
+        "solution_preview": "Solution\nSend the\nGET /\nrequest that received a 200 response to Burp Repeater. Notice that you can change the Host header to an arbitrary value and still successfully access the home page.\nBrowse to\n/..."
+      },
+      {
+        "title": "Lab: Web cache poisoning via ambiguous requests",
+        "url": "https://portswigger.net/web-security/host-header/exploiting/lab-host-header-web-cache-poisoning-via-ambiguous-requests",
+        "solution_preview": "Solution\nIn Burp's browser, open the lab and click\nHome\nto refresh the home page.\nIn\nProxy > HTTP history\n, right-click the\nGET /\nrequest and select\nSend to Repeater\n.\nIn Repeater, study the lab's beh..."
+      },
+      {
+        "title": "Lab: Routing-based SSRF",
+        "url": "https://portswigger.net/web-security/host-header/exploiting/lab-host-header-routing-based-ssrf",
+        "solution_preview": "Solution\nSend the\nGET /\nrequest that received a\n200\nresponse to Burp Repeater.\nIn Burp Repeater, select the Host header value, right-click and select\nInsert Collaborator payload\nto replace it with a C..."
+      },
+      {
+        "title": "Lab: SSRF via flawed request parsing",
+        "url": "https://portswigger.net/web-security/host-header/exploiting/lab-host-header-ssrf-via-flawed-request-parsing",
+        "solution_preview": "Solution\nSend the\nGET /\nrequest that received a\n200\nresponse to Burp Repeater and study the lab's behavior. Observe that the website validates the Host header and blocks any requests in which it has b..."
+      },
+      {
+        "title": "Lab: Host validation bypass via connection state attack",
+        "url": "https://portswigger.net/web-security/host-header/exploiting/lab-host-header-host-validation-bypass-via-connection-state-attack",
+        "solution_preview": "Hint\nSolving this lab requires features first released in\nBurp Suite 2022.8.1\n...."
+      },
+      {
+        "title": "Lab: Password reset poisoning via dangling markup",
+        "url": "https://portswigger.net/web-security/host-header/exploiting/password-reset-poisoning/lab-host-header-password-reset-poisoning-via-dangling-markup",
+        "solution_preview": "Hint\nSome antivirus software scans links in emails to identify whether they are malicious...."
+      }
+    ],
+    "oauth": [
+      {
+        "title": "Lab: Authentication bypass via OAuth implicit flow",
+        "url": "https://portswigger.net/web-security/oauth/lab-oauth-authentication-bypass-via-oauth-implicit-flow",
+        "solution_preview": "Solution\nWhile proxying traffic through Burp, click \"My account\" and complete the OAuth login process. Afterwards, you will be redirected back to the blog website.\nIn Burp, go to \"Proxy\" > \"HTTP histo..."
+      },
+      {
+        "title": "Lab: SSRF via OpenID dynamic client registration",
+        "url": "https://portswigger.net/web-security/oauth/openid/lab-oauth-ssrf-via-openid-dynamic-client-registration",
+        "solution_preview": "Solution\nWhile proxying traffic through Burp, log in to your own account. Browse to\nhttps://oauth-YOUR-OAUTH-SERVER.oauth-server.net/.well-known/openid-configuration\nto access the configuration file. ..."
+      },
+      {
+        "title": "Lab: Forced OAuth profile linking",
+        "url": "https://portswigger.net/web-security/oauth/lab-oauth-forced-oauth-profile-linking",
+        "solution_preview": "Solution\nWhile proxying traffic through Burp, click \"My account\". You are taken to a normal login page, but notice that there is an option to log in using your social media profile instead. For now, j..."
+      },
+      {
+        "title": "Lab: OAuth account hijacking via redirect_uri",
+        "url": "https://portswigger.net/web-security/oauth/lab-oauth-account-hijacking-via-redirect-uri",
+        "solution_preview": "Solution\nWhile proxying traffic through Burp, click \"My account\" and complete the OAuth login process. Afterwards, you will be redirected back to the blog website.\nLog out and then log back in again. ..."
+      },
+      {
+        "title": "Lab: Stealing OAuth access tokens via an open redirect",
+        "url": "https://portswigger.net/web-security/oauth/lab-oauth-stealing-oauth-access-tokens-via-an-open-redirect",
+        "solution_preview": "Solution\nWhile proxying traffic through Burp, click \"My account\" and complete the OAuth login process. Afterwards, you will be redirected back to the blog website.\nStudy the resulting requests and res..."
+      },
+      {
+        "title": "Lab: Stealing OAuth access tokens via a proxy page",
+        "url": "https://portswigger.net/web-security/oauth/lab-oauth-stealing-oauth-access-tokens-via-a-proxy-page",
+        "solution_preview": "Solution\nStudy the OAuth flow while proxying traffic through Burp. Using the same method as in the\nprevious lab\n, identify that the\nredirect_uri\nis vulnerable to directory traversal. This enables you ..."
+      }
+    ],
+    "file-upload": [
+      {
+        "title": "Lab: Remote code execution via web shell upload",
+        "url": "https://portswigger.net/web-security/file-upload/lab-file-upload-remote-code-execution-via-web-shell-upload",
+        "solution_preview": "Solution\nWhile proxying traffic through Burp, log in to your account and notice the option for uploading an avatar image.\nUpload an arbitrary image, then return to your account page. Notice that a pre..."
+      },
+      {
+        "title": "Lab: Web shell upload via Content-Type restriction bypass",
+        "url": "https://portswigger.net/web-security/file-upload/lab-file-upload-web-shell-upload-via-content-type-restriction-bypass",
+        "solution_preview": "Solution\nLog in and upload an image as your avatar, then go back to your account page.\nIn Burp, go to\nProxy > HTTP history\nand notice that your image was fetched using a\nGET\nrequest to\n/files/avatars/..."
+      },
+      {
+        "title": "Lab: Web shell upload via path traversal",
+        "url": "https://portswigger.net/web-security/file-upload/lab-file-upload-web-shell-upload-via-path-traversal",
+        "solution_preview": "Solution\nLog in and upload an image as your avatar, then go back to your account page.\nIn Burp, go to\nProxy > HTTP history\nand notice that your image was fetched using a\nGET\nrequest to\n/files/avatars/..."
+      },
+      {
+        "title": "Lab: Web shell upload via extension blacklist bypass",
+        "url": "https://portswigger.net/web-security/file-upload/lab-file-upload-web-shell-upload-via-extension-blacklist-bypass",
+        "solution_preview": "Hint\nYou need to upload two different files to solve this lab...."
+      },
+      {
+        "title": "Lab: Web shell upload via obfuscated file extension",
+        "url": "https://portswigger.net/web-security/file-upload/lab-file-upload-web-shell-upload-via-obfuscated-file-extension",
+        "solution_preview": "Solution\nLog in and upload an image as your avatar, then go back to your account page.\nIn Burp, go to\nProxy > HTTP history\nand notice that your image was fetched using a\nGET\nrequest to\n/files/avatars/..."
+      },
+      {
+        "title": "Lab: Remote code execution via polyglot web shell upload",
+        "url": "https://portswigger.net/web-security/file-upload/lab-file-upload-remote-code-execution-via-polyglot-web-shell-upload",
+        "solution_preview": "Solution\nOn your system, create a file called\nexploit.php\ncontaining a script for fetching the contents of Carlos's secret. For example:\n<?php echo file_get_contents('/home/carlos/secret'); ?>\nLog in ..."
+      },
+      {
+        "title": "Lab: Web shell upload via race condition",
+        "url": "https://portswigger.net/web-security/file-upload/lab-file-upload-web-shell-upload-via-race-condition",
+        "solution_preview": "Hint\nThe vulnerable code that introduces this race condition is as follows:\n<?php\n$target_dir = \"avatars/\";\n$target_file = $target_dir . $_FILES[\"avatar\"][\"name\"];\n\n// temporary move\nmove_uploaded_fil..."
+      }
+    ],
+    "jwt": [
+      {
+        "title": "Lab: JWT authentication bypass via unverified signature",
+        "url": "https://portswigger.net/web-security/jwt/lab-jwt-authentication-bypass-via-unverified-signature",
+        "solution_preview": "Solution\nIn the lab, log in to your own account.\nIn Burp, go to the\nProxy > HTTP history\ntab and look at the post-login\nGET /my-account\nrequest. Observe that your session cookie is a JWT.\nDouble-click..."
+      },
+      {
+        "title": "Lab: JWT authentication bypass via flawed signature verification",
+        "url": "https://portswigger.net/web-security/jwt/lab-jwt-authentication-bypass-via-flawed-signature-verification",
+        "solution_preview": "Solution\nIn the lab, log in to your own account.\nIn Burp, go to the\nProxy > HTTP history\ntab and look at the post-login\nGET /my-account\nrequest. Observe that your session cookie is a JWT.\nDouble-click..."
+      },
+      {
+        "title": "Lab: JWT authentication bypass via weak signing key",
+        "url": "https://portswigger.net/web-security/jwt/lab-jwt-authentication-bypass-via-weak-signing-key",
+        "solution_preview": "Solution\nPart 1 - Brute-force the secret key\nIn Burp, load the JWT Editor extension from the BApp store.\nIn the lab, log in to your own account and send the post-login\nGET /my-account\nrequest to Burp ..."
+      },
+      {
+        "title": "Lab: JWT authentication bypass via jwk header injection",
+        "url": "https://portswigger.net/web-security/jwt/lab-jwt-authentication-bypass-via-jwk-header-injection",
+        "solution_preview": "Solution\nIn Burp, load the JWT Editor extension from the BApp store.\nIn the lab, log in to your own account and send the post-login\nGET /my-account\nrequest to Burp Repeater.\nIn Burp Repeater, change t..."
+      },
+      {
+        "title": "Lab: JWT authentication bypass via jku header injection",
+        "url": "https://portswigger.net/web-security/jwt/lab-jwt-authentication-bypass-via-jku-header-injection",
+        "solution_preview": "Solution\nPart 1 - Upload a malicious JWK Set\nIn Burp, load the JWT Editor extension from the BApp store.\nIn the lab, log in to your own account and send the post-login\nGET /my-account\nrequest to Burp ..."
+      },
+      {
+        "title": "Lab: JWT authentication bypass via kid header path traversal",
+        "url": "https://portswigger.net/web-security/jwt/lab-jwt-authentication-bypass-via-kid-header-path-traversal",
+        "solution_preview": "Solution\nNote\nIn this solution, we'll point the\nkid\nparameter to the standard file\n/dev/null\n. In practice, you can point the\nkid\nparameter to any file with predictable contents.\nGenerate a suitable s..."
+      },
+      {
+        "title": "Lab: JWT authentication bypass via algorithm confusion",
+        "url": "https://portswigger.net/web-security/jwt/algorithm-confusion/lab-jwt-authentication-bypass-via-algorithm-confusion",
+        "solution_preview": "Hint\nYou can assume that the server stores its public key as an X.509 PEM file...."
+      },
+      {
+        "title": "Lab: JWT authentication bypass via algorithm confusion with no exposed key",
+        "url": "https://portswigger.net/web-security/jwt/algorithm-confusion/lab-jwt-authentication-bypass-via-algorithm-confusion-with-no-exposed-key",
+        "solution_preview": "Hint\nYou can assume that the server stores its public key as an X.509 PEM file...."
+      }
+    ],
+    "essential-skills": [
+      {
+        "title": "Lab: Discovering vulnerabilities quickly with targeted scanning",
+        "url": "https://portswigger.net/web-security/essential-skills/using-burp-scanner-during-manual-testing/lab-discovering-vulnerabilities-quickly-with-targeted-scanning",
+        "solution_preview": "Hint\nIf you get stuck, try looking up our Academy topic on the identified vulnerability class...."
+      },
+      {
+        "title": "Lab: Scanning non-standard data structures",
+        "url": "https://portswigger.net/web-security/essential-skills/using-burp-scanner-during-manual-testing/lab-scanning-non-standard-data-structures",
+        "solution_preview": "Solution\nIdentify the vulnerability\nLog in to your account with the provided credentials.\nIn Burp, go to the\nProxy > HTTP history\ntab.\nFind the\nGET /my-account?id=wiener\nrequest, which contains your n..."
+      }
+    ],
+    "prototype-pollution": [
+      {
+        "title": "Lab: Client-side prototype pollution via browser APIs",
+        "url": "https://portswigger.net/web-security/prototype-pollution/client-side/browser-apis/lab-prototype-pollution-client-side-prototype-pollution-via-browser-apis",
+        "solution_preview": "Manual solution\nFind a prototype pollution source\nIn your browser, try polluting\nObject.prototype\nby injecting an arbitrary property via the query string:\n/?__proto__[foo]=bar\nOpen the browser DevTool..."
+      },
+      {
+        "title": "Lab: DOM XSS via client-side prototype pollution",
+        "url": "https://portswigger.net/web-security/prototype-pollution/client-side/lab-prototype-pollution-dom-xss-via-client-side-prototype-pollution",
+        "solution_preview": "Manual solution\nFind a prototype pollution source\nIn your browser, try polluting\nObject.prototype\nby injecting an arbitrary property via the query string:\n/?__proto__[foo]=bar\nOpen the browser DevTool..."
+      },
+      {
+        "title": "Lab: DOM XSS via an alternative prototype pollution vector",
+        "url": "https://portswigger.net/web-security/prototype-pollution/client-side/lab-prototype-pollution-dom-xss-via-an-alternative-prototype-pollution-vector",
+        "solution_preview": "Hint\nPay attention to the\nXSS context\n. You need to adjust your payload slightly to ensure that the JavaScript syntax remains valid following your injection...."
+      },
+      {
+        "title": "Lab: Client-side prototype pollution via flawed sanitization",
+        "url": "https://portswigger.net/web-security/prototype-pollution/client-side/lab-prototype-pollution-client-side-prototype-pollution-via-flawed-sanitization",
+        "solution_preview": "Solution\nFind a prototype pollution source\nIn your browser, try polluting\nObject.prototype\nby injecting an arbitrary property via the query string:\n/?__proto__.foo=bar\nOpen the browser DevTools panel ..."
+      },
+      {
+        "title": "Lab: Client-side prototype pollution in third-party libraries",
+        "url": "https://portswigger.net/web-security/prototype-pollution/client-side/lab-prototype-pollution-client-side-prototype-pollution-in-third-party-libraries",
+        "solution_preview": "Solution\nLoad the lab in Burp's built-in browser.\nEnable DOM Invader\nand\nenable the prototype pollution option\n.\nOpen the browser DevTools panel, go to the\nDOM Invader\ntab, then reload the page.\nObser..."
+      },
+      {
+        "title": "Lab: Privilege escalation via server-side prototype pollution",
+        "url": "https://portswigger.net/web-security/prototype-pollution/server-side/lab-privilege-escalation-via-server-side-prototype-pollution",
+        "solution_preview": "Solution\nStudy the address change feature\nLog in and visit your account page. Submit the form for updating your billing and delivery address.\nIn Burp, go to the\nProxy > HTTP history\ntab and find the\nP..."
+      },
+      {
+        "title": "Lab: Detecting server-side prototype pollution without polluted property reflection",
+        "url": "https://portswigger.net/web-security/prototype-pollution/server-side/lab-detecting-server-side-prototype-pollution-without-polluted-property-reflection",
+        "solution_preview": "Solution\nNote\nThere are a variety of techniques for non-destructively probing for prototype pollution. We'll use the\nstatus code override\ntechnique for this example, but you can also solve the lab usi..."
+      },
+      {
+        "title": "Lab: Bypassing flawed input filters for server-side prototype pollution",
+        "url": "https://portswigger.net/web-security/prototype-pollution/server-side/lab-bypassing-flawed-input-filters-for-server-side-prototype-pollution",
+        "solution_preview": "Solution\nStudy the address change feature\nLog in and visit your account page. Submit the form for updating your billing and delivery address.\nIn Burp, go to the\nProxy > HTTP history\ntab and find the\nP..."
+      },
+      {
+        "title": "Lab: Remote code execution via server-side prototype pollution",
+        "url": "https://portswigger.net/web-security/prototype-pollution/server-side/lab-remote-code-execution-via-server-side-prototype-pollution",
+        "solution_preview": "Hint\nThe command execution sink is only invoked when an admin user triggers vulnerable functionality on the site...."
+      },
+      {
+        "title": "Lab: Exfiltrating sensitive data via server-side prototype pollution",
+        "url": "https://portswigger.net/web-security/prototype-pollution/server-side/lab-exfiltrating-sensitive-data-via-server-side-prototype-pollution",
+        "solution_preview": "Solution\nStudy the address change feature\nLog in and visit your account page. Submit the form for updating your billing and delivery address.\nIn Burp, go to the\nProxy > HTTP history\ntab and find the\nP..."
+      }
+    ],
+    "graphql": [
+      {
+        "title": "Lab: Accessing private GraphQL posts",
+        "url": "https://portswigger.net/web-security/graphql/lab-graphql-reading-private-posts",
+        "solution_preview": "Solution\nIdentify the vulnerability\nIn Burp's browser, access the blog page.\nIn Burp, go to\nProxy > HTTP history\nand notice the following:\nBlog posts are retrieved using a GraphQL query.\nIn the respon..."
+      },
+      {
+        "title": "Lab: Accidental exposure of private GraphQL fields",
+        "url": "https://portswigger.net/web-security/graphql/lab-graphql-accidental-field-exposure",
+        "solution_preview": "Solution\nIdentify the vulnerability\nIn Burp's browser, access the lab and select\nMy account\n.\nAttempt to log in to the site.\nIn Burp, go to\nProxy > HTTP history\nand notice that the login attempt is se..."
+      },
+      {
+        "title": "Lab: Finding a hidden GraphQL endpoint",
+        "url": "https://portswigger.net/web-security/graphql/lab-graphql-find-the-endpoint",
+        "solution_preview": "Solution\nFind the hidden GraphQL endpoint\nIn Repeater, send requests to some common GraphQL endpoint suffixes and inspect the results.\nNote that when you send a GET request to\n/api\nthe response contai..."
+      },
+      {
+        "title": "Lab: Bypassing GraphQL brute force protections",
+        "url": "https://portswigger.net/web-security/graphql/lab-graphql-brute-force-protection-bypass",
+        "solution_preview": "Tip\nThis lab requires you to craft a large request that uses aliases to send multiple login attempts at the same time. As this request could be time-consuming to create manually, we recommend you use ..."
+      },
+      {
+        "title": "Lab: Performing CSRF exploits over GraphQL",
+        "url": "https://portswigger.net/web-security/graphql/lab-graphql-csrf-via-graphql-api",
+        "solution_preview": "Solution\nOpen Burp's browser, access the lab and log in to your account.\nEnter a new email address, then click\nUpdate email\n.\nIn Burp, go to\nProxy > HTTP history\nand check the resulting request. Note ..."
+      }
+    ],
+    "race-conditions": [
+      {
+        "title": "Lab: Limit overrun race conditions",
+        "url": "https://portswigger.net/web-security/race-conditions/lab-race-conditions-limit-overrun",
+        "solution_preview": "Solution - Burp Suite Professional\nPredict a potential collision\nLog in and buy the cheapest item possible, making sure to use the provided discount code so that you can study the purchasing flow.\nCon..."
+      },
+      {
+        "title": "Lab: Bypassing rate limits via race conditions",
+        "url": "https://portswigger.net/web-security/race-conditions/lab-race-conditions-bypassing-rate-limits",
+        "solution_preview": "Passwords\n123123\nabc123\nfootball\nmonkey\nletmein\nshadow\nmaster\n666666\nqwertyuiop\n123321\nmustang\n123456\npassword\n12345678\nqwerty\n123456789\n12345\n1234\n111111\n1234567\ndragon\n1234567890\nmichael\nx654321\nsup..."
+      },
+      {
+        "title": "Lab: Multi-endpoint race conditions",
+        "url": "https://portswigger.net/web-security/race-conditions/lab-race-conditions-multi-endpoint",
+        "solution_preview": "Solution\nPredict a potential collision\nLog in and purchase a gift card so you can study the purchasing flow.\nConsider that the shopping cart mechanism and, in particular, the restrictions that determi..."
+      },
+      {
+        "title": "Lab: Single-endpoint race conditions",
+        "url": "https://portswigger.net/web-security/race-conditions/lab-race-conditions-single-endpoint",
+        "solution_preview": "Solution\nPredict a potential collision\nLog in and attempt to change your email to\nanything@exploit-<YOUR-EXPLOIT-SERVER-ID>.exploit-server.net\n. Observe that a confirmation email is sent to your inten..."
+      },
+      {
+        "title": "Lab: Exploiting time-sensitive vulnerabilities",
+        "url": "https://portswigger.net/web-security/race-conditions/lab-race-conditions-exploiting-time-sensitive-vulnerabilities",
+        "solution_preview": "Solution\nStudy the behavior\nStudy the password reset process by submitting a password reset for your own account and observe that you're sent an email containing a reset link. The query string of this..."
+      },
+      {
+        "title": "Lab: Partial construction race conditions",
+        "url": "https://portswigger.net/web-security/race-conditions/lab-race-conditions-partial-construction",
+        "solution_preview": "Hint\nYou may need to experiment with different ways of lining up the race window to successfully exploit this vulnerability...."
+      }
+    ],
+    "nosql-injection": [
+      {
+        "title": "Lab: Detecting NoSQL injection",
+        "url": "https://portswigger.net/web-security/nosql-injection/lab-nosql-injection-detection",
+        "solution_preview": "Solution\nIn Burp's browser, access the lab and click on a product category filter.\nIn Burp, go to\nProxy > HTTP history\n. Right-click the category filter request and select\nSend to Repeater\n.\nIn Repeat..."
+      },
+      {
+        "title": "Lab: Exploiting NoSQL operator injection to bypass authentication",
+        "url": "https://portswigger.net/web-security/nosql-injection/lab-nosql-injection-bypass-authentication",
+        "solution_preview": "Solution\nIn Burp's browser, log in to the application using the credentials\nwiener:peter\n.\nIn Burp, go to\nProxy > HTTP history\n. Right-click the\nPOST /login\nrequest and select\nSend to Repeater\n.\nIn Re..."
+      },
+      {
+        "title": "Lab: Exploiting NoSQL injection to extract data",
+        "url": "https://portswigger.net/web-security/nosql-injection/lab-nosql-injection-extract-data",
+        "solution_preview": "Tip\nThe password only uses lowercase letters...."
+      },
+      {
+        "title": "Lab: Exploiting NoSQL operator injection to extract unknown fields",
+        "url": "https://portswigger.net/web-security/nosql-injection/lab-nosql-injection-extract-unknown-fields",
+        "solution_preview": "Tip\nTo solve the lab, you'll first need to exfiltrate the value of the password reset token for the user\ncarlos\n...."
+      }
+    ],
+    "api-testing": [
+      {
+        "title": "Lab: Exploiting an API endpoint using documentation",
+        "url": "https://portswigger.net/web-security/api-testing/lab-exploiting-api-endpoint-using-documentation",
+        "solution_preview": "Solution\nIn Burp's browser, log in to the application using the credentials\nwiener:peter\nand update your email address.\nIn\nProxy > HTTP history\n, right-click the\nPATCH /api/user/wiener\nrequest and sel..."
+      },
+      {
+        "title": "Lab: Exploiting server-side parameter pollution in a query string",
+        "url": "https://portswigger.net/web-security/api-testing/server-side-parameter-pollution/lab-exploiting-server-side-parameter-pollution-in-query-string",
+        "solution_preview": "Solution\nIn Burp's browser, trigger a password reset for the\nadministrator\nuser.\nIn\nProxy > HTTP history\n, notice the\nPOST /forgot-password\nrequest and the related\n/static/js/forgotPassword.js\nJavaScr..."
+      },
+      {
+        "title": "Lab: Finding and exploiting an unused API endpoint",
+        "url": "https://portswigger.net/web-security/api-testing/lab-exploiting-unused-api-endpoint",
+        "solution_preview": "Solution\nIn Burp's browser, access the lab and click on a product.\nIn\nProxy > HTTP history\n, notice the API request for the product. For example,\n/api/products/3/price\n.\nRight-click the API request an..."
+      },
+      {
+        "title": "Lab: Exploiting a mass assignment vulnerability",
+        "url": "https://portswigger.net/web-security/api-testing/lab-exploiting-mass-assignment-vulnerability",
+        "solution_preview": "Solution\nIn Burp's browser, log in to the application using the credentials\nwiener:peter\n.\nClick on the\nLightweight \"l33t\" Leather Jacket\nproduct and add it to your basket.\nGo to your basket and click..."
+      },
+      {
+        "title": "Lab: Exploiting server-side parameter pollution in a REST URL",
+        "url": "https://portswigger.net/web-security/api-testing/server-side-parameter-pollution/lab-exploiting-server-side-parameter-pollution-in-rest-url",
+        "solution_preview": "Solution\nStudy the behavior\nIn Burp's browser, trigger a password reset for the\nadministrator\nuser.\nIn\nProxy > HTTP history\n, notice the\nPOST /forgot-password\nrequest and the related\n/static/js/forgot..."
+      }
+    ],
+    "llm-attacks": [
+      {
+        "title": "Lab: Exploiting LLM APIs with excessive agency",
+        "url": "https://portswigger.net/web-security/llm-attacks/lab-exploiting-llm-apis-with-excessive-agency",
+        "solution_preview": "Solution\nNote\nOur Web LLM attacks labs use a live LLM. While we have tested the solutions to these labs extensively, we cannot guarantee how the live chat feature will respond in any given situation d..."
+      },
+      {
+        "title": "Lab: Exploiting vulnerabilities in LLM APIs",
+        "url": "https://portswigger.net/web-security/llm-attacks/lab-exploiting-vulnerabilities-in-llm-apis",
+        "solution_preview": "Solution\nNote\nOur Web LLM attacks labs use a live LLM. While we have tested the solutions to these labs extensively, we cannot guarantee how the live chat feature will respond in any given situation d..."
+      },
+      {
+        "title": "Lab: Indirect prompt injection",
+        "url": "https://portswigger.net/web-security/llm-attacks/lab-indirect-prompt-injection",
+        "solution_preview": "Solution\nNote\nOur Web LLM attacks labs use a live LLM. While we have tested the solutions to these labs extensively, we cannot guarantee how the live chat feature will respond in any given situation d..."
+      },
+      {
+        "title": "Lab: Exploiting insecure output handling in LLMs",
+        "url": "https://portswigger.net/web-security/llm-attacks/lab-exploiting-insecure-output-handling-in-llms",
+        "solution_preview": "Solution\nNote\nOur Web LLM attacks labs use a live LLM. While we have tested the solutions to these labs extensively, we cannot guarantee how the live chat feature will respond in any given situation d..."
+      },
+      {
+        "title": "Lab: Exploiting AI agents to perform destructive actions",
+        "url": "https://portswigger.net/web-security/llm-attacks/ai-powered-scanner-vulnerabilities/lab-indirect-prompt-injection-via-ai-powered-scan",
+        "solution_preview": ""
+      },
+      {
+        "title": "Lab: Exploiting AI agents to exfiltrate sensitive information",
+        "url": "https://portswigger.net/web-security/llm-attacks/ai-powered-scanner-vulnerabilities/lab-sensitive-information-exfiltration",
+        "solution_preview": ""
+      },
+      {
+        "title": "Lab: Exploiting AI agents to trigger secondary vulnerabilities",
+        "url": "https://portswigger.net/web-security/llm-attacks/ai-powered-scanner-vulnerabilities/lab-exploiting-target-website-vulnerabilities-to-bypass-restrictions",
+        "solution_preview": ""
+      },
+      {
+        "title": "Lab: Bypassing AI scanner defenses to exfiltrate sensitive information",
+        "url": "https://portswigger.net/web-security/llm-attacks/ai-powered-scanner-vulnerabilities/lab-bypassing-ai-scanner-defenses-to-exfiltrate-sensitive-information",
+        "solution_preview": ""
+      }
+    ],
+    "web-cache-deception": [
+      {
+        "title": "Lab: Exploiting path mapping for web cache deception",
+        "url": "https://portswigger.net/web-security/web-cache-deception/lab-wcd-exploiting-path-mapping",
+        "solution_preview": "Solution\nIdentify a target endpoint\nIn Burp's browser, log in to the application using the credentials\nwiener:peter\n.\nNotice that the response contains your API key.\nIdentify a path mapping discrepanc..."
+      },
+      {
+        "title": "Lab: Exploiting path delimiters for web cache deception",
+        "url": "https://portswigger.net/web-security/web-cache-deception/lab-wcd-exploiting-path-delimiters",
+        "solution_preview": "Solution\nIdentify a target endpoint\nIn Burp's browser, log in to the application using the credentials\nwiener:peter\n.\nNotice that the response contains your API key.\nIdentify path delimiters used by t..."
+      },
+      {
+        "title": "Lab: Exploiting origin server normalization for web cache deception",
+        "url": "https://portswigger.net/web-security/web-cache-deception/lab-wcd-exploiting-origin-server-normalization",
+        "solution_preview": "Solution\nIdentify a target endpoint\nIn Burp's browser, log in to the application using the credentials\nwiener:peter\n.\nNotice that the response contains your API key.\nInvestigate path delimiter discrep..."
+      },
+      {
+        "title": "Lab: Exploiting cache server normalization for web cache deception",
+        "url": "https://portswigger.net/web-security/web-cache-deception/lab-wcd-exploiting-cache-server-normalization",
+        "solution_preview": "Solution\nIdentify a target endpoint\nIn Burp's browser, log in to the application using the credentials\nwiener:peter\n.\nNotice that the response contains your API key.\nInvestigate path delimiters used b..."
+      },
+      {
+        "title": "Lab: Exploiting exact-match cache rules for web cache deception",
+        "url": "https://portswigger.net/web-security/web-cache-deception/lab-wcd-exploiting-exact-match-cache-rules",
+        "solution_preview": "Solution\nIdentify a target endpoint\nIn Burp's browser, log in to the application using the credentials\nwiener:peter\n, then change your email address.\nIn\nProxy > HTTP history\n, notice that the email ch..."
+      }
+    ]
+  },
+  "vuln_to_bchecks": {
+    "declarative detection signature": [
+      {
+        "title": "BCheck: Insecure Content-Security-Policy",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\archived\\Content-Security-Policy.bcheck"
+      },
+      {
+        "title": "BCheck: Request-level collaborator based",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\examples\\blind-ssrf.bcheck"
+      },
+      {
+        "title": "BCheck: Path-level",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\examples\\exposed-backup-file.bcheck"
+      },
+      {
+        "title": "BCheck: Host-level",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\examples\\exposed-git-directory.bcheck"
+      },
+      {
+        "title": "BCheck: Response-level (passive)",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\examples\\leaked-aws-token.bcheck"
+      },
+      {
+        "title": "BCheck: Log4Shell (collaborator)",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\examples\\log4shell.bcheck"
+      },
+      {
+        "title": "BCheck: Server-side prototype pollution (status)",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\examples\\server-side-prototype-pollution.bcheck"
+      },
+      {
+        "title": "BCheck: Insertion-point-level",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\examples\\suspicious-input-transformation.bcheck"
+      },
+      {
+        "title": "BCheck: Apache Struts OGNL Console Publicly Accessible",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\Apache Struts OGNL Console Publicly Accessible.bcheck"
+      },
+      {
+        "title": "BCheck: Apache Tomcat Manager Path Normalization Panel - Detect",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\Apache Tomcat Manager Path Normalization Panel.bcheck"
+      },
+      {
+        "title": "BCheck: Apache mod_info",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\apache-mod_info.bcheck"
+      },
+      {
+        "title": "BCheck: Blind SSRF By Collaborator",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\Blind-SSRF-By-Collaborator.bcheck"
+      },
+      {
+        "title": "BCheck: Cache Deception check (Path confusion)",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\Cache Deception check (Path confusion).bcheck"
+      },
+      {
+        "title": "BCheck: Cloudflare External Image Resizing Misconfiguration",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\Cloudflare External Image Resizing Misconfiguration.bcheck"
+      },
+      {
+        "title": "BCheck: SameSite attribute was set to None",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\Cookie-SameSite-Disabled.bcheck"
+      },
+      {
+        "title": "BCheck: Invalid CORS configuration for credentialed requests detected",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\corsCredentialedRequestsMisconfiguration.bcheck"
+      },
+      {
+        "title": "BCheck: CSRF-Magic backdoor detected",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\csrf_magic_backdoor.bcheck"
+      },
+      {
+        "title": "BCheck: Rate limiter detected",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\detectRateLimiter.bcheck"
+      },
+      {
+        "title": "BCheck: Etcd Server - Unauthenticated Access",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\Etcd Server - Unauthenticated Access.bcheck"
+      },
+      {
+        "title": "BCheck: Exposed Laravel Clockwork Endpoint",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\exposed-laravel-clockwork.bcheck"
+      },
+      {
+        "title": "BCheck: Exposed Laravel Telescope Endpoint",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\exposed-laravel-telescope.bcheck"
+      },
+      {
+        "title": "BCheck: Simple SAML php Admin Interface",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\exposed-simple-saml-php-ui.bcheck"
+      },
+      {
+        "title": "BCheck: Swagger endpoint found",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\exposed-swagger-ui.bcheck"
+      },
+      {
+        "title": "BCheck: Forwarded requests collaborator interaction detected",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\forwardedRequestsCollaboratorInteraction.bcheck"
+      },
+      {
+        "title": "BCheck: Response-level",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\gcp.bcheck"
+      },
+      {
+        "title": "BCheck: go debug pprof exposed",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\go debug pprof exposed.bcheck"
+      },
+      {
+        "title": "BCheck: IBM Friendly Path Publicly Accessible",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\IBM Friendly Path Publicly Accessible.bcheck"
+      },
+      {
+        "title": "BCheck: IBM Websphere Portal Information Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\IBM Websphere Source File Publicly Accessible.bcheck"
+      },
+      {
+        "title": "BCheck: Kubernetes Pods - API Discovery & Remote Code Execution",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\Kubernetes_Pods_API_Discovery_&_Remote_Code_Execution.bcheck"
+      },
+      {
+        "title": "BCheck: Missing security.txt",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\missing-security-txt.bcheck"
+      },
+      {
+        "title": "BCheck: Microsoft Exchange Admin Center Exposure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\MsExchange-ECP-Admin-Accessible.bcheck"
+      },
+      {
+        "title": "BCheck: Netscaler/CitrixADC Icon Hash",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\Netscaler_CitrixADC_hash_icon_detection.bcheck"
+      },
+      {
+        "title": "BCheck: NTLM Authentication Detection",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\ntlm-authentication-discovery.bcheck"
+      },
+      {
+        "title": "BCheck: Perl JAM 2",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\Perl Jam 2 - RCE.bcheck"
+      },
+      {
+        "title": "BCheck: PHP Laravel Debug Mode enabled",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\PHP Laravel Debug Mode enabled.bcheck"
+      },
+      {
+        "title": "BCheck: PHP 8.1.0-dev Backdoor - Code Injection",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\php-8.1.0-dev-backdoor.bcheck"
+      },
+      {
+        "title": "BCheck: Ruby on Rails - CRLF Injection and Cross-Site Scripting",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\Rails CRLF and XSS.bcheck"
+      },
+      {
+        "title": "BCheck: SAP Directory Listing",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\SAP Directory Listing.bcheck"
+      },
+      {
+        "title": "BCheck: Stack trace was detected",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\stackTrace.bcheck"
+      },
+      {
+        "title": "BCheck: Support for other content types than json detected",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\supportForOtherContentTypesThanJson.bcheck"
+      },
+      {
+        "title": "BCheck: Symfony Profiler Mode Enabled",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\symfony-profiler-debug-mode.bcheck"
+      },
+      {
+        "title": "BCheck: Misconfigured Symfony Verbose Plugin",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\symfony-verbose-debug-mode.bcheck"
+      },
+      {
+        "title": "BCheck: AWS S3 Bucket takeover",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\takeover-s3-bucket.bcheck"
+      },
+      {
+        "title": "BCheck: Shopify subdomain takeover",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\takeover-shopify.bcheck"
+      },
+      {
+        "title": "BCheck: Use of Basic Auth Scheme",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\Use-of-Basic-Auth-Scheme.bcheck"
+      },
+      {
+        "title": "BCheck: Use of Unencrypted URI Schemes",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\Use-of-Unencrypted-URI-Schemes.bcheck"
+      },
+      {
+        "title": "BCheck: UUID detected",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\uuid-detected-guid-versions.bcheck"
+      },
+      {
+        "title": "BCheck: WebBackup Exposed",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\WebBackup Exposed.bcheck"
+      },
+      {
+        "title": "BCheck: Xdebug remote code execution via xdebug.remote_connect_back",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\Xdebug_remote_code_execution_via_xdebug_remote_connect_back.bcheck"
+      },
+      {
+        "title": "BCheck: Use of Known API Variable",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\APIs\\client_secret.bcheck"
+      },
+      {
+        "title": "BCheck: Couchbase Buckets Unauthenticated REST API - Detect",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\APIs\\couchbase-unauth-apis.bcheck"
+      },
+      {
+        "title": "BCheck: 403 & 401 Header Bypass via IP",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\bypass\\403 & 401 Header Bypass via IP.bcheck"
+      },
+      {
+        "title": "BCheck: 403/429 bypass using HTTP Header",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\bypass\\403-429-bypass.bcheck"
+      },
+      {
+        "title": "BCheck: Path-bypass",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\bypass\\path-bypass.bcheck"
+      },
+      {
+        "title": "BCheck: PathSuffix-Bypass-4ProxyOrWAF",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\bypass\\PathSuffix_WAF_Proxy.bcheck"
+      },
+      {
+        "title": "BCheck: WAF-bypass",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\bypass\\waf-bypass.bcheck"
+      },
+      {
+        "title": "BCheck: Apache Airflow Configuration Page",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\configs\\apache-airflow-config-exposure.bcheck"
+      },
+      {
+        "title": "BCheck: Dockerrun AWS Configuration Page Exposed",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\configs\\dockerrun-aws-config-page-exposure.bcheck"
+      },
+      {
+        "title": "BCheck: Email splitting attack",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\email\\email-splitting-attack.bcheck"
+      },
+      {
+        "title": "BCheck: Fastjson 1.2.24 Deserialization RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\fastjson\\Fastjson-1.2.24-Deserialization-RCE.bcheck"
+      },
+      {
+        "title": "BCheck: Fastjson 1.2.41 Deserialization RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\fastjson\\Fastjson-1.2.41-Deserialization-RCE.bcheck"
+      },
+      {
+        "title": "BCheck: Fastjson 1.2.42 Deserialization RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\fastjson\\Fastjson-1.2.42-Deserialization-RCE.bcheck"
+      },
+      {
+        "title": "BCheck: Fastjson 1.2.43 Deserialization RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\fastjson\\Fastjson-1.2.43-Deserialization-RCE.bcheck"
+      },
+      {
+        "title": "BCheck: Fastjson 1.2.47 Deserialization RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\fastjson\\Fastjson-1.2.47-Deserialization-RCE.bcheck"
+      },
+      {
+        "title": "BCheck: Fastjson 1.2.62 Deserialization RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\fastjson\\Fastjson-1.2.62-Deserialization-RCE.bcheck"
+      },
+      {
+        "title": "BCheck: Fastjson 1.2.67 Deserialization RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\fastjson\\Fastjson-1.2.67-Deserialization-RCE.bcheck"
+      },
+      {
+        "title": "BCheck: Fastjson 1.2.68 Deserialization RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\fastjson\\Fastjson-1.2.68-Deserialization-RCE.bcheck"
+      },
+      {
+        "title": "BCheck: Fastjson 1.2.80 Deserialization RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\fastjson\\Fastjson-1.2.80-Deserialization-RCE.bcheck"
+      },
+      {
+        "title": "BCheck: Filesystem exposure via /home/000~ROOT~000/",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\files\\000~ROOT~000-exposed.bcheck"
+      },
+      {
+        "title": "BCheck: .DS_Store Configuration Check",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\files\\ds-store-exposed.bcheck"
+      },
+      {
+        "title": "BCheck: Interesting file error in the response",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\files\\Interesting-file-error-in-the-response.bcheck"
+      },
+      {
+        "title": "BCheck: NPM Debug Log Files",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\files\\npm-debug-log.bcheck"
+      },
+      {
+        "title": "BCheck: Common Python file exposures.",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\files\\python-common.bcheck"
+      },
+      {
+        "title": "BCheck: Ruby on Rails storage.yml File Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\files\\ruby-on-rails-storage.bcheck"
+      },
+      {
+        "title": "BCheck: SVN Configuration File Exposed",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\files\\svn-exposed.bcheck"
+      },
+      {
+        "title": "BCheck: Git Configuration Check",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\files\\configs\\git-config-discovery.bcheck"
+      },
+      {
+        "title": "BCheck: GitLab CI Exposure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\files\\configs\\gitlab-ci-discovery.bcheck"
+      },
+      {
+        "title": "BCheck: PHP Info Exposure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\files\\configs\\php-info.discovery.bcheck"
+      },
+      {
+        "title": "BCheck: web.config file exposure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\files\\configs\\web-config.discovery.bcheck"
+      },
+      {
+        "title": "BCheck: WordPress README file Exposure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\files\\configs\\WordPress-ReadMe.bcheck"
+      },
+      {
+        "title": "BCheck: Graphql Introspection Query Enabled",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\GraphQL\\graphql-introspection-enabled.bcheck"
+      },
+      {
+        "title": "BCheck: GraphQL CSRF GET / Method Enabled",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\GraphQL\\grapple-get-method.bcheck"
+      },
+      {
+        "title": "BCheck: CONNECT port scan",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\HTTP Methods\\CONNECT_port_scan.bcheck"
+      },
+      {
+        "title": "BCheck: HTTP method override capability detected",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\HTTP Methods\\httpMethodOverrideCapability.bcheck"
+      },
+      {
+        "title": "BCheck: Insecure HTTP Methods Allowed [Passive]",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\HTTP Methods\\Insecure HTTP Methods Allowed (Passive).bcheck"
+      },
+      {
+        "title": "BCheck: Javascript Source map detected",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\JavaScript\\jsMapFile.bcheck"
+      },
+      {
+        "title": "BCheck: Malicious JavaScript import in use",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\JavaScript\\malicious_javascript_imported.bcheck"
+      },
+      {
+        "title": "BCheck: Malicious Polyfill CDN In Use",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\JavaScript\\malicious_polyfill_cdn.bcheck"
+      },
+      {
+        "title": "BCheck: Password in JavaScript Logger",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\JavaScript\\Password in JavaScript Logger.bcheck"
+      },
+      {
+        "title": "BCheck: Nacos Unauthorized Create User",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\nacos\\Nacos-create-user-unauthorized-bypass.bcheck"
+      },
+      {
+        "title": "BCheck: Nacos default password",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\nacos\\Nacos-default-password.bcheck"
+      },
+      {
+        "title": "BCheck: Nacos ServerIdentity Bypass",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\nacos\\Nacos-severidentity-bypass.bcheck"
+      },
+      {
+        "title": "BCheck: Nacos User List Unauthorized Bypass",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\nacos\\Nacos-user-list-unauthorized-bypass.bcheck"
+      },
+      {
+        "title": "BCheck: Nacos User List Unauthorized",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\nacos\\Nacos-user-list-unauthorized.bcheck"
+      },
+      {
+        "title": "BCheck: OpenID Connect Dynamic Registration Endpoint Detected",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\OAuth\\OpenID-Dynamic-Client-Registration-Endpoint-Detected.bcheck"
+      },
+      {
+        "title": "BCheck: Use of Password Grant Type",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\OAuth\\Use-of-Password-Grant-Type.bcheck"
+      },
+      {
+        "title": "BCheck: Mass 48 Param For Open Redirect",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\Openredirect\\mass48-openredirect.bcheck"
+      },
+      {
+        "title": "BCheck: Exposed Generic Prometheus Metrics",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\prometheus\\exposed-generic-prometheus-metrics.bcheck"
+      },
+      {
+        "title": "BCheck: Exposed Prometheus API Endpoints",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\prometheus\\exposed-prometheus-api-endpoints.bcheck"
+      },
+      {
+        "title": "BCheck: Prometheus Metrics Publicly Available",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\prometheus\\exposed-prometheus-metrics.bcheck"
+      },
+      {
+        "title": "BCheck: Unauthenticated Access to Prometheus (passive)",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\prometheus\\unauth-access-to-prometheus-server.bcheck"
+      },
+      {
+        "title": "BCheck: Backend-language",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\recon\\backend-language.bcheck"
+      },
+      {
+        "title": "BCheck: HTTP Methods Available (passive)",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\recon\\Check_OPTIONS.bcheck"
+      },
+      {
+        "title": "BCheck: server-detect",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\recon\\server-detect.bcheck"
+      },
+      {
+        "title": "BCheck: SAP authentication bypass check",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\SAP\\SAP authentication bypass check.bcheck"
+      },
+      {
+        "title": "BCheck: Alibaba Sentinel SSRF ",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\sentinel\\Alibaba-Sentinel-SSRF.bcheck"
+      },
+      {
+        "title": "BCheck: Shiro Cookie Check Active",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\shiro\\shiro_active.bcheck"
+      },
+      {
+        "title": "BCheck: Shiro Cookie Check Passive",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\shiro\\shiro_passive.bcheck"
+      },
+      {
+        "title": "BCheck: Springboot autoconfig actuator",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\springboot\\Springboot autoconfig actuator.bcheck"
+      },
+      {
+        "title": "BCheck: Springboot beans actuator",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\springboot\\Springboot beans actuator.bcheck"
+      },
+      {
+        "title": "BCheck: Springboot caches actuator",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\springboot\\Springboot caches actuator.bcheck"
+      },
+      {
+        "title": "BCheck: Springboot conditions actuator",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\springboot\\Springboot conditions actuator.bcheck"
+      },
+      {
+        "title": "BCheck: Springboot configprops actuator",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\springboot\\Springboot configprops actuator.bcheck"
+      },
+      {
+        "title": "BCheck: Springboot env actuator",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\springboot\\Springboot env actuator.bcheck"
+      },
+      {
+        "title": "BCheck: Springboot health actuator",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\springboot\\Springboot health actuator.bcheck"
+      },
+      {
+        "title": "BCheck: Springboot heapdump actuator",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\springboot\\Springboot heapdump actuator.bcheck"
+      },
+      {
+        "title": "BCheck: Springboot info actuator",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\springboot\\Springboot info actuator.bcheck"
+      },
+      {
+        "title": "BCheck: Springboot logfile actuator",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\springboot\\Springboot logfile actuator.bcheck"
+      },
+      {
+        "title": "BCheck: Springboot loggers actuator",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\springboot\\Springboot loggers actuator.bcheck"
+      },
+      {
+        "title": "BCheck: Springboot metrics actuator",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\springboot\\Springboot metrics actuator.bcheck"
+      },
+      {
+        "title": "BCheck: Springboot scheduledtasks actuator",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\springboot\\Springboot scheduledtasks actuator.bcheck"
+      },
+      {
+        "title": "BCheck: Springboot threaddump actuator",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\springboot\\Springboot threaddump actuator.bcheck"
+      },
+      {
+        "title": "BCheck: Springboot trace actuator",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\springboot\\Springboot trace actuator.bcheck"
+      },
+      {
+        "title": "BCheck: Firebase Information Found",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\technologies\\Firebase-Detect.bcheck"
+      },
+      {
+        "title": "BCheck: Detect WoodWing Studio Server Panel",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\technologies\\WoodWing-Detect.bcheck"
+      },
+      {
+        "title": "BCheck: Adobe OAuth Client Secret",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\adobe-oauth-secret.bcheck"
+      },
+      {
+        "title": "BCheck: Age Recipient (X25519 public key)",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\age-public-key.bcheck"
+      },
+      {
+        "title": "BCheck: Age Identity Key in Source Code",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\age-secret-key.bcheck"
+      },
+      {
+        "title": "BCheck: Amazon SNS Topic Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\amazon-sns-topic.bcheck"
+      },
+      {
+        "title": "BCheck: AWS Access Key ID Value",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\aws-access-key-value.bcheck"
+      },
+      {
+        "title": "BCheck: AWS Access/Secret Key Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\aws-access-secret-key.bcheck"
+      },
+      {
+        "title": "BCheck: AWS API Key",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\aws-api-key.bcheck"
+      },
+      {
+        "title": "BCheck: AWS Session Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\aws-session-token.bcheck"
+      },
+      {
+        "title": "BCheck: DigitalOcean Key Exposure via Axiom",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\axiom-digitalocean-key-exposure.bcheck"
+      },
+      {
+        "title": "BCheck: Azure APIM Secret Key",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\azure-apim-secretkey.bcheck"
+      },
+      {
+        "title": "BCheck: Bitly Secret Key Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\bitly-secret-key.bcheck"
+      },
+      {
+        "title": "BCheck: PayPal Braintree Access Token Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\braintree-access-token.bcheck"
+      },
+      {
+        "title": "BCheck: Information Disclosure Secret Finder - certain",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\Certain-leaks-checker.bcheck"
+      },
+      {
+        "title": "BCheck: Cloudinary Credentials Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\cloudinary-credentials.bcheck"
+      },
+      {
+        "title": "BCheck: CodeClimate Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\codeclimate-token.bcheck"
+      },
+      {
+        "title": "BCheck: Cookie cached on disk",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\cookie-cached-on-disk.bcheck"
+      },
+      {
+        "title": "BCheck: Crates.io API Key",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\crates-api-key.bcheck"
+      },
+      {
+        "title": "BCheck: Discord Webhook Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\discord-webhook.bcheck"
+      },
+      {
+        "title": "BCheck: Dynatrace API Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\dynatrace-api-token.bcheck"
+      },
+      {
+        "title": "BCheck: Facebook Access Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\facebook-access-token.bcheck"
+      },
+      {
+        "title": "BCheck: FCM Server Key",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\fcm-server-key.bcheck"
+      },
+      {
+        "title": "BCheck: Github App Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\github-app.bcheck"
+      },
+      {
+        "title": "BCheck: GitHub OAuth Access Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\github-oauth-access.bcheck"
+      },
+      {
+        "title": "BCheck: GitHub Personal Access Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\github-personal-access.bcheck"
+      },
+      {
+        "title": "BCheck: GitHub Refresh Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\github-refresh.bcheck"
+      },
+      {
+        "title": "BCheck: GitLab Personal Access Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\gitlab-personal-token.bcheck"
+      },
+      {
+        "title": "BCheck: GitLab Pipeline Trigger Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\gitlab-pipeline-token.bcheck"
+      },
+      {
+        "title": "BCheck: GitLab Runner Registration Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\gitlab-runner-token.bcheck"
+      },
+      {
+        "title": "BCheck: Google API Key",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\google-api-key.bcheck"
+      },
+      {
+        "title": "BCheck: Google Calendar URI Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\google-calendar-link.bcheck"
+      },
+      {
+        "title": "BCheck: Google Client ID",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\google-client-id.bcheck"
+      },
+      {
+        "title": "BCheck: Google OAuth Client Secret (prefixed)",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\google-oauth-prefixed.bcheck"
+      },
+      {
+        "title": "BCheck: Heroku API Key",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\heroku-api-key.bcheck"
+      },
+      {
+        "title": "BCheck: JDBC Connection String Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\jdbc-connection-string.bcheck"
+      },
+      {
+        "title": "BCheck: Jenkins Token or Crumb in Source Code",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\jenkins-crumb-token.bcheck"
+      },
+      {
+        "title": "BCheck: HMAC-Signed JWT Identified",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\jwt-hmac-alg-detected.bcheck"
+      },
+      {
+        "title": "BCheck: None algorithm attack on JWS",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\jwt-none-algorithm.bcheck"
+      },
+      {
+        "title": "BCheck: JWT Token Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\jwt-token.bcheck"
+      },
+      {
+        "title": "BCheck: Loqate API Key",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\loqate-api-key.bcheck"
+      },
+      {
+        "title": "BCheck: Mailchimp API Value",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\mailchimp-api-key.bcheck"
+      },
+      {
+        "title": "BCheck: Mailgun API Key",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\mailgun-api-token.bcheck"
+      },
+      {
+        "title": "BCheck: Mapbox Token Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\mapbox-token-disclosure.bcheck"
+      },
+      {
+        "title": "BCheck: Microsoft Teams Webhook Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\microsoft-teams-webhook.bcheck"
+      },
+      {
+        "title": "BCheck: NewRelic Admin API Key Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\newrelic-admin-api-key.bcheck"
+      },
+      {
+        "title": "BCheck: New Relic Insights Keys Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\newrelic-insights-key.bcheck"
+      },
+      {
+        "title": "BCheck: New Relic Pixie API Key",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\newrelic-pixie-api-key.bcheck"
+      },
+      {
+        "title": "BCheck: New Relic Pixie Deploy Key",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\newrelic-pixie-deploy-key.bcheck"
+      },
+      {
+        "title": "BCheck: NewRelic REST API Key Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\newrelic-rest-api-key.bcheck"
+      },
+      {
+        "title": "BCheck: Synthetics Location Key Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\newrelic-synthetics-location-key.bcheck"
+      },
+      {
+        "title": "BCheck: NPM Access Token (fine-grained)",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\npm-access-token.bcheck"
+      },
+      {
+        "title": "BCheck: NuGet API Key",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\nuget-api-key.bcheck"
+      },
+      {
+        "title": "BCheck: Google OAuth Access Key Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\oauth-access-key.bcheck"
+      },
+      {
+        "title": "BCheck: OpenAI API Key",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\openai-api-key.bcheck"
+      },
+      {
+        "title": "BCheck: Picatic API Key Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\picatic-api-key.bcheck"
+      },
+      {
+        "title": "BCheck: PyPI Upload Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\pypi-upload-token.bcheck"
+      },
+      {
+        "title": "BCheck: Razorpay Client ID Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\razorpay-clientid-disclosure.bcheck"
+      },
+      {
+        "title": "BCheck: RubyGems API Key",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\rubygems-api-key.bcheck"
+      },
+      {
+        "title": "BCheck: Sauce Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\sauce-token.bcheck"
+      },
+      {
+        "title": "BCheck: Segment Public API Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\segment-public-token.bcheck"
+      },
+      {
+        "title": "BCheck: Sendgrid API Key Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\sendgrid-api-key.bcheck"
+      },
+      {
+        "title": "BCheck: Shopify App Secret",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\shopify-app-secret.bcheck"
+      },
+      {
+        "title": "BCheck: Shopify Access Token (Custom App)",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\shopify-customapp-token.bcheck"
+      },
+      {
+        "title": "BCheck: Shopify Access Token (Legacy Private App)",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\shopify-legacy-token.bcheck"
+      },
+      {
+        "title": "BCheck: Shopify Access Token (Public App)",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\shopify-public-token.bcheck"
+      },
+      {
+        "title": "BCheck: Shoppable Service Auth Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\shoppable-token.bcheck"
+      },
+      {
+        "title": "BCheck: Slack Access Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\slack-bot-token.bcheck"
+      },
+      {
+        "title": "BCheck: Slack User token disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\slack-user-token.bcheck"
+      },
+      {
+        "title": "BCheck: Slack Webhook Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\slack-webhook-token.bcheck"
+      },
+      {
+        "title": "BCheck: Square Access Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\square-access.bcheck"
+      },
+      {
+        "title": "BCheck: Square OAuth Secret Token Exposure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\square-oauth-secret-token.bcheck"
+      },
+      {
+        "title": "BCheck: StackHawk API Key",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\stackhawk-api.bcheck"
+      },
+      {
+        "title": "BCheck: Stripe Restricted Key Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\stripe-restricted-key.bcheck"
+      },
+      {
+        "title": "BCheck: Stripe Secret Key Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\stripe-secret-key.bcheck"
+      },
+      {
+        "title": "BCheck: Telegram Bot Token",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\telegram-bot-token.bcheck"
+      },
+      {
+        "title": "BCheck: Information Disclosure Secret Finder - tentative",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\Tentative-leaks-checker.bcheck"
+      },
+      {
+        "title": "BCheck: Tugboat Configuration File Exposure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\tugboat-config-exposure.bcheck"
+      },
+      {
+        "title": "BCheck: Twilio API Key",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\twilio-api-key.bcheck"
+      },
+      {
+        "title": "BCheck: Zapier Webhook Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\zapier-webhook-token.bcheck"
+      },
+      {
+        "title": "BCheck: Zenserp API Key",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\zenserp-api-key.bcheck"
+      },
+      {
+        "title": "BCheck: Zoho Webhook Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\tokens\\zoho-webhook-token.bcheck"
+      },
+      {
+        "title": "BCheck: xxl job rce",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\other\\xxl-job\\xxl_job_rce.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2001-0537 CISCO Authentication Bypass",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2001-0537 CISCO Authentication Bypass.bcheck"
+      },
+      {
+        "title": "BCheck: [CVE-2011-3192] Apache Range Header DoS (Apache Killer)",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2011-3192-Apache DoS.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2016-4437 Shiro Key Crack",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2016-4437-shiro_key_crack_active.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2017-4971 Spring WebFlow RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2017-4971-spring_webflow_rce.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2017-8046 Spring Data Rest RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2017-8046-spring_data_rest_rce.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2017-9248 - Telerik UI Encryption Keys Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2017-9248_TelerikUI_Encryption_Keys_Disclosure.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2018-1000129 - Jolokia 1.3.7 - Cross-Site Scripting",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2018-1000129 - Jolokia 137 - Cross-Site Scripting.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2018-11759 - Apache mod_jk access control bypass",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2018-11759-Apache mod_jk access control bypass.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2018-1273 Spring Data Commons RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2018-1273-spring_data_commons_rce.bcheck"
+      },
+      {
+        "title": "BCheck: [CVE-2018-15133] PHP Laravel Framework token Unserialize Remote Command Execution",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2018-15133-Laravel RCE.bcheck"
+      },
+      {
+        "title": "BCheck: Atlassian Jira WallboardServlet <7.13.1 - Cross-Site Scripting",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2018-20824 - Atlassian Jira WallboardServlet Cross Site Scripting.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2019-17662 - ThinVNC 1.0b1 - Auth Bypass",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2019-17662 - ThinVNC 10b1 - Auth Bypass.bcheck"
+      },
+      {
+        "title": "BCheck: Keycloak before 12.0.1 version - request_uri Blind Server-Side Request Forgery (Unauthenticated)",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2020-10770 Keycloak request_uri SSRF.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2020-1957 Shiro AuthBypass",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2020-1957-shiro_auth_bypass.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2020-35713 - Belkin Linksys RE6500 <1.0.012.001 - RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2020-35713 - Belkin Linksys RE6500 10012001 - RCE.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2020-5902 F5 Networks Authentication Bypass",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2020-5902 F5 Networks Authentication Bypass.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2021-20323",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2021-20323 keycloak xss.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2021-27748 SSRF: Websphere Portal",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2021-27748 SSRF Websphere Portal.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2021-38647 - Microsoft Open Management Infrastructure - RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2021-38647 - Microsoft Open Management Infrastructure - RCE.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2021-41773 & CVE-2021-42013 (Apache 2.4.49 and 2.4.50)",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2021-41773_CVE-2021-42013 Apache-2.4.49-50.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2022-0140",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2022-0140.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2022-22947 Spring Cloud Gateway Actuator API RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2022-22947-spring_cloud_gateway_actuator_api_rce.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2022-22963 Spring Cloud Function RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2022-22963-spring_cloud_function_rce.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2022-22965 Spring Data Binding RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2022-22965-spring_data_binding_rce.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2022-22978 Spring Security Authorization Bypass",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2022-22978-spring_security_auth_bypass.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2022-24260 VoipMonitor - Pre-Auth SQL Injection",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2022-2460 VoipMonitor - Pre-Auth SQL Injection.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2023-23752 Unauthenticated information disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2023-23752-Joomla-information-disclosure.bcheck"
+      },
+      {
+        "title": "BCheck: [CVE-2023-24488] Vulnerable Citrix Gateway Detected.",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2023-24488 - Citrix Gateway Open Redirect and XSS.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2023-25690",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2023-25690 Apache mod_proxy CRLF Smuggling.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2023-26360 Adobe ColdFusion Arbitrary File Read and Code Execution",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2023-26360 Adobe ColdFusion Arbitrary File Read and Code Execution.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2023-29298 Adobe ColdFusion Access Control Bypass",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2023-29298 Adobe ColdFusion Access Control Bypass.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2023-32563 - Ivanti Avalanche - RCE",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2023-32563 - Ivanti Avalanche - RCE.bcheck"
+      },
+      {
+        "title": "BCheck: Ivanti API Unauthenticated Access",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2023-35078 Ivanti EPMM Unauthenticate Access.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2023-36346 POS Codekop v2.0 - Cross-site Scripting",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2023-36346 POS Codekop v2.0 - Cross-site Scripting.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2023-36845 Juniper Networks - PHP External Variable Modification",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2023-36845 Juniper Networks - PHP External Variable Modification.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2023-37265 - CasaOS - Auth Bypass due to a lack of IP address verification",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2023-37265 - CasaOS - Auth Bypass due to a lack of IP address verification.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2023-38035 - Ivanti Sentry - Auth Bypass",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2023-38035 - Ivanti Sentry - Auth Bypass.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2023-39141 Aria2 WebUI - Path Traversal",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2023-39141 Aria2 WebUI - Path Traversal.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2023-46805 - Ivanti Connect Secure and Ivanti Policy Secure Authentication Bypass",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2023-46805-Ivanti Auth Bypass.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2023-5074 D-Link D-View 8 v2.0.1.28 - Authentication Bypass",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2023-5074 D-Link D-View 8  v2.0.1.28 - Authentication Bypass.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2023-5244 - Microweber < V.2.0 - Cross-Site Scripting",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2023-5244-Microweber less than V.2.0-Cross-Site-Scripting.bcheck"
+      },
+      {
+        "title": "BCheck: [CVE-2025-27636] \u2013 Exec override via mixed-case header in Apache Camel",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2025-27636 - Apache Camel - Exec override via mixed-case header.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2025-29927 Next.js Middleware Bypass",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2025-29927-Next-js-middleware-bypass.bcheck"
+      },
+      {
+        "title": "BCheck: [CVE-2025-30208] Vite @fs File Read or Directory Leak",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2025-30208_Vite_dev_server.bcheck"
+      },
+      {
+        "title": "BCheck: [CVE-2025-5777] Citrix Netscaler CitrixBleed 2",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE-2025-5777 - CitrixBleed 2.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2021-20114 TCExam <= 14.8.1 - Sensitive Information Exposure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE_2021_20114_TCExam_Gt_14_8_1_Sensitive_Information_Exposure.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2021-20158 Trendnet AC2600 TEW-827DRU 2.08B01 - Admin Password Change",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE_2021_20158_Trendnet_AC2600_TEW_827DRU_2_08B01_Admin_Password.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2021-21816 D-Link DIR-3040 1.13B03 - Information Disclosure",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE_2021_21816_D_Link_DIR_3040_1_13B03_Information_Disclosure.bcheck"
+      },
+      {
+        "title": "BCheck: CVE-2022-0150 WordPress Accessibility Helper <0.6.0.7 - Cross-Site Scripting",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerabilities-CVEd\\CVE_2022_0150_WordPress_Accessibility_Helper_Lt_0_6_0_7_Cross_Site.bcheck"
+      },
+      {
+        "title": "BCheck: CRLF Injection",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerability-classes\\injection\\CRLFInjection.bcheck"
+      },
+      {
+        "title": "BCheck: Hidden Input Field Detection at Response Level (Passive)",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerability-classes\\injection\\Detecting hidden input fields for XSS.bcheck"
+      },
+      {
+        "title": "BCheck: Extended Out-of-Band SSRF Injections",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerability-classes\\injection\\ExtendedSSRFInjection.bcheck"
+      },
+      {
+        "title": "BCheck: Spring4Shell (Response)",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerability-classes\\injection\\Spring4Shell.bcheck"
+      },
+      {
+        "title": "BCheck: SSRF in each insetpoint",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerability-classes\\injection\\SSRFInjection.bcheck"
+      },
+      {
+        "title": "BCheck: .NET Razor SSTI Injection",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerability-classes\\injection\\SSTI-Razor.bcheck"
+      },
+      {
+        "title": "BCheck: Template-injection",
+        "url": "C:\\Users\\aditya.upadhya\\Downloads\\BChecks-main\\BChecks-main\\vulnerability-classes\\injection\\template-injection.bcheck"
+      }
+    ]
+  }
+}
