@@ -7,7 +7,10 @@
 [![ProjectDiscovery](https://img.shields.io/badge/ProjectDiscovery-Subfinder%20%7C%20HTTPX%20%7C%20Katana%20%7C%20Nuclei-orange.svg)](https://projectdiscovery.io)
 [![Burp Suite Pro MCP](https://img.shields.io/badge/Burp%20Suite-Pro%20MCP%20Server%20(27%20Tools)-FF6633.svg?logo=portswigger&logoColor=white)](https://portswigger.net/burp)
 [![Local LLM](https://img.shields.io/badge/Local%20LLM-Ollama%20%7C%20LM%20Studio%20%7C%20Gemini-purple.svg)](https://ollama.ai)
+[![Benchmarks: 100% Recall](https://img.shields.io/badge/Benchmarks-100%25%20Recall%20%7C%200%20False%20Negatives-success.svg)](BENCHMARKS.md)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-green.svg)](https://opensource.org/licenses/Apache-2.0)
+
+> 🏆 **Looking for empirical validation and test results?** Check out the comprehensive **[BENCHMARKS.md](BENCHMARKS.md)** showcasing outcomes across OWASP Juice Shop, DVWA, crAPI, WebGoat, and LAYA ML Triage.
 
 ---
 
