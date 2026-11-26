@@ -6,6 +6,7 @@ and provides stealth Chromium context configurations for production and lab targ
 """
 
 import logging
+import os
 from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("ai_asset_discovery.core.stealth_browser")
