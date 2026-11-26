@@ -9,8 +9,11 @@ and evaluates formal invariants via InvariantVerifier.
 
 import json
 import logging
+import ssl
 import time
 import urllib.parse
+import urllib.request
+import urllib.error
 from typing import Any, Dict, List, Optional, Tuple
 
 from core.evidence.models import CausalEvidence, EvidenceRecord, HTTPExchange, Probe, ProbePurpose
@@ -45,6 +48,15 @@ class ExperimentExecutor:
         Dispatches an HTTP probe via Burp MCP or native HTTP fallback,
         measuring precise elapsed execution time in milliseconds.
         """
+        clean_u = url.strip() if url else ""
+        if clean_u and "://" not in clean_u:
+            clean_u = f"http://{clean_u}"
+        parsed_url = urllib.parse.urlparse(clean_u)
+        from services.burp_mcp_client import burp_mcp_client
+        if not burp_mcp_client.is_host_in_scope(parsed_url.hostname or clean_u):
+            logger.warning(f"[Experiment Executor] BLOCKED out-of-scope dispatch to '{parsed_url.hostname}' ({url})")
+            return 403, {}, "BLOCKED: Target host is outside authorized scope", 0.0
+
         combined_headers = dict(self.default_headers)
         if headers:
             combined_headers.update(headers)
@@ -68,12 +80,19 @@ class ExperimentExecutor:
             resp_body = res.get("body", "")
         except Exception as burp_err:
             logger.debug(f"[Experiment Executor] Burp MCP dispatch note: {burp_err}, using fallback")
-            import urllib.request
-            import urllib.error
+            from config import config
             try:
                 data_bytes = body.encode("utf-8") if body else None
                 req = urllib.request.Request(url, data=data_bytes, headers=combined_headers, method=method.upper())
-                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                effective_proxy = getattr(config, "proxy", None)
+                handlers = []
+                if effective_proxy:
+                    p_val = effective_proxy if effective_proxy.startswith("http") else f"http://{effective_proxy}"
+                    handlers.append(urllib.request.ProxyHandler({"http": p_val, "https": p_val}))
+                ssl_ctx = ssl._create_unverified_context()
+                handlers.append(urllib.request.HTTPSHandler(context=ssl_ctx))
+                opener = urllib.request.build_opener(*handlers)
+                with opener.open(req, timeout=self.timeout) as r:
                     status_code = r.status
                     resp_headers = dict(r.headers)
                     resp_body = r.read().decode("utf-8", errors="ignore")
@@ -100,7 +119,7 @@ class ExperimentExecutor:
         baseline_probe: Optional[Probe] = None
         control_probe: Optional[Probe] = None
 
-        logger.info(f"[*] [Executor] Executing Experiment: {plan.experiment_id} ({plan.vulnerability}) on {plan.target}")
+        logger.debug(f"[*] [Executor] Executing Experiment: {plan.experiment_id} ({plan.vulnerability}) on {plan.target}")
 
         for p_def in plan.probes:
             target_url = p_def.url_override or plan.target
@@ -147,6 +166,15 @@ class ExperimentExecutor:
                 control_probe = probe
 
         # Construct VerificationContext
+        identities = {}
+        if "request_user" in plan.metadata:
+            identities["request_user"] = plan.metadata["request_user"]
+        resources = {}
+        if "owner" in plan.metadata:
+            resources["owner"] = plan.metadata["owner"]
+        if "resource_data" in plan.metadata:
+            resources["resource_data"] = plan.metadata["resource_data"]
+
         ctx = VerificationContext(
             target_url=plan.target,
             parameter=plan.injection_point,
@@ -154,6 +182,8 @@ class ExperimentExecutor:
             baseline=baseline_probe,
             control=control_probe,
             probes=probes,
+            identities=identities,
+            resources=resources,
             metadata=dict(plan.metadata),
         )
 

@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -14,6 +15,7 @@ def run_dalfox_xss_scan(
     headers: Optional[Dict[str, str]] = None,
     timeout: int = 60,
     allowed_host: Optional[str] = None,
+    proxy: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """
     Run Dalfox parameter-based XSS scanner to confirm DOM, Reflected, and Stored XSS.
@@ -50,7 +52,7 @@ def run_dalfox_xss_scan(
     param_targets = []
     for item in clean_targets:
         u = item.get("url", "")
-        if "?" in u or item.get("data") or item.get("body"):
+        if "?" in u or item.get("data") or item.get("body") or item.get("post_data") or item.get("json") or item.get("params") or item.get("method") in ("POST", "PUT", "PATCH"):
             param_targets.append(item)
 
     if not param_targets:
@@ -59,7 +61,7 @@ def run_dalfox_xss_scan(
     # Prioritize targets with parameters most susceptible to XSS
     def _xss_target_priority(item: Dict[str, Any]) -> int:
         u = (item.get("url") or "").lower()
-        b = str(item.get("data") or item.get("body") or "").lower()
+        b = str(item.get("data") or item.get("body") or item.get("post_data") or item.get("json") or "").lower()
         high_value = (
             "name=", "query=", "q=", "search=", "keyword=", "id=", "msg=",
             "message=", "comment=", "text=", "title=", "author=", "actor=",
@@ -73,7 +75,7 @@ def run_dalfox_xss_scan(
             score += 10
         if "?" in u:
             score += 5
-        if item.get("data") or item.get("body"):
+        if item.get("data") or item.get("body") or item.get("post_data") or item.get("json"):
             score += 5
         return -score
 
@@ -85,7 +87,7 @@ def run_dalfox_xss_scan(
     for item in param_targets[:max_targets]:
         target = item.get("url", "")
         method = item.get("method", "GET").upper()
-        post_data = item.get("data") or item.get("body")
+        post_data = item.get("data") or item.get("body") or item.get("post_data") or item.get("json") or item.get("params")
         target_headers = dict(headers or {})
         if item.get("headers"):
             target_headers.update(item["headers"])
@@ -105,8 +107,21 @@ def run_dalfox_xss_scan(
             "--on-session-loss", "continue",
         ]
 
-        if method == "POST" and post_data:
-            cmd.extend(["-d", str(post_data)])
+        if method in ("POST", "PUT", "PATCH") and post_data:
+            import json
+            if isinstance(post_data, (dict, list)):
+                post_data_str = json.dumps(post_data)
+                if not any(k.lower() == "content-type" for k in target_headers):
+                    target_headers["Content-Type"] = "application/json"
+            else:
+                post_data_str = str(post_data)
+                if not any(k.lower() == "content-type" for k in target_headers):
+                    s_str = post_data_str.strip()
+                    if s_str.startswith(("{", "[")) and s_str.endswith(("}", "]")):
+                        target_headers["Content-Type"] = "application/json"
+                    elif s_str.startswith("<") and s_str.endswith(">"):
+                        target_headers["Content-Type"] = "application/xml"
+            cmd.extend(["--method", method, "-d", post_data_str])
 
         if target_headers:
             cookie_val = None
@@ -118,8 +133,22 @@ def run_dalfox_xss_scan(
             if cookie_val:
                 cmd.extend(["--cookies", cookie_val])
 
+        effective_proxy = proxy or getattr(config, "proxy", None)
+        if effective_proxy:
+            p_url = effective_proxy if effective_proxy.startswith("http") else f"http://{effective_proxy}"
+            cmd.extend(["--proxy", p_url])
+
+        sub_env = dict(os.environ)
+        if effective_proxy:
+            p_url = effective_proxy if effective_proxy.startswith("http") else f"http://{effective_proxy}"
+            sub_env["HTTP_PROXY"] = p_url
+            sub_env["HTTPS_PROXY"] = p_url
+            sub_env["ALL_PROXY"] = p_url
+            if "NO_PROXY" in sub_env:
+                del sub_env["NO_PROXY"]
+
         try:
-            logger.info(f"[*] Running Dalfox XSS scan on: {target}")
+            logger.info(f"[*] Running Dalfox XSS scan on: {target} (proxy: {effective_proxy or 'direct'})")
             proc = subprocess.run(
                 cmd,
                 stdin=subprocess.DEVNULL,
@@ -128,6 +157,7 @@ def run_dalfox_xss_scan(
                 text=True,
                 timeout=timeout,
                 shell=False,
+                env=sub_env,
             )
 
             raw_text = ""

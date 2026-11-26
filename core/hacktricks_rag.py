@@ -46,6 +46,16 @@ class HackTricksVectorRAG:
         self._embedding_model: Optional[TextEmbedding] = None
         self.vectors: Optional[np.ndarray] = None
         self.metadata: List[Dict[str, Any]] = []
+
+        self.qdrant: Optional[Any] = None
+        try:
+            from core.qdrant_manager import EmbeddedQdrantManager
+            self.qdrant = EmbeddedQdrantManager()
+            if self.vectors_path.exists() and self.metadata_path.exists():
+                self.qdrant.migrate_dataset("hacktricks", self.vectors_path, self.metadata_path)
+        except Exception as qe:
+            logger.debug(f"[HackTricksRAG] Embedded Qdrant initialization notice: {qe}")
+
         self._load_index()
 
     @property
@@ -140,17 +150,17 @@ class HackTricksVectorRAG:
                 "filepath": str(fpath),
             }, f"HackTricks Knowledge Base ({repo_name}): {main_title} > Overview\nCategory: {category} | Area: {subcategory}\nOverview:\n{overview[:1200]}"))
 
-        # Take up to top 3 major sections (Enumeration, Exploitation, Privilege Escalation, etc.)
-        for i, m in enumerate(major_sections[:3]):
+        # Extract all major technical sections (Enumeration, Exploitation, Privilege Escalation, Bypasses, etc.)
+        for i, m in enumerate(major_sections):
             sec_title = m.group(1).strip()
             start = m.end()
-            end = major_sections[i + 1].start() if i + 1 < len(major_sections) else start + 1200
+            end = major_sections[i + 1].start() if i + 1 < len(major_sections) else start + 1600
             body = content_clean[start:end].strip()
             if len(body) >= 80:
                 chunk_text = (
                     f"HackTricks Knowledge Base ({repo_name}): {main_title} > {sec_title}\n"
                     f"Category: {category} | Area: {subcategory}\n"
-                    f"Exploitation Guide:\n{body[:1200]}"
+                    f"Exploitation Guide:\n{body[:1400]}"
                 )
                 meta = {
                     "repo": repo_name,
@@ -263,12 +273,44 @@ class HackTricksVectorRAG:
         if q_norm > 0:
             query_emb = query_emb / q_norm
 
+        # Fast-path: Search embedded Qdrant collection if populated
+        if self.qdrant and self.qdrant.get_count("hacktricks") > 0:
+            try:
+                hits = self.qdrant.search(
+                    collection_name="hacktricks",
+                    query_vector=query_emb.tolist(),
+                    top_k=top_k * 2,
+                    category=category_filter,
+                    min_score=0.25,
+                )
+                if hits:
+                    results: List[Dict[str, Any]] = []
+                    seen_keys = set()
+                    for h in hits:
+                        doc_key = (h.get("filepath", ""), h.get("section", ""))
+                        if doc_key in seen_keys:
+                            continue
+                        seen_keys.add(doc_key)
+                        item = dict(h)
+                        if not item.get("content_preview") and item.get("content"):
+                            item["content_preview"] = item["content"][:300]
+                        item["id"] = h.get("id") or f"{h.get('filename', '')}#{h.get('section', '')}"
+                        results.append(item)
+                        if len(results) >= top_k:
+                            break
+                    if results:
+                        return results
+            except Exception as q_err:
+                logger.debug(f"[HackTricksRAG] Qdrant search fallback: {q_err}")
+
         # 2. Cosine similarity dot product across all sections
         similarities = self.vectors @ query_emb
 
         # 3. Sort top indices
         top_indices = np.argsort(-similarities)
 
+        # 3. Deduplication and content resolution (Defects D and F)
+        seen_keys = set()
         results: List[Dict[str, Any]] = []
         for idx in top_indices:
             meta = self.metadata[idx]
@@ -277,7 +319,26 @@ class HackTricksVectorRAG:
             if category_filter and category_filter.lower() not in meta.get("category", "").lower():
                 continue
 
+            doc_key = (meta.get("filepath", ""), meta.get("section", ""))
+            if doc_key in seen_keys:
+                continue
+            seen_keys.add(doc_key)
+
             res = dict(meta)
+            # Ensure content is populated (fallback to reading file excerpt if not in cached metadata)
+            if not res.get("content") and res.get("filepath"):
+                try:
+                    fp = Path(res["filepath"])
+                    if fp.exists():
+                        with open(fp, "r", encoding="utf-8", errors="ignore") as f:
+                            res["content"] = f.read(1200)
+                except Exception:
+                    pass
+            if not res.get("content_preview") and res.get("content"):
+                res["content_preview"] = res["content"][:300]
+
+            res["id"] = meta.get("id") or f"{meta.get('filename', '')}#{meta.get('section', '')}"
+            res["source"] = "HackTricks Encyclopedia"
             res["similarity_score"] = round(sim_score, 4)
             results.append(res)
 

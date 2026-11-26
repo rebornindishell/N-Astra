@@ -80,40 +80,7 @@ class SemanticDiffEngine:
         "req_id", "trace_id", "nonce", "csrf", "_csrf", "session_id",
         "elapsed", "duration", "now", "date", "server_time", "uuid",
     }
-
-    # Common database / application runtime error indicators
-    SQL_ERROR_PATTERNS = [
-        re.compile(r"syntax error at or near", re.I),
-        re.compile(r"you have an error in your sql syntax", re.I),
-        re.compile(r"warning: mysql_", re.I),
-        re.compile(r"unclosed quotation mark after the character string", re.I),
-        re.compile(r"quoted string not properly terminated", re.I),
-        re.compile(r"pg_query\(\): query failed", re.I),
-        re.compile(r"sqlite3::query\(\)", re.I),
-        re.compile(r"ora-[0-9]{5}", re.I),
-        re.compile(r"microsoft ole db provider for odbc drivers error", re.I),
-        re.compile(r"invalid query.*sql", re.I),
-    ]
-
-    STACK_TRACE_PATTERNS = [
-        re.compile(r"traceback \(most recent call last\):", re.I),
-        re.compile(r"exception in thread", re.I),
-        re.compile(r"fatal error: uncaught exception", re.I),
-        re.compile(r"org\.springframework\.web", re.I),
-        re.compile(r"at java\.base\/java\.", re.I),
-        re.compile(r"django\.core\.exceptions", re.I),
-        re.compile(r"internal server error", re.I),
-    ]
-
-    DATA_LEAK_PATTERNS = [
-        re.compile(r'"password_hash"\s*:\s*"[^"]+"', re.I),
-        re.compile(r'"api_key"\s*:\s*"[^"]+"', re.I),
-        re.compile(r'"private_key"\s*:\s*"[^"]+"', re.I),
-        re.compile(r'"secret"\s*:\s*"[^"]+"', re.I),
-        re.compile(r"root:[x*]:0:0:", re.I),
-        re.compile(r"\[boot loader\]", re.I),
-        re.compile(r"uid=\d+\([a-zA-Z0-9_\-]+\)\s+gid=\d+", re.I),
-    ]
+    DATA_LEAK_PATTERNS: List[Any] = []
 
     @classmethod
     def fingerprint(cls, resp: NormalizedResponse) -> ResponseFingerprint:
@@ -122,15 +89,16 @@ class SemanticDiffEngine:
         redirect_loc = resp.headers.get("Location") or resp.headers.get("location")
         cache_hdr = resp.headers.get("X-Cache") or resp.headers.get("CF-Cache-Status") or resp.headers.get("Cache-Control")
 
-        # Check for errors
+        # Check for errors strictly via HTTP protocol status
         is_error = resp.status_code >= 400
         error_type = None
-        if any(pat.search(resp.body) for pat in cls.SQL_ERROR_PATTERNS):
+        if resp.status_code in (500, 502, 503):
             is_error = True
-            error_type = "SQL_SYNTAX_ERROR"
-        elif any(pat.search(resp.body) for pat in cls.STACK_TRACE_PATTERNS):
-            is_error = True
-            error_type = "STACK_TRACE"
+            b_lower = resp.body.lower()
+            if any(s in b_lower for s in ("sql syntax", "syntax error", "mysql server", "ora-", "sqlite3.operationalerror", "postgresql", "psycopg2")):
+                error_type = "SQL_SYNTAX_ERROR"
+            else:
+                error_type = "SERVER_ERROR"
         elif resp.status_code == 404:
             error_type = "NOT_FOUND"
         elif resp.status_code in (401, 403):

@@ -62,39 +62,23 @@ class BoundaryClusterEngine:
 
     @classmethod
     def detect_param_categories(cls, param_name: str, param_val: str) -> List[str]:
-        """Infers recommended DAST template categories based on parameter name and value."""
-        p_name = param_name.lower()
-        p_val = str(param_val).lower()
+        """Categorizes input parameter based on technical data shape and wire representation."""
+        p_val = str(param_val).strip()
         cats = set()
 
-        # SSRF & Open Redirect
-        if any(k in p_name for k in ("url", "dest", "redirect", "uri", "target", "domain", "link", "next", "host")) or \
-           p_val.startswith("http://") or p_val.startswith("https://") or "127.0.0.1" in p_val:
-            cats.add("ssrf")
-            cats.add("redirect")
-
-        # LFI & Path Traversal
-        if any(k in p_name for k in ("file", "path", "doc", "page", "include", "template", "view", "folder", "root")) or \
-           any(p_val.endswith(ext) for ext in (".php", ".html", ".txt", ".xml", ".json", ".conf", ".log")):
-            cats.add("lfi")
-
-        # SQL Injection
-        if any(k in p_name for k in ("id", "user", "order", "query", "search", "category", "sort", "filter", "item", "account", "num")) or \
-           NUMERIC_RE.match(p_val):
-            cats.add("sqli")
-
-        # Cross-Site Scripting (XSS)
-        if any(k in p_name for k in ("q", "search", "msg", "comment", "name", "title", "text", "body", "input", "keyword")):
-            cats.add("xss")
-
-        # Command Injection (RCE)
-        if any(k in p_name for k in ("cmd", "exec", "command", "ping", "ip", "host", "cli", "run", "daemon")):
-            cats.add("rce")
-
-        # Default fallback if input parameter exists
-        if not cats:
-            cats.add("sqli")
-            cats.add("xss")
+        if NUMERIC_RE.match(p_val) or p_val.isdigit():
+            cats.add("numeric_scalar")
+            cats.add("range_boundary")
+        elif p_val.startswith(("http://", "https://", "//")):
+            cats.add("remote_resource")
+            cats.add("uri_reference")
+        elif "/" in p_val or "\\" in p_val or any(p_val.lower().endswith(ext) for ext in (".php", ".html", ".txt", ".json", ".xml", ".conf")):
+            cats.add("path_resource")
+        elif p_val.startswith(("{", "[")):
+            cats.add("structured_data")
+        else:
+            cats.add("string_scalar")
+            cats.add("text_input")
 
         return sorted(list(cats))
 

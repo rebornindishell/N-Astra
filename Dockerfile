@@ -37,19 +37,8 @@ RUN curl -sSfL https://raw.githubusercontent.com/projectdiscovery/pdtm/main/cmd/
 WORKDIR /app
 
 # Install Python requirements
-RUN pip install --no-cache-dir \
-    fastapi \
-    uvicorn \
-    pydantic \
-    requests \
-    httpx \
-    python-multipart \
-    jinja2 \
-    playwright \
-    ollama \
-    python-dotenv \
-    cytoscape \
-    reportlab \
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt \
     && playwright install chromium || true
 
 COPY . /app

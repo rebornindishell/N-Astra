@@ -11,9 +11,9 @@ import sys
 from pathlib import Path
 
 if sys.stdout and hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
 if sys.stderr and hasattr(sys.stderr, "reconfigure"):
-    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
 
 # Ensure project root is in PYTHONPATH
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -38,23 +38,27 @@ def print_banner():
     print(banner)
 
 
-async def run_single_query(query: str, use_llm: bool = False):
+async def run_single_query(query: str, use_llm: bool = False, explain: bool = False, output_json: bool = False):
+    if output_json:
+        plan = pentest_advisor.advise_plan(query, explain=explain)
+        print(plan.to_json(indent=2))
+        return
+
     print(f"\n[*] Searching Knowledge Bases for: \"{query}\"...\n")
     if use_llm:
         response = await pentest_advisor.advise_with_llm(query)
     else:
-        rag_data = pentest_advisor.query_knowledge_bases(query)
-        response = pentest_advisor.format_advisor_response(rag_data)
+        response = pentest_advisor.advise(query, explain=explain)
     print(response)
     print("\n" + "=" * 80 + "\n")
 
 
-async def run_interactive_shell(use_llm: bool = False):
+async def run_interactive_shell(use_llm: bool = False, explain: bool = False):
     print_banner()
     print("Type your question or scenario below (e.g. 'Found LFI parameter on Apache PHP, how do I escalate?').")
     print("Type 'exit', 'quit', or press Ctrl+C to stop.\n")
 
-    mode_label = "LLM + RAG" if use_llm else "Direct RAG (Instant <50ms)"
+    mode_label = "LLM + Multi-Vector RAG Synthesis" if use_llm else "Target-Aware Pentest Knowledge Engine (Instant <200ms)"
     print(f"[*] Active Mode: {mode_label}\n")
 
     while True:
@@ -66,7 +70,7 @@ async def run_interactive_shell(use_llm: bool = False):
                 print("\n[+] Exiting Pentest Copilot. Good hunting!")
                 break
 
-            await run_single_query(query, use_llm=use_llm)
+            await run_single_query(query, use_llm=use_llm, explain=explain)
         except (KeyboardInterrupt, EOFError):
             print("\n\n[+] Exiting Pentest Copilot. Good hunting!")
             break
@@ -74,7 +78,7 @@ async def run_interactive_shell(use_llm: bool = False):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="N-Astra Interactive Pentest Copilot & RAG Knowledge Base Advisor"
+        description="N-Astra Interactive Pentest Copilot & Target-Aware Pentest Knowledge Engine"
     )
     parser.add_argument(
         "query",
@@ -82,17 +86,34 @@ def main():
         help="Optional single query string to advise on. If omitted, launches interactive shell.",
     )
     parser.add_argument(
+        "--explain",
+        "--debug",
+        action="store_true",
+        help="Display detailed scoring breakdown, target classification, and filtered noise.",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Output structured JSON ContextEnvelope for Burp MCP agent consumption.",
+    )
+    parser.add_argument(
         "--llm",
         action="store_true",
-        help="Pass RAG context through local Ollama LLM for conversational synthesis.",
+        help="Enable local LLM synthesis over retrieved knowledge base test cases.",
+    )
+    parser.add_argument(
+        "--no-llm",
+        action="store_true",
+        help="Force direct high-speed deterministic output (default).",
     )
 
     args = parser.parse_args()
+    use_llm = args.llm and not args.no_llm
 
     if args.query:
-        asyncio.run(run_single_query(args.query, use_llm=args.llm))
+        asyncio.run(run_single_query(args.query, use_llm=use_llm, explain=args.explain, output_json=args.json))
     else:
-        asyncio.run(run_interactive_shell(use_llm=args.llm))
+        asyncio.run(run_interactive_shell(use_llm=use_llm, explain=args.explain))
 
 
 if __name__ == "__main__":

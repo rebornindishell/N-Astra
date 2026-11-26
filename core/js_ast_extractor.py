@@ -116,10 +116,11 @@ class JSASTExtractor:
         endpoints: List[ExtractedEndpoint] = []
         seen_ep: Set[str] = set()
 
-        # Phase 1: AST Parsing
+        # Phase 1: AST Parsing (Bounded to 1.5MB to prevent parser stack overflow on massive minified libraries)
         if esprima:
             try:
-                tree = esprima.parseScript(code, tolerant=True, loc=False)
+                ast_code = code[:1_500_000] if len(code) > 1_500_000 else code
+                tree = esprima.parseScript(ast_code, tolerant=True, loc=False)
                 ast_endpoints = self._walk_ast(tree, source_url)
                 for ep in ast_endpoints:
                     if self._is_valid_endpoint(ep):
@@ -338,8 +339,8 @@ class JSASTExtractor:
                     is_bola_candidate=is_bola
                 ))
 
-        # 2. Modern Angular / React Router / Vue Router: path: "..."
-        path_matches = re.findall(r'\bpath\s*:\s*["\']([a-zA-Z0-9_\-/:*]+)["\']', code)
+        # 2. Modern Angular / React Router / Vue Router: path: "..." or redirectTo: "..."
+        path_matches = re.findall(r'\b(?:path|redirectTo)\s*:\s*["\']([a-zA-Z0-9_\-/:*]+)["\']', code)
         for p in set(path_matches):
             p_clean = p.strip()
             if not p_clean or p_clean in {"**", "*", "/"}:
@@ -359,11 +360,14 @@ class JSASTExtractor:
                 is_bola_candidate=is_bola
             ))
 
-        # 3. Angular routerLink="..." or routerLink="['/...']"
+        # 3. Angular routerLink="..." or routerLink="['/...']" and Ivy compiled ["routerLink", "/..."]
         router_links = re.findall(r'routerLink\s*=\s*["\'](?:\[\s*[\'"])?([a-zA-Z0-9_\-/:*]+)', code)
-        for rl in set(router_links):
+        ivy_links = re.findall(r'["\'](?:routerLink|router-link)["\']\s*,\s*["\']([a-zA-Z0-9_\-/:*]+)["\']', code)
+        nav_calls = re.findall(r'(?:navigateByUrl|navigate|push|replace)\s*\(\s*(?:\[\s*)?["\'](?:/)?([a-zA-Z0-9_\-/:*]+)["\']', code)
+
+        for rl in set(router_links + ivy_links + nav_calls):
             rl_clean = rl.strip()
-            if not rl_clean or rl_clean.lower() in self.reserved_keywords:
+            if not rl_clean or rl_clean.lower() in self.reserved_keywords or rl_clean in {"/", "**", "*"}:
                 continue
             normalized_path = f"/{rl_clean.lstrip('/')}"
             params = self._extract_params_from_path(normalized_path)
@@ -424,14 +428,10 @@ class JSASTExtractor:
         return res
 
     def _is_bola_path(self, path: str) -> bool:
-        """Detects path parameters or identifiers that represent object/resource keys."""
+        """Detects path parameters or identifiers that represent dynamic object/resource keys."""
         p_lower = path.lower()
         params = re.findall(r'\{([^}]+)\}|:([a-zA-Z0-9_]+)', p_lower)
-        for p_pair in params:
-            p_name = p_pair[0] or p_pair[1]
-            if any(k in p_name for k in ("id", "key", "code", "user", "account", "order", "basket", "bid", "item", "doc", "uuid", "guid", "pcid", "num")):
-                return True
-        return False
+        return bool(params)
 
     def _reconstruct_template_literal(self, node: Any) -> str:
         quasis = getattr(node, "quasis", [])
@@ -486,6 +486,68 @@ class JSASTExtractor:
                 is_bola_candidate=is_bola
             ))
 
+        # --- API-Hunter Augmented SPA Route Extraction ---
+        # 1. Discover runtime API base URLs declared in bundle environment configs
+        base_urls = re.findall(
+            r'(?i)(?:api_?base_?url|api_?url|base_?url|api_?endpoint|api_?host|server_?url)\s*[:=]\s*["\'`]\s*(https?://[^"\'`\s]+)',
+            code
+        )
+        discovered_base = base_urls[0] if base_urls else ""
+
+        # 2. Variable concatenation: apiUrl + "/Clients/ByUser" or endpoint + "Order"
+        concat_matches = re.findall(
+            r'(?i)(?:api_?url|api_?base_?url|base_?url|api_?endpoint|endpoint|api_?host|server_?url)\s*\+\s*["\'`]([A-Za-z0-9][A-Za-z0-9_/.-]*)',
+            code
+        )
+        # 3. Template string: `${apiUrl}Clients/ByUser/${id}`
+        template_matches = re.findall(
+            r'(?i)(?:api_?url|api_?base_?url|base_?url|api_?endpoint|endpoint|api_?host|server_?url)\}([A-Za-z0-9][A-Za-z0-9_/.-]*)',
+            code
+        )
+        # 4. Property API configs: forgotPasswordApiUrl: "SignIn/ForgotPassword"
+        prop_matches = re.findall(
+            r'(?i)[A-Za-z0-9_]*(?:api_?url|api_?path|endpoint)\s*:\s*["\']([A-Za-z0-9][A-Za-z0-9_/.-]+)["\']',
+            code
+        )
+        # 5. .NET / Java PascalCase Controller/Action literals: "Clients/ByUser" or "Order/Submit"
+        ctrl_action_matches = re.findall(
+            r'["\']([A-Z][A-Za-z0-9]+(?:/[A-Za-z0-9_-]+)+)["\']',
+            code
+        )
+        date_format_regex = re.compile(r'(?i)^(d{1,4}|m{1,4}|y{2,4}|h{1,2}|s{1,2}|a)(/(d{1,4}|m{1,4}|y{2,4}|h{1,2}|s{1,2}|a))+$')
+
+        extended_candidates = set()
+        for c in concat_matches + template_matches + prop_matches:
+            c_clean = c.strip().lstrip("/")
+            if c_clean and len(c_clean) > 2 and not c_clean.endswith(self.ignored_extensions):
+                extended_candidates.add(f"/{c_clean}")
+
+        for ca in ctrl_action_matches:
+            if not date_format_regex.match(ca) and not ca.endswith(self.ignored_extensions):
+                extended_candidates.add(f"/{ca}")
+
+        for ec in extended_candidates:
+            params = self._extract_params_from_path(ec)
+            method = "GET"
+            ec_lower = ec.lower()
+            if any(k in ec_lower for k in ("save", "add", "insert", "create", "submit", "login", "register")):
+                method = "POST"
+            elif any(k in ec_lower for k in ("edit", "update", "modify")):
+                method = "PUT"
+            elif any(k in ec_lower for k in ("delete", "remove", "destroy")):
+                method = "DELETE"
+
+            is_bola = self._is_bola_path(ec)
+            endpoints.append(ExtractedEndpoint(
+                method=method,
+                path=ec,
+                source_url=discovered_base or source_url,
+                parameters=params,
+                category="SPA Concatenated API",
+                is_bola_candidate=is_bola
+            ))
+        # --- End API-Hunter Augmented SPA Route Extraction ---
+
         gql_matches = re.findall(r'(?:mutation|query)\s+([A-Za-z0-9_]+)', code)
         for op in set(gql_matches):
             if op.lower() not in self.reserved_keywords and len(op) > 2:
@@ -510,6 +572,23 @@ class JSASTExtractor:
             ))
 
         return endpoints
+
+    def extract_lazy_chunks(self, code: str, base_url: str = "") -> List[str]:
+        """
+        Discovers lazy-loaded chunk references (e.g. 'chunk-12ab.js', 'app.runtime.js')
+        so downstream crawlers can queue and reverse-engineer split Webpack/Vite bundles.
+        """
+        chunk_matches = re.findall(r'["\']([A-Za-z0-9_./-]+\.js)["\']', code)
+        results = []
+        for ch in set(chunk_matches):
+            ch_clean = ch.strip()
+            if ch_clean and not any(ign in ch_clean for ign in ("node_modules", "vendor", "jquery", "bootstrap")):
+                if base_url:
+                    from urllib.parse import urljoin
+                    results.append(urljoin(base_url, ch_clean))
+                else:
+                    results.append(ch_clean)
+        return results
 
     def _extract_secrets(self, code: str, source_url: str) -> List[ExtractedSecret]:
         secrets: List[ExtractedSecret] = []
@@ -679,32 +758,42 @@ def run_cli():
     parser = argparse.ArgumentParser(
         description="Target-agnostic Client-Side JavaScript API & Contract Extractor"
     )
-    parser.add_argument("target", help="Local file path or remote HTTP(S) URL of JavaScript asset")
+    parser.add_argument("target", nargs="?", default=None, help="Local file path or remote HTTP(S) URL of JavaScript asset")
+    parser.add_argument("--file", help="Local file path of JavaScript asset")
+    parser.add_argument("--url", help="Remote HTTP(S) URL of JavaScript asset")
     parser.add_argument("--openapi", help="Path to save synthesized OpenAPI 3.0 specification JSON")
     parser.add_argument("--postman", help="Path to save synthesized Postman Collection JSON")
     parser.add_argument("--json", action="store_true", help="Output raw JSON extraction results to stdout")
+    parser.add_argument("--output-format", choices=["json", "table", "summary"], default="table", help="Output format (json, table, summary)")
 
     args = parser.parse_args()
 
-    content = ""
-    source_url = args.target
+    target = args.file or args.url or args.target
+    if not target:
+        parser.error("Please provide a target file or URL either positionally or with --file/--url")
 
-    if args.target.startswith("http://") or args.target.startswith("https://"):
+    if args.output_format == "json":
+        args.json = True
+
+    content = ""
+    source_url = target
+
+    if target.startswith("http://") or target.startswith("https://"):
         req = urllib.request.Request(
-            args.target,
+            target,
             headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
         )
         try:
             with urllib.request.urlopen(req, timeout=10) as resp:
                 content = resp.read().decode("utf-8", errors="ignore")
         except Exception as e:
-            sys.stderr.write(f"[-] Failed to fetch {args.target}: {e}\n")
+            sys.stderr.write(f"[-] Failed to fetch {target}: {e}\n")
             sys.exit(1)
     else:
-        if not os.path.exists(args.target):
-            sys.stderr.write(f"[-] Target file not found: {args.target}\n")
+        if not os.path.exists(target):
+            sys.stderr.write(f"[-] Target file not found: {target}\n")
             sys.exit(1)
-        with open(args.target, "r", encoding="utf-8", errors="ignore") as f:
+        with open(target, "r", encoding="utf-8", errors="ignore") as f:
             content = f.read()
 
     extractor = JSASTExtractor()

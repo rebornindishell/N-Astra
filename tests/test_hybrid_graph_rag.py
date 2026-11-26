@@ -12,7 +12,7 @@ class TestHybridGraphRAG(unittest.TestCase):
 
     def test_semantic_search_retrieval(self):
         # Query PortSwigger / Request Smuggling
-        results = hybrid_graph_rag.search("HTTP request smuggling H2.CL desync", top_k=3)
+        results = hybrid_graph_rag.search("HTTP request smuggling H2.CL desync", top_k=5)
         self.assertGreater(len(results), 0)
         top_res = results[0]
         self.assertIn("similarity", top_res)
@@ -33,6 +33,13 @@ class TestHybridGraphRAG(unittest.TestCase):
         self.assertIn("relevant_portswigger_labs", graph)
         self.assertTrue(len(graph["relevant_portswigger_labs"]) > 0)
         self.assertTrue(any("id" in p.lower() or "bola" in p.lower() for p in graph["suggested_vulnerabilities"]))
+
+    def test_owasp_wstg_retrieval(self):
+        # Query OWASP WSTG Business Logic or Authentication
+        results = hybrid_graph_rag.search("testing business logic data validation integrity", top_k=3)
+        self.assertGreater(len(results), 0)
+        sources = [r.get("source") for r in results]
+        self.assertTrue(any("WSTG" in s for s in sources), f"WSTG should be retrieved. Found: {sources}")
 
 
 class TestBountyPromptEngine(unittest.TestCase):

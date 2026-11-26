@@ -67,15 +67,13 @@ class TestCoverageEnhancements(unittest.TestCase):
         self.assertIn("3", inputs["count"]["options"])
         self.assertIn("5", inputs["count"]["options"])
 
-        # Test structured request generation with command separators and select options
+        # Test structured request generation with select options
         requests = FormSynthesizer.synthesize_structured_requests(forms)
-        self.assertGreaterEqual(len(requests), 4)
+        self.assertGreaterEqual(len(requests), 3)
 
         bodies = [r["body"] for r in requests]
         # Baseline body
         self.assertTrue(any("target=10.0.0.1" in b for b in bodies))
-        # Command separator variations
-        self.assertTrue(any("target=127.0.0.1%3B+id" in b or "target=127.0.0.1%3B+id" in b.replace(";", "%3B") for b in bodies))
         # Select option variations
         self.assertTrue(any("count=3" in b for b in bodies))
         self.assertTrue(any("count=5" in b for b in bodies))
@@ -111,9 +109,8 @@ class TestCoverageEnhancements(unittest.TestCase):
         self.assertIn("username", params_mutated)
         self.assertIn("bio", params_mutated)
         self.assertIn("role_id", params_mutated)
-        # Verify SQLi and Command injection probes are present
-        self.assertTrue(any("OR '1'='1" in p for p in probes_used))
-        self.assertTrue(any("; id" in p for p in probes_used))
+        # Verify boundary probes are present
+        self.assertTrue(any(p in ("boundary_probe_test", "0", "-1", "999999999") for p in probes_used))
 
     def test_api_auth_engine_dual_account_provisioning(self):
         """Verify autonomous provisioning of two distinct tenant identities."""

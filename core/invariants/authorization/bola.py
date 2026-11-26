@@ -100,19 +100,37 @@ class BOLAObjectInvariant(BaseInvariant):
                 has_disclosure = True
                 disclosure_reason = f"Response leaked owner '{owner_a}' private fields: {', '.join(matched_fields)}"
 
-        # If explicit owner resource data wasn't provided, inspect generic sensitive entity grammar
-        if not has_disclosure:
-            if self._LUHN_CARD_REGEX.search(resp.body):
+        # Check if response explicitly leaks targeted owner identifier or resource data
+        if not has_disclosure and owner_a and str(owner_a).lower() != "user_a":
+            if str(owner_a).lower() in resp.body.lower():
                 has_disclosure = True
-                disclosure_reason = "Response disclosed payment card data to unauthorized principal"
-            elif any(f in resp.body.lower() for f in ('"card"', '"payment"', '"owner"', '"user_id"', '"customer_id"', '"order_id"')):
+                disclosure_reason = f"Response returned resource entity for targeted owner '{owner_a}' to requesting principal '{requesting_principal}'"
+
+        # Check if affirmative response returns structured entity state rather than an error/auth challenge
+        if not has_disclosure:
+            method = getattr(attack_probe.definition, "method", "GET").upper()
+            if method in ("PUT", "POST", "PATCH", "DELETE"):
+                # State mutation BOLA: successful modification or deletion of another principal's resource
+                if resp.status_code in (200, 204):
+                    has_disclosure = True
+                    disclosure_reason = f"State-mutating {method} operation succeeded against owner '{owner_a}' object without authorization rejection (HTTP {resp.status_code})"
+            else:
+                # Read operation BOLA: verify server returned substantive domain entity representation
                 try:
                     data = json.loads(resp.body)
-                    if isinstance(data, dict) and (data.get("data") or data.get("id") or "user" in data or "order" in data or "basket" in data):
+                    if isinstance(data, dict) and data:
+                        has_err = bool(data.get("error") or data.get("errors") or data.get("unauthorized"))
+                        if not has_err:
+                            has_disclosure = True
+                            disclosure_reason = f"Response returned structured entity dictionary with {len(data)} fields ({list(data.keys())[:5]}) to unauthorized principal"
+                    elif isinstance(data, list) and data:
                         has_disclosure = True
-                        disclosure_reason = f"Response returned sensitive structured entity to unauthorized principal: {list(data.keys())[:5]}"
+                        disclosure_reason = f"Response returned structured entity collection ({len(data)} items) to unauthorized principal"
                 except Exception:
-                    pass
+                    content_type = resp.headers.get("content-type", "").lower()
+                    if any(t in content_type for t in ("application/xml", "text/xml", "application/json")):
+                        has_disclosure = True
+                        disclosure_reason = f"Response returned structured payload ({content_type}, {len(resp.body)} bytes) to unauthorized principal"
 
         if not has_disclosure:
             checks.append(InvariantCheck("unauthorized_object_disclosure", 1, False, "Response body did not contain sensitive owner entity fields"))

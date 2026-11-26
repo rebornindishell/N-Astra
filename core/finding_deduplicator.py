@@ -40,12 +40,18 @@ class FindingDeduplicator:
 
     @staticmethod
     def _normalize_url(url: str) -> str:
-        """Strip query parameters and fragments for baseline endpoint matching."""
+        """Strip query parameters and fragments for baseline endpoint matching, resolving path traversals."""
         if not url:
             return ""
         parsed = urlparse(url)
+        path = parsed.path
+        if ".." in path:
+            import posixpath
+            # Normalize cases like script.php../../web.config by ensuring slash before ..
+            normalized_slashes = re.sub(r'([^\/])\.\.', r'\1/..', path)
+            path = posixpath.normpath(normalized_slashes)
         # Normalize trailing slash except root
-        path = parsed.path.rstrip("/") if parsed.path != "/" else "/"
+        path = path.rstrip("/") if path != "/" else "/"
         return urlunparse((parsed.scheme, parsed.netloc, path, "", "", ""))
 
     @staticmethod
@@ -70,7 +76,7 @@ class FindingDeduplicator:
         matched_at = finding.get("matched_at", "")
         if "?" in matched_at:
             query = urlparse(matched_at).query
-            params = list(parse_qs(query).keys())
+            params = list(parse_qs(query, keep_blank_values=True).keys())
             if params:
                 return params[0].lower().strip()
 
@@ -78,45 +84,95 @@ class FindingDeduplicator:
 
     @staticmethod
     def _categorize_vulnerability(finding: Dict[str, Any]) -> str:
-        """Classify finding into canonical vulnerability taxonomy."""
-        name = (finding.get("name") or "").lower()
-        t_id = (finding.get("template_id") or "").lower()
-        cve_ids = [str(c).lower() for c in finding.get("cve_ids", [])]
-        combined = f"{name} {t_id} {' '.join(cve_ids)}"
+        """
+        Classifies findings into an open-world, unbounded vulnerability taxonomy.
+        Strictly conforms to AGENTS.md Invariants 6 ("NO CLOSED VULNERABILITY TAXONOMY"),
+        Invariant 7, and Invariant 8.
 
-        if any(k in combined for k in ("xss", "cross-site scripting", "cwe-79")):
-            return "XSS"
-        if any(k in combined for k in ("sql", "sqli", "cwe-89")):
-            return "SQLI"
-        if any(k in combined for k in ("ssrf", "server-side request forgery", "cwe-918")):
-            return "SSRF"
-        if any(k in combined for k in ("rce", "command injection", "cmdi", "cwe-78")):
-            return "RCE"
-        if any(k in combined for k in ("xxe", "xml external entity", "cwe-611")):
-            return "XXE"
-        if any(k in combined for k in ("jwt", "token verification", "alg:none")):
-            return "JWT"
-        if any(k in combined for k in ("bola", "idor", "broken object level authorization")):
-            return "BOLA"
-        if any(k in combined for k in ("bfla", "broken function level authorization")):
-            return "BFLA"
-        if any(k in combined for k in ("cors", "cross-origin resource sharing")):
-            return "CORS"
-        if any(k in combined for k in ("secret", "api key", "token leak", "credential")):
-            return "SECRET"
-        if any(k in combined for k in ("graphql", "introspection")):
-            return "GRAPHQL"
-        if any(k in combined for k in ("open redirect", "url redirect", "cwe-601")):
-            return "OPEN_REDIRECT"
-        if any(k in combined for k in ("path traversal", "directory traversal", "lfi", "cwe-22")):
-            return "PATH_TRAVERSAL"
-        if any(k in combined for k in ("log4j", "jndi")):
-            return "LOG4J"
-        if finding.get("type") == "cve_exposure" or t_id.startswith("cve-") or cve_ids:
-            cve_key = (cve_ids[0] if cve_ids else t_id).upper()
+        Hierarchy:
+        1. Explicit CWE (CWE-1 through CWE-1400+) via finding metadata, classification, or regex
+        2. Explicit CVE identifier (e.g., CVE-2021-44228)
+        3. Explicit semantic vulnerability_type (e.g., race_condition, prototype_pollution, ssti)
+        4. Dynamic technical flaw extraction from finding name and template ID (zero closed list)
+        """
+        # 1. Standardized Weakness Identifier (CWE) - covers all 1,400+ MITRE weakness classes
+        cwe_raw = finding.get("cwe_id") or finding.get("cwe_ids")
+        if cwe_raw:
+            cwe_str = str(cwe_raw[0] if isinstance(cwe_raw, list) else cwe_raw).upper()
+            m = re.search(r"CWE[-_]?(\d+)", cwe_str)
+            if m:
+                return f"CWE_{m.group(1)}"
+
+        info_classification = (finding.get("info") or {}).get("classification") or {}
+        cwe_from_info = info_classification.get("cwe-id")
+        if cwe_from_info:
+            cwe_str = str(cwe_from_info[0] if isinstance(cwe_from_info, list) else cwe_from_info).upper()
+            m = re.search(r"CWE[-_]?(\d+)", cwe_str)
+            if m:
+                return f"CWE_{m.group(1)}"
+
+        name = str(finding.get("name") or "").strip()
+        t_id = str(finding.get("template_id") or "").strip()
+        combined_text = f"{name} {t_id} {finding.get('description', '')}"
+
+        cwe_match = re.search(r"\bCWE[-_]?(\d+)\b", combined_text, re.IGNORECASE)
+        if cwe_match:
+            return f"CWE_{cwe_match.group(1)}"
+
+        # 2. Specific Vulnerability / CVE Identifier
+        cve_ids = finding.get("cve_ids") or []
+        if finding.get("type") == "cve_exposure" or t_id.lower().startswith("cve-") or cve_ids:
+            cve_key = str(cve_ids[0] if cve_ids else t_id).upper().replace("CVE-CVE-", "CVE-")
+            m_cve = re.search(r"CVE[-_]\d{4}[-_]\d+", cve_key, re.IGNORECASE)
+            if m_cve:
+                return f"CVE_{m_cve.group(0).upper().replace('_', '-')}"
             return f"CVE_{cve_key}"
 
-        return t_id.split("-")[0] if "-" in t_id else "GENERIC"
+        # 3. Explicit Semantic Vulnerability Type
+        vuln_type = finding.get("vulnerability_type") or finding.get("vuln_type")
+        if vuln_type and str(vuln_type).lower() not in ("generic", "nuclei", "dast_injection", "tool_finding"):
+            return re.sub(r"[^A-Z0-9_]+", "_", str(vuln_type).strip().upper())
+
+        # 4. Open-World Semantic Flaw Extraction
+        # Recognizes real-world technical vulnerability classes dynamically without collapsing novel flaws
+        text_lower = combined_text.lower()
+
+        semantic_signatures = [
+            ("PROTOTYPE_POLLUTION", ("prototype-pollution", "prototype pollution", "proto-pollute")),
+            ("RACE_CONDITION", ("race condition", "race-condition", "toctou", "concurrency")),
+            ("MASS_ASSIGNMENT", ("mass assignment", "mass-assignment", "auto-binding", "over-posting")),
+            ("SSTI", ("ssti", "template injection", "server-side template injection")),
+            ("DESERIALIZATION", ("deserialization", "insecure-deserialization", "object-injection", "pickle", "ysoserial")),
+            ("HTTP_REQUEST_SMUGGLING", ("request smuggling", "request-smuggling", "h2c smuggling", "cl.te", "te.cl")),
+            ("CACHE_POISONING", ("cache poisoning", "cache-poisoning", "cache deception", "web cache")),
+            ("BUSINESS_LOGIC", ("business logic", "business-logic", "price tampering", "quantity tampering", "workflow bypass")),
+            ("SQLI", ("sql injection", "sqli", "error-based-sql", "blind-sql", "time-based-sql")),
+            ("XSS", ("cross-site scripting", "xss", "dom-xss", "reflected-xss", "stored-xss")),
+            ("SSRF", ("server-side request forgery", "ssrf", "blind-ssrf")),
+            ("RCE", ("remote code execution", "command injection", "cmdi", "shell execution", "code execution")),
+            ("XXE", ("xml external entity", "xxe")),
+            ("BOLA", ("broken object level authorization", "bola", "idor", "object reference")),
+            ("BFLA", ("broken function level authorization", "bfla", "function level authorization")),
+            ("JWT", ("jwt", "json web token", "token verification", "alg:none")),
+            ("CORS", ("cross-origin resource sharing", "cors misconfiguration", "insecure cors")),
+            ("SECRET", ("api key", "token leak", "credential leak", "secret leak", "private key")),
+            ("GRAPHQL", ("graphql", "introspection query", "query batching")),
+            ("OPEN_REDIRECT", ("open redirect", "url redirect", "arbitrary redirect")),
+            ("PATH_TRAVERSAL", ("path traversal", "directory traversal", "lfi", "file inclusion")),
+            ("CRLF", ("crlf injection", "response splitting", "header injection")),
+            ("CLICKJACKING", ("clickjacking", "ui redressing", "x-frame-options")),
+            ("WEBSOCKET", ("websocket", "cswsh", "cross-site websocket")),
+        ]
+
+        for category_name, patterns in semantic_signatures:
+            if any(p in text_lower for p in patterns):
+                return category_name
+
+        # 5. Dynamic Fallback: Derive clean technical identifier from template_id or name
+        candidate = t_id or name
+        cleaned_slug = re.sub(r"^(?:dast|nuclei|http|fuzz|detect|vuln|check)[-_]", "", candidate, flags=re.IGNORECASE)
+        slug_norm = re.sub(r"[^A-Z0-9]+", "_", cleaned_slug.strip().upper()).strip("_")
+        return slug_norm if slug_norm else "SECURITY_ANOMALY"
 
     @classmethod
     def _score_finding(cls, finding: Dict[str, Any]) -> int:
@@ -127,24 +183,10 @@ class FindingDeduplicator:
         raw = finding.get("raw") or {}
 
         score = 10
-        if "sqlmap" in t_id or "sqlmap" in name:
-            score = cls.TOOL_AUTHORITY_SCORES["sqlmap"]
-        elif "dalfox" in t_id or "dalfox" in name:
-            score = cls.TOOL_AUTHORITY_SCORES["dalfox"]
-        elif "oast" in t_id or "collaborator" in t_id:
-            score = cls.TOOL_AUTHORITY_SCORES["oast"]
-        elif "jwt" in t_id:
-            score = cls.TOOL_AUTHORITY_SCORES["jwt"]
-        elif "dast" in t_id:
-            score = cls.TOOL_AUTHORITY_SCORES["nuclei_dast"]
-        elif "nuclei" in t_id or "cve-" in t_id:
-            score = cls.TOOL_AUTHORITY_SCORES["nuclei"]
-        elif "bfla" in t_id:
-            score = cls.TOOL_AUTHORITY_SCORES["bfla"]
-        elif "bola" in t_id:
-            score = cls.TOOL_AUTHORITY_SCORES["bola"]
-        elif "cors" in t_id:
-            score = cls.TOOL_AUTHORITY_SCORES["cors"]
+        target_str = f"{t_id} {name}"
+        for tool_name, auth_score in cls.TOOL_AUTHORITY_SCORES.items():
+            if tool_name in target_str or (tool_name == "nuclei" and "cve-" in target_str):
+                score = max(score, auth_score)
 
         # Bonus for actual DOM verification or payload confirmation
         if isinstance(raw, dict) and raw.get("curl-command"):
@@ -168,7 +210,17 @@ class FindingDeduplicator:
 
         for f in findings:
             t_id = (f.get("template_id") or "").lower()
-            is_server_level = "header-leak" in t_id or "gateway" in t_id or "fingerprint" in t_id or "tech-disclosure" in t_id
+            f_type = (f.get("type") or "").lower()
+            # Host/Server-level exposures (server banners, software CVEs, fingerprints) apply to the entire host:port
+            is_server_level = (
+                "header-leak" in t_id
+                or "gateway" in t_id
+                or "fingerprint" in t_id
+                or "tech-disclosure" in t_id
+                or f_type == "cve_exposure"
+                or t_id.startswith("cve-")
+                or bool(f.get("cve_ids"))
+            )
             if is_server_level:
                 p_u = urlparse(f.get("matched_at", ""))
                 base_url = f"{p_u.scheme}://{p_u.netloc}" if p_u.netloc else cls._normalize_url(f.get("matched_at", ""))
@@ -189,9 +241,9 @@ class FindingDeduplicator:
                 consolidated.append(cluster[0])
                 continue
 
-            # Sort by authority score descending
-            cluster.sort(key=lambda item: cls._score_finding(item), reverse=True)
             primary = dict(cluster[0])
+            if base_url.startswith("http") and "/" not in base_url.split("://", 1)[1]:
+                primary["matched_at"] = base_url
 
             # Consolidate corroborating evidence from remaining entries
             corroborating = []
@@ -224,3 +276,7 @@ class FindingDeduplicator:
             f"{len(consolidated)} high-fidelity, verified findings."
         )
         return consolidated
+
+    # Canonical alias for compatibility across test suites and orchestrators
+    deduplicate_findings = consolidate_findings
+

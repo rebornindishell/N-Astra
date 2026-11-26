@@ -8,6 +8,7 @@ from core.invariants.authorization.mass_assignment import MassAssignmentInvarian
 from core.invariants.base import BaseInvariant, VerificationContext, VerificationDecision, VerificationResult
 from core.invariants.exposure.entity_leak import EntityExposureInvariant
 from core.invariants.injection.cmdi import CMDiInvariant
+from core.invariants.injection.nosqli import NoSQLiDifferentialInvariant
 from core.invariants.injection.sqli import SQLiBooleanDifferentialInvariant
 from core.invariants.injection.ssti import SSTIArithmeticInvariant
 from core.invariants.server_side.lfi import LFIInvariant
@@ -34,6 +35,8 @@ class InvariantRegistry:
         self.register("mass_assignment", MassAssignmentInvariant())
         self.register("entity_exposure", EntityExposureInvariant())
         self.register("bfla", BFLAFunctionInvariant())
+        self.register("nosqli", NoSQLiDifferentialInvariant())
+        self.register("nosql", NoSQLiDifferentialInvariant())
 
 
     def register(self, vuln_type: str, invariant: BaseInvariant) -> None:

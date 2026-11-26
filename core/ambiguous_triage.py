@@ -20,167 +20,52 @@ from typing import Any, Dict, Optional
 logger = logging.getLogger("ai_asset_discovery.core.ambiguous_triage")
 
 
-# ---------------------------------------------------------------------------
-# High-confidence indicators — if ANY match, skip LLM (not ambiguous)
-# ---------------------------------------------------------------------------
-
-# Strings that, if literally present in the response body, confirm exploitation
-_HIGH_CONF_BODY_SIGNATURES = (
-    # SQLi error strings
-    "you have an error in your sql syntax",
-    "warning: mysql",
-    "ora-01756",
-    "unclosed quotation mark",
-    "quoted string not properly terminated",
-    "pg::syntaxerror",
-    "sqlite exception",
-    # LFI / file read
-    "root:x:0:0",
-    "root:*:0:0:",
-    "[boot loader]",
-    "[fonts]",
-    "[extensions]",
-    "# /etc/passwd",
-    # RCE / CMDi
-    "uid=0(root)",
-    "uid=33(www-data)",
-    "volume serial number",
-    # SSTI evaluated arithmetic
-)
-
-# Known-sensitive file paths that return 200 = immediate HIGH
-_SENSITIVE_PATH_NAMES = (
-    ".env",
-    ".git/config",
-    ".git/HEAD",
-    "phpinfo.php",
-    "info.php",
-    "setup.php",
-    "install.php",
-    "config.php",
-    "web.config",
-    "backup.sql",
-    "database.sql",
-    "wp-config.php",
-    ".htpasswd",
-    "id_rsa",
-    "server-status",
-)
-
-# Nuclei severity levels that are always high-confidence (no LLM needed)
-_HIGH_CONF_SEVERITIES = ("critical", "high")
-
-# Nuclei severity levels that always go to LLM triage
-_AMBIGUOUS_SEVERITIES = ("info", "unknown")
+# Severity levels that represent tentative or low-signal alerts
+_AMBIGUOUS_SEVERITIES = ("info", "unknown", "low")
 
 
 def is_ambiguous_finding(finding: Dict[str, Any]) -> bool:
     """
-    Deterministic heuristic: should this finding be sent to LLM triage?
+    Target-agnostic verification assessment: determines whether a candidate finding
+    requires cognitive triage by the Laya decision model or LLM.
 
-    Returns True  → ambiguous, queue for post-scan LLM triage
-    Returns False → high-confidence, include as-is (no LLM needed)
+    A finding is considered CONFIRMED (not ambiguous, returns False) if:
+    - It has an explicit, verified execution artifact or proof from an oracle.
+    - It has a confirmed empirical verification verdict with high confidence (>= 0.85).
 
-    Decision logic (first match wins):
-      HIGH-CONF (return False):
-        - Body contains literal SQL/OS error strings
-        - Sensitive file path + HTTP 200
-        - Nuclei critical/high with a specific matcher hit
-        - SSTI: response body contains evaluated arithmetic result
-        - Known CVE with exact version string in response
-
-      AMBIGUOUS (return True):
-        - Time-based blind SQLi / time-delay evidence only
-        - Blind SSRF (DNS callback only, no body change)
-        - Reflected input in body but unclear if executed
-        - ffuf hit with unusual status (302, 500) as sole evidence
-        - Nuclei info/unknown severity
-        - SSTI: payload reflected but not evaluated
-        - Sole evidence is response length difference
+    A finding is considered AMBIGUOUS (returns True) if:
+    - It is marked as tentative, unverified, or requiring verification.
+    - Its sole evidence is an unverified latency/timing delta or status code shift.
+    - Its sole evidence is a response length difference without execution proof.
+    - Its severity is informational/unknown without corroborating execution artifacts.
     """
-    severity = str(finding.get("severity", "")).lower()
-    vuln_type = str(finding.get("type", finding.get("template_id", ""))).lower()
-    response_body = str(finding.get("response", finding.get("body_sample", ""))).lower()
-    status_code = finding.get("status_code", finding.get("status", 0))
-    path = str(finding.get("path", finding.get("matched_at", ""))).lower()
-    evidence = str(finding.get("evidence", finding.get("extracted_results", ""))).lower()
-    matcher_name = str(finding.get("matcher_name", "")).lower()
-    is_time_based = finding.get("time_based", False) or "time-based" in vuln_type or "time_based" in vuln_type
-
-    # --- HIGH-CONFIDENCE CHECKS (skip LLM) ---
-
-    # 1. Literal error strings in body = confirmed
-    if any(sig in response_body for sig in _HIGH_CONF_BODY_SIGNATURES):
+    # 1. Empirically verified by falsifiable oracles or execution proof
+    if finding.get("verified") or finding.get("execution_proof"):
         return False
 
-    # 2. Sensitive file path returning 200 = confirmed auth bypass / exposure
-    if status_code == 200 and any(p in path for p in _SENSITIVE_PATH_NAMES):
+    confidence = float(finding.get("confidence", 0.0) or 0.0)
+    if confidence >= 0.85 and finding.get("poc"):
         return False
 
-    # 3. SSTI: arithmetic evaluated (payload was {{7*7}}, body has 49)
-    if "ssti" in vuln_type or "template_injection" in vuln_type:
-        payload = str(finding.get("payload", ""))
-        if _check_ssti_evaluated(payload, response_body):
-            return False
-
-    # 4. Nuclei critical/high with a named matcher = specific match, trust it
-    if severity in _HIGH_CONF_SEVERITIES and matcher_name and "generic" not in matcher_name:
-        return False
-
-    # 5. CVE finding with version string matched
-    if "cve-" in vuln_type and evidence:
-        return False
-
-    # 6. LFI: OS file signatures already checked via body signatures above
-    #    Also check extracted results field
-    if "lfi" in vuln_type and any(sig in evidence for sig in ("root:x:", "uid=0")):
-        return False
-
-    # --- AMBIGUOUS CHECKS (send to LLM) ---
-
-    # 7. Time-based blind SQLi = behavioral, could be lag
-    if is_time_based:
-        return True
-
-    # 8. Blind SSRF = DNS callback only
-    if "ssrf" in vuln_type and "oast" in str(finding.get("interactsh_protocol", "")).lower():
-        return True
-
-    # 9. Nuclei info/unknown = low-signal
-    if severity in _AMBIGUOUS_SEVERITIES:
-        return True
-
-    # 10. Sole evidence is length difference
+    # 2. Ambiguous signals requiring cognitive evaluation
     if finding.get("length_diff_only", False):
         return True
 
-    # 11. ffuf hit with unusual status as sole evidence (302/500 with no body proof)
-    if "ffuf" in str(finding.get("tool", "")).lower():
-        if status_code in (302, 500) and not evidence and not any(sig in response_body for sig in _HIGH_CONF_BODY_SIGNATURES):
-            return True
+    severity = str(finding.get("severity", "")).lower()
+    if severity in _AMBIGUOUS_SEVERITIES:
+        return True
 
-    # Default: not ambiguous enough to warrant LLM
-    return False
+    is_time_based = bool(finding.get("time_based", False))
+    if is_time_based and not finding.get("control_verified"):
+        return True
 
+    status_code = finding.get("status_code", finding.get("status", 0))
+    evidence = str(finding.get("evidence", finding.get("extracted_results", ""))).strip()
+    if status_code in (302, 500) and not evidence:
+        return True
 
-def _check_ssti_evaluated(payload: str, body: str) -> bool:
-    """Return True if an SSTI arithmetic payload was evaluated in the body."""
-    _ssti_patterns = [
-        (r"\{\{(\d+)\*(\d+)\}\}", lambda a, b: str(int(a) * int(b))),
-        (r"\$\{(\d+)\*(\d+)\}", lambda a, b: str(int(a) * int(b))),
-        (r"#\{(\d+)\*(\d+)\}", lambda a, b: str(int(a) * int(b))),
-        (r"\*\{(\d+)\*(\d+)\}", lambda a, b: str(int(a) * int(b))),
-    ]
-    for pattern, evaluator in _ssti_patterns:
-        m = re.search(pattern, payload)
-        if m:
-            try:
-                expected = evaluator(m.group(1), m.group(2))
-                if expected in body:
-                    return True
-            except Exception:
-                pass
-    return False
+    # Default: non-verified candidate findings go to cognitive triage
+    return bool(not finding.get("verified"))
 
 
 # ---------------------------------------------------------------------------

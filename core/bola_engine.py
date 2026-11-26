@@ -24,20 +24,19 @@ class DualRoleAuthEngine:
     GraphQL, and dynamic web endpoints by diffing responses across distinct identities.
     """
 
-    ADMIN_KEYWORDS = (
-        "admin", "manage", "debug", "_debug", "internal", "config",
-        "settings", "export", "dashboard", "createdb", "sysinfo", "dump",
-        "allusers", "roles", "audit-log", "backup"
-    )
-
     SENSITIVE_OBJECT_PATTERNS = [
-        # Numeric object IDs (e.g. /rest/basket/1, /orders/102, /api/user/5)
-        re.compile(r"/(?:basket|orders?|cart|invoices?|accounts?|users?|profiles?|items?|documents?|files?)/([0-9]+)(?:/|$)", re.I),
+        # Numeric REST object IDs across any entity collection (e.g. /resource/1, /orders/102, /api/item/5)
+        re.compile(r"/[a-zA-Z0-9_\-\.]+/([0-9]{1,16})(?:/|$)", re.I),
         # UUIDs (e.g. /api/v1/projects/550e8400-e29b-41d4-a716-446655440000)
         re.compile(r"/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:/|$)", re.I),
-        # Usernames / Tenant IDs (e.g. /users/v1/alice, /profile/bob)
-        re.compile(r"/(?:users?/v1|users?|profiles?|tenants?)/([a-zA-Z0-9_\-\.]+)(?:/|$)", re.I),
+        # Usernames, Tenant slugs, and identity routes (e.g. /users/alice, /profile/bob, /tenants/corp-123)
+        re.compile(r"/(?:users?/v1|users?|profiles?|tenants?|accounts?|members?)/([a-zA-Z0-9_\-\.]+)(?:/|$)", re.I),
     ]
+
+    CLIENT_TEMPLATE_PATTERN = re.compile(
+        r"(\{\{.*?\}\}|\$\{.*?\}|\[\[.*?\]\]|<%.*?%>|<#.*?#>|%7B%7B.*?%7D%7D|%24%7B.*?%7D)",
+        re.IGNORECASE,
+    )
 
     def __init__(
         self,
@@ -161,6 +160,9 @@ class DualRoleAuthEngine:
             if clean_u in seen:
                 continue
 
+            if self.CLIENT_TEMPLATE_PATTERN.search(clean_u):
+                continue
+
             clean_path = urllib.parse.urlparse(clean_u).path.lower()
             # Ignore common public presentation, auth, or static pages
             if any(ign in clean_path for ign in (
@@ -186,6 +188,25 @@ class DualRoleAuthEngine:
                     })
                     break
 
+            # Synthesize numeric ID probes for REST collection endpoints (e.g. /rest/basket -> /rest/basket/1, /rest/basket/2)
+            path_segments = [s for s in clean_path.strip("/").split("/") if s]
+            if path_segments and not clean_path.endswith((".js", ".css", ".png", ".jpg", ".svg", ".json", ".html")):
+                last_seg = path_segments[-1]
+                if not last_seg.isdigit() and not re.match(r"^[0-9a-fA-F-]{8,}$", last_seg):
+                    if any(clean_path.startswith(pfx) for pfx in ("/api/", "/rest/", "/v1/", "/v2/")):
+                        action_words = ("apply", "change", "reset", "update", "delete", "create", "login", "logout", "register", "auth", "status", "health", "whoami", "save", "mapping", "details", "captcha", "search")
+                        if not any(v in last_seg for v in action_words):
+                            for syn_id in ("1", "2"):
+                                syn_url = f"{clean_u.rstrip('/')}/{syn_id}"
+                                if syn_url not in seen:
+                                    seen.add(syn_url)
+                                    results.append({
+                                        "url": syn_url,
+                                        "base_url": syn_url,
+                                        "object_id": syn_id,
+                                        "pattern": "synthesized_collection_id",
+                                    })
+
             # Also inspect query parameters for object references (e.g. ?id=1, ?user_id=5, ?account_no=100)
             if "?" in u:
                 parsed = urllib.parse.urlparse(u)
@@ -197,10 +218,14 @@ class DualRoleAuthEngine:
                         "login", "user_login", "username", "password", "user_password",
                         "user_remember_me", "submit", "btn", "action", "search", "query",
                         "searchterm", "email", "txtemail", "comments", "cfile", "subject",
-                        "job", "content", "page", "view", "tab", "lang", "locale"
+                        "job", "content", "page", "view", "tab", "lang", "locale",
+                        # Anti-CSRF, session, and technical nonce tokens (never entity object IDs)
+                        "token", "user_token", "csrf", "_csrf", "xsrf", "_xsrf",
+                        "nonce", "authenticity_token", "sig", "signature", "hash",
+                        "session", "phpsessid", "jsessionid", "aspsessionid", "auth_token"
                     )):
                         continue
-                    if any(target_k in k_low for target_k in ("account_id", "user_id", "basket_id", "order_id", "doc_id", "file_id", "accountno", "acc_no", "invoice_id")) and v and v.isalnum():
+                    if (v.isdigit() or re.match(r'^[0-9a-fA-F-]{8,}$', v) or k_low.endswith("id") or k_low == "id") and v and len(v) <= 64:
                         if clean_u not in seen:
                             seen.add(clean_u)
                             results.append({
@@ -227,10 +252,9 @@ class DualRoleAuthEngine:
             if any(ign in u_lower for ign in ("jobs.htm", "job=", "careers", "search.jsp", "search.html", "about")):
                 continue
 
-            if any(k in path_clean.lower().split("/") for k in self.ADMIN_KEYWORDS) or any(f"/{k}" in path_clean.lower() for k in self.ADMIN_KEYWORDS):
-                if canonical_key not in seen_canonical:
-                    seen_canonical.add(canonical_key)
-                    admin_routes.append(u)
+            if canonical_key not in seen_canonical:
+                seen_canonical.add(canonical_key)
+                admin_routes.append(u)
         return admin_routes
 
     def _send_request(
@@ -254,7 +278,17 @@ class DualRoleAuthEngine:
 
         req = urllib.request.Request(url, data=body_bytes, headers=req_headers, method=method)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            import ssl
+            from config import config
+            effective_proxy = getattr(config, "proxy", None)
+            handlers = []
+            if effective_proxy:
+                p_val = effective_proxy if effective_proxy.startswith("http") else f"http://{effective_proxy}"
+                handlers.append(urllib.request.ProxyHandler({"http": p_val, "https": p_val}))
+            ssl_ctx = ssl._create_unverified_context()
+            handlers.append(urllib.request.HTTPSHandler(context=ssl_ctx))
+            opener = urllib.request.build_opener(*handlers)
+            with opener.open(req, timeout=self.timeout) as resp:
                 resp_body = resp.read().decode("utf-8", errors="ignore")
                 resp_headers = {k.lower(): v for k, v in resp.headers.items()}
                 self._consecutive_failures = 0
@@ -314,7 +348,25 @@ class DualRoleAuthEngine:
         if self.user1_auth:
             status_anon, body_anon, _ = self._send_request(target_url, headers={})
             if status_anon == 200 and body_anon.strip() and not self._is_auth_error_message(body_anon):
-                if self._bodies_leak_same_object(body_u1, body_anon):
+                # Public Content Guard: Exclude public CMS pages, articles, posts, and public catalogs
+                # unless the object contains sensitive private tenant properties
+                p_url = urllib.parse.urlparse(target_url).path.lower()
+                is_public_content_path = any(
+                    pfx in p_url for pfx in (
+                        "/pages/", "/posts/", "/articles/", "/products/", "/categories/",
+                        "/tags/", "/media/", "/comments/", "/feed/", "/public/", "/catalog/", "/content/"
+                    )
+                )
+                contains_sensitive_tenant_data = any(
+                    marker in body_anon.lower() for marker in (
+                        "email", "password", "hash", "secret", "token", "ssn",
+                        "credit_card", "phone", "private_key", "api_key", "credential",
+                        "balance", "invoice #", "account number", "billing address"
+                    )
+                )
+                if is_public_content_path and not contains_sensitive_tenant_data:
+                    logger.debug(f"[BOLA Engine] Suppressing public CMS/catalog content on {target_url} from unauth BOLA.")
+                elif self._bodies_leak_same_object(body_u1, body_anon):
                     self._record_finding(
                         name=f"OWASP API1: Unauthenticated Object Data Leak (BOLA) on '{object_id}'",
                         vuln_type="bola_unauth",
@@ -341,11 +393,23 @@ class DualRoleAuthEngine:
         base_u = obj_info.get("base_url", "")
         obj_id = obj_info.get("object_id", "")
 
+        # Non-REST / Static Script Guard: Static server scripts (.php, .asp, .jsp, etc.)
+        # do not implement RESTful sub-resource routing. Appending sub-paths like /email
+        # triggers server AcceptPathInfo behavior and merely re-serves the script with HTTP 200.
+        clean_path = urllib.parse.urlparse(base_u).path.lower()
+        if any(clean_path.endswith(ext) for ext in (".php", ".asp", ".aspx", ".jsp", ".html", ".htm", ".cgi", ".pl")):
+            return
+
+        # Dual-context invariant: must have User 2 credentials to test unauthorized modification of User 1's entity
+        if not self.user2_auth:
+            return
+
+        test_payload_val = "takeover_audit@target.internal"
         sub_actions = [
-            (f"{base_u}/email", "PUT", {"email": "takeover_audit@target.internal"}),
-            (f"{base_u}/email", "POST", {"email": "takeover_audit@target.internal"}),
-            (base_u, "PUT", {"email": "takeover_audit@target.internal", "name": "AuditTakeover"}),
-            (base_u, "PATCH", {"email": "takeover_audit@target.internal"}),
+            (f"{base_u}/email", "PUT", {"email": test_payload_val}),
+            (f"{base_u}/email", "POST", {"email": test_payload_val}),
+            (base_u, "PUT", {"email": test_payload_val, "name": "AuditTakeover"}),
+            (base_u, "PATCH", {"email": test_payload_val}),
         ]
 
         for u_cand, meth, payload in sub_actions:
@@ -353,9 +417,36 @@ class DualRoleAuthEngine:
             # Replay with User 2's session
             headers = dict(self.user2_auth)
             headers["Content-Type"] = "application/json"
-            status, body, _ = self._send_request(u_cand, method=meth, headers=headers, data=data_str)
+            status, body, resp_headers = self._send_request(u_cand, method=meth, headers=headers, data=data_str)
 
             if status in (200, 201, 204) and not self._is_auth_error_message(body):
+                # 1. Reject HTML catch-all/static responses (e.g. Apache/PHP returning 200 with standard HTML page)
+                content_type = resp_headers.get("content-type", "").lower()
+                body_lower = body.lower()
+                if "text/html" in content_type and any(tag in body_lower for tag in ("<!doctype", "<html", "<head", "<body")):
+                    continue
+
+                # 2. State Mutation Oracle: Verify that the entity state actually changed
+                # Either direct structured response proof (JSON containing the modified value)
+                # or read-back verification confirming state modification
+                state_mutated = False
+                try:
+                    resp_json = json.loads(body)
+                    if test_payload_val in body:
+                        state_mutated = True
+                except Exception:
+                    pass
+
+                if not state_mutated:
+                    # Read-back verification: Request the resource as User 1 to check if email was updated
+                    rb_status, rb_body, _ = self._send_request(base_u, headers=self.user1_auth)
+                    if rb_status == 200 and test_payload_val in rb_body:
+                        state_mutated = True
+
+                if not state_mutated:
+                    logger.debug(f"[BOLA Engine] Write BOLA candidate on {u_cand} rejected: status {status} but no verified state mutation.")
+                    continue
+
                 self._record_finding(
                     name=f"OWASP API1: BOLA State-Modification & Account Takeover on '{obj_id}'",
                     vuln_type="bola_write",
@@ -450,10 +541,13 @@ class DualRoleAuthEngine:
 
         # Test B: PortSwigger Protocol & Header Tampering Bypasses on Restricted Routes
         if status in (401, 403, 404) or self._is_auth_error_message(body):
+            root_url = f"{parsed_url.scheme}://{parsed_url.netloc}/"
+            baseline_root_status, baseline_root_body, _ = self._send_request(root_url, method="GET", headers=self.user2_auth)
+
             bypass_attempts = [
                 # 1. Reverse proxy URL rewrite headers
-                ({"X-Original-URL": path}, "GET", f"{parsed_url.scheme}://{parsed_url.netloc}/"),
-                ({"X-Rewrite-URL": path}, "GET", f"{parsed_url.scheme}://{parsed_url.netloc}/"),
+                ({"X-Original-URL": path}, "GET", root_url),
+                ({"X-Rewrite-URL": path}, "GET", root_url),
                 # 2. Localhost spoofing / Trusted proxy headers
                 ({"X-Forwarded-For": "127.0.0.1", "X-Real-IP": "127.0.0.1", "X-Custom-IP-Authorization": "127.0.0.1"}, "GET", admin_url),
                 # 3. HTTP Verb tampering
@@ -468,6 +562,16 @@ class DualRoleAuthEngine:
                 b_status, b_body, _ = self._send_request(probe_url, method=probe_method, headers=probe_headers)
 
                 if b_status == 200 and b_body.strip() and not self._is_auth_error_message(b_body):
+                    # Invariant 1: If testing URL rewrite on root_url, verify response actually changed from baseline root
+                    if probe_url == root_url and baseline_root_status == 200:
+                        if abs(len(b_body) - len(baseline_root_body)) < 100 or b_body[:300] == baseline_root_body[:300]:
+                            continue
+
+                    # Invariant 2: Suppress public login / setup screens (which contain word password/admin but are unauthenticated public pages)
+                    b_low = b_body.lower()
+                    if any(f in b_low for f in ('<input type="password"', "<input type='password'", 'name="password"', "setup-config.php", "install.php")) and not any(k in b_low for k in ("token", "jwt", "apikey", "secret_key", "dump", "users_list")):
+                        continue
+
                     if any(k in b_body.lower() for k in ("users", "admin", "config", "token", "password", "hash", "database", "system")):
                         bypass_name = "Header Tampering" if extra_headers else "HTTP Verb Tampering"
                         self._record_finding(

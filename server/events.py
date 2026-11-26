@@ -31,6 +31,17 @@ class EventStreamManager:
         if len(self._history) > self._max_history:
             self._history.pop(0)
 
+        # Real-time console output for CLI users and multi-lane worker observability
+        if event_type == "terminal_log" and "line" in data:
+            print(data["line"], flush=True)
+        elif event_type == "worker_status":
+            w_name = data.get("worker_name", "Worker")
+            prog = data.get("progress", 0)
+            tot = data.get("total", 0)
+            act = data.get("current_action", "")
+            finds = data.get("findings", 0)
+            print(f"\x1b[36m[*] [{w_name}] [{prog}/{tot}] (Hits: {finds}) -> {act}\x1b[0m", flush=True)
+
         # Notify active queue subscribers
         for queue in list(self._subscribers):
             try:

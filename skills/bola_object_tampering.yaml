@@ -1,7 +1,7 @@
 id: bola_object_tampering
 name: Broken Object Level Authorization (IDOR / BOLA)
 category: BOLA
-description: Tampering with numerical or UUID resource identifiers to access or modify records belonging to other tenants.
+description: User A must not access or mutate objects belonging to User B (Broken Object Level Authorization / IDOR).
 wstg_id: WSTG-ATHZ-04
 portswigger_category: access-control
 severity: HIGH

@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import Dict, Any, Optional, List
 
-from fastapi import FastAPI, BackgroundTasks, HTTPException, Query, Response, UploadFile, File, Form
+from fastapi import FastAPI, BackgroundTasks, HTTPException, Query, Response, UploadFile, File, Form, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -31,7 +31,6 @@ from core.poc_verifier import AIPoCVerifier
 
 # Integrated AI Engines
 from core.brainstorm_fuzzer import BrainstormAIFuzzer
-from core.ai_nuclei_generator import AINucleiTemplateEngine
 from core.hexstrike_decision_engine import HexStrikeDecisionEngine
 
 # Integrations
@@ -132,7 +131,7 @@ class MissionStartRequest(BaseModel):
     secondary_credentials: Optional[Dict[str, str]] = None
     enable_browser_spa: bool = True
     enable_brainstorm_fuzzing: bool = True
-    enable_ai_nuclei_synthesis: bool = True
+    enable_ai_nuclei_synthesis: bool = False
     proxy: Optional[str] = None
     provider: Optional[str] = None
     model: Optional[str] = None
@@ -1437,6 +1436,7 @@ async def run_mission_task(req: MissionStartRequest):
             enable_vuln_scan=req.enable_vuln_scan,
             enable_cve_scan=req.enable_cve_scan,
             enable_dast=req.enable_dast,
+            enable_api=getattr(req, "enable_api", None),
             rate_limit=req.rate_limit,
             concurrency=req.concurrency,
             enable_burp_dast=req.enable_burp_dast,
@@ -1677,6 +1677,199 @@ async def generate_oast_payload(req: OASTPayloadRequest):
         "reproduction_curl": f"curl -i '{url}'",
         "dns_probe": f"{token}.{global_oast_engine.advertised_host}"
     }
+
+
+
+# ============================================================================
+# Next-Gen Multi-Domain & AI Security Endpoints (Cairn & ARTEX Architecture)
+# ============================================================================
+
+from core.blackboard import global_blackboard
+from core.ai_security.prompt_injector import PromptInjectionProber
+from core.ai_security.tool_poisoner import AgentToolPoisoningAuditor
+from core.unified_knowledge_rag import unified_knowledge_rag
+
+class BlackboardHintRequest(BaseModel):
+    directive: str
+    target_url: Optional[str] = None
+    priority: float = 5.0
+
+class AIPromptAuditRequest(BaseModel):
+    endpoint_url: str
+    baseline_response: str
+    probe_response: str
+    canary_token: Optional[str] = None
+
+class AIToolAuditRequest(BaseModel):
+    agent_endpoint: str
+    tool_schemas: List[Dict[str, Any]]
+    ingests_untrusted_input: bool = True
+
+class RAGQueryRequest(BaseModel):
+    query: str
+    domain: Optional[str] = None
+    top_k: int = 4
+
+
+@app.get("/api/blackboard/graph")
+async def get_blackboard_graph():
+    """Returns dynamic Fact-Intent graph topology for live Cytoscape visualization."""
+    return global_blackboard.get_graph_snapshot()
+
+
+@app.get("/api/blackboard/facts")
+async def get_blackboard_facts(domain: Optional[str] = None, target_url: Optional[str] = None):
+    """Returns verified empirical facts from the stigmergic blackboard."""
+    facts = global_blackboard.get_facts(domain=domain, target_url=target_url)
+    return [f.model_dump() for f in facts]
+
+
+@app.get("/api/blackboard/intents")
+async def get_blackboard_intents(domain: Optional[str] = None, status: Optional[str] = None):
+    """Returns actionable tasks and intent leases across the worker swarm."""
+    intents = global_blackboard.get_intents(domain=domain, status=status)
+    return [i.model_dump() for i in intents]
+
+
+@app.post("/api/blackboard/hint")
+async def post_operator_hint(req: BlackboardHintRequest):
+    """Injects dynamic human-in-the-loop steering cues into the blackboard."""
+    hint = global_blackboard.post_hint(
+        directive=req.directive,
+        target_url=req.target_url,
+        priority=req.priority,
+    )
+    return {"status": "ok", "hint": hint.model_dump()}
+
+
+@app.post("/api/ai-security/audit-prompt")
+async def audit_ai_prompt(req: AIPromptAuditRequest):
+    """Evaluates prompt divergence, system prompt leaks, and canary echo oracles."""
+    prober = PromptInjectionProber(global_blackboard)
+    canary = req.canary_token or prober.generate_canary()
+    result = prober.evaluate_response(
+        endpoint_url=req.endpoint_url,
+        canary=canary,
+        baseline_text=req.baseline_response,
+        probe_response_text=req.probe_response,
+    )
+    return result.model_dump()
+
+
+@app.post("/api/ai-security/audit-tool")
+async def audit_ai_tools(req: AIToolAuditRequest):
+    """Audits agent tool schemas for parameter injection into sinks and Lethal Trifecta."""
+    auditor = AgentToolPoisoningAuditor()
+    result = auditor.assess_lethal_trifecta(
+        agent_endpoint=req.agent_endpoint,
+        tool_schemas=req.tool_schemas,
+        ingests_untrusted_input=req.ingests_untrusted_input,
+    )
+    return result.model_dump()
+
+
+@app.post("/api/rag/query-tactics")
+async def query_knowledge_tactics(req: RAGQueryRequest):
+    """Sub-10ms semantic search over HackTricks and SecLists knowledge bases."""
+    results = unified_knowledge_rag.query_tactics(
+        query=req.query,
+        domain=req.domain,
+        top_k=req.top_k,
+    )
+    return {"query": req.query, "count": len(results), "results": results}
+
+
+@app.websocket("/api/ws/copilot")
+async def copilot_ws_endpoint(websocket: WebSocket):
+    await websocket.accept()
+    llm_client = get_llm_client()
+    logger.info("[WS:COPILOT] Client connected to Main Agent Copilot")
+    try:
+        while True:
+            data_raw = await websocket.receive_text()
+            try:
+                msg_obj = json.loads(data_raw)
+                user_message = msg_obj.get("message", "").strip()
+                target_scope = msg_obj.get("target", "General").strip()
+            except Exception:
+                user_message = data_raw.strip()
+                target_scope = "General"
+
+            if not user_message:
+                continue
+
+            # If user message is a steering directive, post as OperatorHint immediately
+            if any(k in user_message.lower() for k in ("focus", "prioritize", "bypass", "skip", "pause", "stop", "steer", "test")):
+                global_blackboard.post_hint(
+                    directive=user_message,
+                    target_url=target_scope if target_scope != "General" else None,
+                    priority=8.0,
+                )
+
+            # Build contextual prompt with current blackboard snapshot
+            snap = global_blackboard.get_graph_snapshot()
+            stats = snap.get("statistics", {})
+            recent_facts = global_blackboard.get_facts()[-5:]
+            facts_summary = "\n".join(
+                f"- [{f.domain}] {f.fact_type} on {f.target_url}: {list(f.data.keys())}"
+                for f in recent_facts
+            )
+
+            system_context = f"""You are the N-Astra Autonomous Red Team Main Coordinator Agent (inspired by ARTEX & Cairn).
+You lead autonomous worker swarms (Browser perception, API DAST, AI security, and Independent Verifier).
+Current Target Scope: {target_scope}
+Blackboard Stats: Facts: {stats.get('total_facts', 0)}, Pending Intents: {stats.get('pending_intents', 0)}, Completed: {stats.get('completed_intents', 0)}
+Recent Facts:
+{facts_summary or 'No facts registered yet.'}
+
+Rules:
+1. Always start your response with a <think> block explaining your strategic evaluation and next steps.
+2. Provide concise, expert, actionable guidance to the operator.
+3. If the operator gives a directive, acknowledge that you have updated the Blackboard Fact-Intent DAG and redirected worker task leases.
+"""
+
+            full_prompt = f"{system_context}\n\nOperator: {user_message}\n\nCoordinator Agent:"
+
+            await websocket.send_json({"type": "start"})
+
+            try:
+                stream = llm_client.get_response(full_prompt, stream=True)
+                async for chunk in stream:
+                    token = getattr(chunk, "text", "") or ""
+                    if token:
+                        await websocket.send_json({"type": "token", "token": token})
+            except Exception as err:
+                logger.error(f"[WS:COPILOT] Streaming error: {err}")
+                resp = await llm_client.get_response(full_prompt)
+                await websocket.send_json({"type": "token", "token": str(resp)})
+
+            await websocket.send_json({"type": "done"})
+
+    except WebSocketDisconnect:
+        logger.info("[WS:COPILOT] Client disconnected")
+    except Exception as e:
+        logger.error(f"[WS:COPILOT] Unexpected error: {e}", exc_info=True)
+
+
+@app.websocket("/api/ws/telemetry")
+async def telemetry_ws_endpoint(websocket: WebSocket):
+    await websocket.accept()
+    try:
+        while True:
+            snap = global_blackboard.get_graph_snapshot()
+            payload = {
+                "type": "telemetry_update",
+                "timestamp": time.time(),
+                "stats": snap.get("statistics", {}),
+                "recent_facts": [f.model_dump() for f in global_blackboard.get_facts()[-6:]],
+                "pending_intents": [i.model_dump() for i in global_blackboard.get_intents(status="pending")[:4]],
+            }
+            await websocket.send_json(payload)
+            await asyncio.sleep(1.0)
+    except WebSocketDisconnect:
+        pass
+    except Exception as e:
+        logger.debug(f"[WS:TELEMETRY] Connection closed: {e}")
 
 
 # Mount Static Web UI

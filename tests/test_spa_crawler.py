@@ -165,6 +165,37 @@ class TestSPACrawler(unittest.TestCase):
         self.assertTrue(any("/#/about" in r for r in res.discovered_routes))
         self.assertTrue(any("/frames/menu.html" in r for r in res.discovered_routes))
 
+    def test_extract_ajax_and_fetch_routes(self):
+        """Test extraction of dynamic fetch, axios, and ajax calls from scripts."""
+        crawler = SPACrawler(base_url="http://example.com:3000")
+        result = SPACrawlResult(base_url="http://example.com:3000")
+        seen_routes = set()
+        seen_apis = set()
+
+        sample_script = """
+        function loadCatalog() {
+            fetch('/allEndPointJson').then(r => r.json());
+            axios.post('/api/v2/checkout', {cartId: 10});
+            $.get('/scanner/dast');
+        }
+        """
+        crawler._extract_routes_from_text(
+            sample_script,
+            seen_routes,
+            seen_apis,
+            result,
+            context_url="http://example.com:3000/app.js"
+        )
+        self.assertIn("http://example.com:3000/allEndPointJson", seen_routes)
+        self.assertIn("http://example.com:3000/api/v2/checkout", seen_routes)
+        self.assertIn("http://example.com:3000/scanner/dast", seen_routes)
+
+    def test_crawl_spa_alias(self):
+        """Verifies that crawl_spa is an alias for crawl_async on SPACrawler."""
+        crawler = SPACrawler(base_url="http://example.com:3000")
+        self.assertTrue(hasattr(crawler, "crawl_spa"))
+        self.assertTrue(callable(getattr(crawler, "crawl_spa")))
+
 
 if __name__ == "__main__":
     unittest.main()

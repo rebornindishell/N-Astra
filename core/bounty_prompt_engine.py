@@ -119,7 +119,7 @@ class BountyPromptEngine:
         """Executes a rendered BountyPrompt against the local LLM reasoning engine."""
         prompt_text = f"{rendered['system_prompt']}\n\n{rendered['user_prompt']}"
         target_model = model or getattr(config, "ollama_model", "qwen3:8b")
-        target_url = (ollama_url or getattr(config, "ollama_host", "http://127.0.0.1:11434")).rstrip("/")
+        target_url = (ollama_url or getattr(config, "ollama_host", "http://192.168.0.109:11434")).rstrip("/")
         try:
             resp = requests.post(
                 f"{target_url}/api/generate",
@@ -167,6 +167,36 @@ class BountyPromptEngine:
             return None
         return self.execute_with_llm(rendered, model=model)
 
+    def verify_suggestion_with_critic(
+        self,
+        base_req: Dict[str, Any],
+        base_resp: Dict[str, Any],
+        probe_req: Dict[str, Any],
+        probe_resp: Dict[str, Any],
+        target_param: str,
+        injected_payload: str,
+        vulnerability_family: str,
+        expected_artifact: Optional[str] = None,
+        llm_client: Any = None,
+    ) -> Any:
+        """
+        Falsifies or confirms a BountyPrompt attack suggestion through the 7-Question Gate
+        using CognitiveResponseCritic.
+        """
+        from core.logic_auditor.critic import CognitiveResponseCritic
+        critic = CognitiveResponseCritic(llm_client=llm_client)
+        return critic.evaluate_sync(
+            base_req=base_req,
+            base_resp=base_resp,
+            probe_req=probe_req,
+            probe_resp=probe_resp,
+            target_param=target_param,
+            injected_payload=injected_payload,
+            vulnerability_family=vulnerability_family,
+            expected_artifact=expected_artifact,
+        )
+
 
 # Singleton instance
 bounty_prompt_engine = BountyPromptEngine()
+

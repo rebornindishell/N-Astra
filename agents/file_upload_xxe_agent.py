@@ -82,10 +82,13 @@ class FileUploadXXEInvestigator:
         if status_code >= 400:
             return False, f"Server returned error HTTP status code {status_code}"
 
-        # 302/303 redirect after POST upload typically signifies success
+        # 302/303 redirect after POST upload: must NOT point to an authentication barrier or error page
         if status_code in (301, 302, 303, 307, 308):
-            loc = headers.get("Location") or headers.get("location") or ""
-            return True, f"Server redirected (HTTP {status_code}) to '{loc}', indicating upload accepted"
+            loc = (headers.get("Location") or headers.get("location") or "").lower()
+            if any(k in loc for k in ("login", "signin", "sign-in", "auth", "unauthorized", "forbidden", "accessdenied", "error")):
+                return False, f"Server redirected to auth portal ('{loc}'), indicating unauthenticated/expired session rather than upload success"
+            if loc:
+                return True, f"Server redirected (HTTP {status_code}) to '{loc}', indicating upload accepted"
 
         # Check for explicit success messages
         for pat in cls.SUCCESS_PATTERNS:
@@ -142,7 +145,6 @@ class FileUploadXXEInvestigator:
             candidate_dirs.add(f"{ep_dir}/uploads")
             candidate_dirs.add(f"{ep_dir}/files")
             candidate_dirs.add(f"{ep_dir}/images")
-            candidate_dirs.add(f"{ep_dir}/hackable/uploads")
 
         for d in ("/uploads", "/upload", "/files", "/media", "/images", "/static", "/attachments", "/user_data", "/data", "/public", "/temp"):
             candidate_dirs.add(d)

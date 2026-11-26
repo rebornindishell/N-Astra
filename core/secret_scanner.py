@@ -79,7 +79,7 @@ SECRET_PATTERNS: List[Tuple[str, str, str, str]] = [
         "Plaintext Credentials in HTML Source Comments",
         "HIGH",
         "secret-html-comment-credentials",
-        r'(?i)<!--[\s\S]*?(?:password|passwd|creds|credentials)\s*[:=]\s*([^\s\-\->]{4,64})[\s\S]*?-->',
+        r'(?i)<!--(?:(?!-->)[\s\S])*?\b(?:password|passwd|creds|credentials)\b\s*[:=]\s*["\']?([^\s"\'\->]{4,64})["\']?(?:(?!-->)[\s\S])*?-->',
     ),
     (
         "Hardcoded Password Assignment in Source",
@@ -87,11 +87,6 @@ SECRET_PATTERNS: List[Tuple[str, str, str, str]] = [
         "secret-hardcoded-password",
         r'(?i)(?:password|passwd|user_password|admin_password)\s*[:=]\s*["\']([^"\'\s]{6,64})["\']',
     ),
-]
-
-FALSE_POSITIVE_INDICATORS = [
-    "example", "sample", "your_key", "your-key", "my_secret", "changeme",
-    "placeholder", "xxxx", "000000", "abcdef", "undefined", "null", "false", "true",
 ]
 
 
@@ -135,6 +130,13 @@ class SecretScanner:
                         continue
                     if len(set(ext_lower)) <= 3:  # e.g. "0000000000" or "xxxxxxxxx"
                         continue
+
+                    # Filter: Exclude session/bearer tokens issued by legitimate authentication or token endpoints (RFC 6749 / RFC 7519)
+                    if template_id == "secret-jwt-token" and source_url:
+                        parsed_src = urllib.parse.urlparse(source_url)
+                        p_lower = parsed_src.path.lower()
+                        if any(auth_kw in p_lower for auth_kw in ("/login", "/token", "/auth", "/session", "/oauth")):
+                            continue
 
                     start = max(0, match.start() - 30)
                     end = min(len(content), match.end() + 30)
@@ -198,7 +200,7 @@ class SecretScanner:
     @classmethod
     def scan_sensitive_headers(cls, headers: Dict[str, str], source_url: str) -> List[Dict[str, Any]]:
         """
-        Identifies sensitive internal proxy/gateway headers or debug server signatures.
+        Identifies sensitive internal proxy/gateway headers revealing internal infrastructure routing.
         """
         findings: List[Dict[str, Any]] = []
         if not headers:
@@ -207,7 +209,7 @@ class SecretScanner:
         sensitive_headers = []
         for h_name, h_val in headers.items():
             h_low = h_name.lower()
-            if any(k in h_low for k in ("x-kong", "x-envoy", "x-backend", "x-internal", "x-powered-by", "x-aspnet", "ratelimit")):
+            if any(k in h_low for k in ("x-kong-proxy", "x-envoy-upstream", "x-backend-server", "x-internal-routing", "x-forwarded-for-internal")):
                 sensitive_headers.append(f"{h_name}: {h_val}")
 
         if sensitive_headers:
@@ -235,6 +237,7 @@ class SecretScanner:
         Scans an entire collection of (url, body, headers) pairs.
         """
         all_findings = []
+        seen_header_hosts = set()
         for item in response_corpus:
             url = item.get("url", "")
             body = item.get("body", "")
@@ -245,5 +248,11 @@ class SecretScanner:
                 if dir_finding:
                     all_findings.append(dir_finding)
             if url and headers:
-                all_findings.extend(cls.scan_sensitive_headers(headers, url))
+                import urllib.parse
+                host = urllib.parse.urlparse(url).netloc
+                if host not in seen_header_hosts:
+                    h_findings = cls.scan_sensitive_headers(headers, url)
+                    if h_findings:
+                        seen_header_hosts.add(host)
+                        all_findings.extend(h_findings)
         return all_findings

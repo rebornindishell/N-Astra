@@ -52,18 +52,42 @@ class BOLATester:
         headers: Optional[Dict[str, str]] = None,
         body: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Dispatches HTTP request via Burp MCP or native fallback."""
+        """Dispatches HTTP request via Burp MCP or native requests fallback."""
+        if self.use_burp_mcp:
+            try:
+                from services.burp_mcp_client import burp_mcp_client
+                res = burp_mcp_client.send_http1_request(
+                    method=method,
+                    target_url=url,
+                    headers=headers or {},
+                    body=body,
+                    timeout=8,
+                )
+                if res and res.get("status_code", 0) > 0:
+                    return res
+            except Exception as e:
+                logger.debug(f"[BOLA Tester] Burp MCP execution error: {e}")
+
+        # Native fallback via requests
         try:
-            from services.burp_mcp_client import burp_mcp_client
-            return burp_mcp_client.send_http1_request(
+            import requests
+            req_headers = dict(headers or {})
+            r = requests.request(
                 method=method,
-                target_url=url,
-                headers=headers or {},
-                body=body,
+                url=url,
+                headers=req_headers,
+                data=body.encode("utf-8") if isinstance(body, str) else body,
                 timeout=8,
+                verify=False,
+                allow_redirects=False,
             )
+            return {
+                "status_code": r.status_code,
+                "headers": dict(r.headers),
+                "body": r.text,
+            }
         except Exception as e:
-            logger.debug(f"[BOLA Tester] HTTP execution error: {e}")
+            logger.debug(f"[BOLA Tester] Native HTTP execution error: {e}")
             return {"status_code": 0, "headers": {}, "body": "", "error": str(e)}
 
     def find_bola_candidates(self, endpoints: List[str]) -> List[Dict[str, Any]]:
@@ -79,13 +103,19 @@ class BOLATester:
             seen.add(ep)
 
             parsed = urllib.parse.urlparse(ep)
-            qs = urllib.parse.parse_qs(parsed.query)
+            qs = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
 
             # 1. Check query parameters
             for param, vals in qs.items():
-                if param.lower() in BOLA_PARAM_NAMES or any(k in param.lower() for k in ("id", "user", "order", "file", "doc")):
+                p_low = param.lower()
+                if any(ign in p_low for ign in (
+                    "token", "csrf", "xsrf", "nonce", "auth", "sig", "hash", "session", "pass", "login", "submit"
+                )):
+                    continue
+
+                if p_low in BOLA_PARAM_NAMES or any(k in p_low for k in ("user_id", "account_id", "order_id", "doc_id", "file_id", "customer_id", "profile_id")):
                     val = vals[0] if vals else ""
-                    if val.isdigit() or UUID_REGEX.match(val) or len(val) >= 2:
+                    if val.isdigit() or UUID_REGEX.match(val) or (len(val) >= 2 and val.isalnum()):
                         candidates.append({
                             "url": ep,
                             "type": "query_param",
@@ -104,23 +134,21 @@ class BOLATester:
                     "span": path_match.span(1),
                 })
             else:
-                # Also handle templated paths like /rest/basket/{id}
+                # Handle any templated path segment generically (e.g. /resource/{param})
                 tmpl_match = re.search(r"/\{([a-zA-Z0-9_\-]+)\}", path)
                 if tmpl_match:
-                    t_name = tmpl_match.group(1)
-                    if any(k in t_name.lower() for k in ("id", "user", "order", "basket", "num")):
-                        concrete_path = path[:tmpl_match.start()] + "/1" + path[tmpl_match.end():]
-                        concrete_url = urllib.parse.urlunparse((parsed.scheme, parsed.netloc, concrete_path, parsed.params, parsed.query, parsed.fragment))
-                        if concrete_url not in seen:
-                            seen.add(concrete_url)
-                            # Span of '1' in concrete_path
-                            span_start = tmpl_match.start() + 1
-                            candidates.append({
-                                "url": concrete_url,
-                                "type": "path_segment",
-                                "original_value": "1",
-                                "span": (span_start, span_start + 1),
-                            })
+                    concrete_path = path[:tmpl_match.start()] + "/1" + path[tmpl_match.end():]
+                    concrete_url = urllib.parse.urlunparse((parsed.scheme, parsed.netloc, concrete_path, parsed.params, parsed.query, parsed.fragment))
+                    if concrete_url not in seen:
+                        seen.add(concrete_url)
+                        # Span of '1' in concrete_path
+                        span_start = tmpl_match.start() + 1
+                        candidates.append({
+                            "url": concrete_url,
+                            "type": "path_segment",
+                            "original_value": "1",
+                            "span": (span_start, span_start + 1),
+                        })
 
         return candidates
 
@@ -198,7 +226,7 @@ class BOLATester:
                     if cand["type"] == "query_param":
                         param_name = cand["param"]
                         parsed = urllib.parse.urlparse(orig_url)
-                        qs = urllib.parse.parse_qs(parsed.query)
+                        qs = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
                         qs[param_name] = [altered_id]
                         new_query = urllib.parse.urlencode(qs, doseq=True)
                         tampered_url = urllib.parse.urlunparse((parsed.scheme, parsed.netloc, parsed.path, parsed.params, new_query, parsed.fragment))
@@ -212,6 +240,11 @@ class BOLATester:
                     pert_resp = self._execute_http("GET", tampered_url, headers=self.primary_auth)
                     p_status = pert_resp.get("status_code", 0)
                     p_body = pert_resp.get("body", "")
+
+                    # Authorization boundary invariant: single-session IDOR audit is only valid
+                    # when testing an authenticated session against private resources.
+                    if not self.primary_auth:
+                        continue
 
                     # Check if another valid object was returned without access verification
                     if p_status == 200 and len(p_body) > 20:
@@ -227,14 +260,25 @@ class BOLATester:
                                 if json_base != json_pert:
                                     is_distinct_object = True
                             except Exception:
-                                if abs(len(p_body) - len(base_body)) > 0 or p_body != base_body:
-                                    is_distinct_object = True
+                                pass
 
-                        if is_distinct_object:
+                        is_html_doc = any(t in p_lower for t in ("<!doctype", "<html", "<head", "<body"))
+                        has_sensitive_data = any(k in p_lower for k in ("payment_card", "credit_card", "card", "owner", "email", "password", "token", "ssn", "cvv"))
+
+                        # Reject generic HTML documents unless sensitive private data was explicitly leaked
+                        if is_html_doc and not has_sensitive_data:
+                            continue
+
+                        # Unauthenticated baseline check: Verify that endpoint is protected
+                        unauth_resp = self._execute_http("GET", orig_url, headers={})
+                        if unauth_resp.get("status_code") == 200 and unauth_resp.get("body") == base_body:
+                            # Resource is publicly readable by design, not an authorization boundary violation
+                            continue
+
+                        if is_distinct_object and has_sensitive_data:
                             if tampered_url in seen_findings:
                                 break
                             seen_findings.add(tampered_url)
-                            has_sensitive_data = any(k in p_lower for k in ("payment_card", "credit_card", "card", "owner", "email", "password", "token", "ssn", "cvv"))
                             severity = "CRITICAL" if has_sensitive_data else "HIGH"
                             
                             findings.append({

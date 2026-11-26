@@ -1,8 +1,17 @@
+import asyncio
 import json
 import logging
+import os
+import sys
+import time
 import urllib.request
 from typing import Dict, List, Any, Optional, Tuple
 from agent_framework import FunctionTool
+
+try:
+    from config import config
+except ImportError:
+    config = None
 
 logger = logging.getLogger("ai_asset_discovery.tools.browser_tools")
 
@@ -209,6 +218,34 @@ def perform_programmatic_login(
                         is_authenticated = True
                         break
                     elif attempt == 0:
+                        # If application has an uninitialized database (e.g. fresh testbed/lab reset), check setup/install page
+                        if login_failed_indicator:
+                            try:
+                                for s_rel in ("setup.php", "install.php", "setup", "install"):
+                                    s_cand = urllib.parse.urljoin(target_url, s_rel)
+                                    try:
+                                        with opener.open(urllib.request.Request(s_cand, headers=initial_headers), timeout=4) as s_resp:
+                                            s_html = s_resp.read().decode("utf-8", errors="ignore")
+                                            if any(btn in s_html.lower() for btn in ("create_db", "create / reset database", "reset database", "install")):
+                                                init_dict = {"create_db": "Create / Reset Database", "install": "Install", "submit": "Submit"}
+                                                tok_match = re.search(r"name=['\"](?:user_token|csrf_token|_token|csrf|authenticity_token)[\'\"]\s+value=['\"](.*?)['\"]", s_html, re.I)
+                                                if tok_match:
+                                                    init_dict["user_token"] = tok_match.group(1)
+                                                    init_dict["csrf_token"] = tok_match.group(1)
+                                                init_req = urllib.request.Request(
+                                                    s_cand,
+                                                    data=urllib.parse.urlencode(init_dict).encode("utf-8"),
+                                                    headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "Mozilla/5.0"},
+                                                )
+                                                with opener.open(init_req, timeout=6) as init_resp:
+                                                    _ = init_resp.read()
+                                                    logger.info(f"[Programmatic Login] Automatically initialized lab database via {s_cand}")
+                                                break
+                                    except Exception:
+                                        pass
+                            except Exception:
+                                pass
+
                         # Re-fetch CSRF token if the first attempt bounced
                         logger.debug(f"[Programmatic Login] Attempt 1 did not confirm auth on {submit_url}. Retrying once...")
                         try:
@@ -233,7 +270,16 @@ def perform_programmatic_login(
                     v_html = v_resp.read().decode("utf-8", errors="ignore")
                     v_url = v_resp.geturl() or ""
                     auth_keywords = ("logout", "log off", "sign out", "welcome", "dashboard", "portal", "profile", "vulnerabilities")
-                    if any(kw in v_html.lower() for kw in auth_keywords) or (v_url and "/login" not in v_url.lower()):
+                    v_html_low = v_html.lower()
+                    has_login_indicators = (
+                        "login.php" in v_url.lower()
+                        or "- login" in v_html_low
+                        or (
+                            any(kw in v_html_low for kw in ('name="password"', "name='password'", 'type="password"', "type='password'"))
+                            and any(kw in v_html_low for kw in ("login", "sign in", "signin", "authenticate"))
+                        )
+                    )
+                    if not has_login_indicators and (any(kw in v_html_low for kw in auth_keywords) or (v_url and "/login" not in v_url.lower())):
                         is_authenticated = True
             except Exception:
                 pass
@@ -339,6 +385,7 @@ async def perform_interactive_login(
     prefill_credentials: Optional[Dict[str, str]] = None,
     auto_register: bool = False,
     record_har_path: Optional[str] = None,
+    proxy: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Launch a visible (headed) Chromium browser window so the user can interactively log in,
@@ -350,54 +397,67 @@ async def perform_interactive_login(
     print("\n" + "=" * 75)
     action_label = "AUTOMATED SELF-REGISTRATION & LOGIN" if auto_register else "INTERACTIVE LOGIN"
     print(f"[*] [{action_label}] Launching visible Chromium browser for: {login_url}")
-    print("   Please log in (complete any 2FA / MFA / SSO / CAPTCHA steps if required).")
+    print("   Please log in (complete any User ID, Password, CAPTCHA, or OTP steps in the browser).")
+    print("   The session will be automatically captured when authentication is complete.")
     print("=" * 75 + "\n")
 
-    from playwright.async_api import async_playwright
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(
-            headless=False,
-            args=[
-                "--ignore-certificate-errors",
-                "--ignore-certificate-errors-spki-list",
-                "--ignore-ssl-errors",
-                "--disable-web-security",
-                "--allow-running-insecure-content",
-                "--allow-insecure-localhost",
-                "--no-sandbox",
-                "--disable-setuid-sandbox",
-                "--disable-features=IsolateOrigins,site-per-process",
-                "--disable-blink-features=AutomationControlled",
-            ],
-        )
-        context_kwargs = {
-            "ignore_https_errors": True,
-            "accept_downloads": True,
-            "bypass_csp": True,
-        }
-        if record_har_path:
-            from pathlib import Path
-            Path(record_har_path).parent.mkdir(parents=True, exist_ok=True)
-            context_kwargs["record_har_path"] = record_har_path
-            context_kwargs["record_har_mode"] = "minimal"
+    from core.stealth_browser import (
+        async_playwright,
+        get_stealth_browser_args,
+        get_stealth_context_options,
+        inject_stealth_scripts,
+    )
 
+    proxy_val = proxy or (getattr(config, "proxy", None) if config else None) or os.environ.get("HTTP_PROXY")
+    if proxy_val:
+        proxy_val = proxy_val.strip()
+        if not (proxy_val.startswith("http://") or proxy_val.startswith("https://") or proxy_val.startswith("socks5://")):
+            proxy_val = f"http://{proxy_val}"
+
+    async with async_playwright() as p:
+        launch_kwargs = {
+            "headless": False,
+            "args": get_stealth_browser_args(),
+        }
+        if proxy_val:
+            launch_kwargs["proxy"] = {"server": proxy_val}
+            logger.info(f"[Interactive Login] Routing browser traffic through proxy: {proxy_val}")
+
+        browser = await p.chromium.launch(**launch_kwargs)
+        context_kwargs = get_stealth_context_options(record_har_path=record_har_path, proxy_url=proxy_val)
         context = await browser.new_context(**context_kwargs)
         page = await context.new_page()
+        await inject_stealth_scripts(page)
 
-        # Scope Request Guard (inspired by AKCA's request_guard.go)
+        # Scope Request Guard (permits target host plus essential CAPTCHA, SSO, and CDN services)
         import urllib.parse
         target_host = urllib.parse.urlparse(login_url).netloc.lower()
+
+        # Whitelisted CAPTCHA, Identity Provider, and static resource domains needed for authentication
+        ALLOWED_AUTH_DOMAINS = (
+            "google.com", "gstatic.com", "recaptcha.net", "hcaptcha.com",
+            "cloudflare.com", "challenges.cloudflare.com", "arkoselabs.com",
+            "geetest.com", "microsoft.com", "live.com", "microsoftonline.com",
+            "okta.com", "auth0.com", "duosecurity.com", "googleapis.com",
+            "cdnjs.cloudflare.com", "cdn.jsdelivr.net", "unpkg.com",
+            "uaepass.ae", "government.ae"
+        )
 
         async def route_guard(route):
             req_u = route.request.url
             if req_u.startswith("data:") or req_u.startswith("blob:"):
                 await route.continue_()
                 return
-            req_host = urllib.parse.urlparse(req_u).netloc.lower()
-            if req_host and req_host != target_host:
-                await route.abort("blockedbyclient")
+            req_host = urllib.parse.urlparse(req_u).netloc.lower().split(":")[0]
+            target_clean = target_host.split(":")[0]
+            if (
+                req_host == target_clean
+                or req_host.endswith("." + target_clean)
+                or any(req_host == d or req_host.endswith("." + d) for d in ALLOWED_AUTH_DOMAINS)
+            ):
+                await route.continue_()
                 return
-            await route.continue_()
+            await route.abort("blockedbyclient")
 
         await page.route("**/*", route_guard)
 
@@ -529,74 +589,186 @@ async def perform_interactive_login(
                         except Exception:
                             await page.wait_for_timeout(2000)
 
-                        curr_cookies = await context.cookies()
-                        if "login" not in page.url.lower() or len(curr_cookies) > 0:
-                            auto_logged_in = True
-                            print(f"[+] [Interactive Login] Authentication successful! Landed on: {page.url}")
+                        # Check if MFA / OTP prompt appears after credential submission
+                        totp_secret = (prefill_credentials.get("totp_secret") if prefill_credentials else None) or os.environ.get("TARGET_TOTP_SECRET")
+                        if totp_secret:
+                            try:
+                                otp_elem = await page.query_selector("input[autocomplete*='one-time-code'], input[name*='otp' i], input[name*='totp' i], input[name*='code' i], input[placeholder*='code' i], input[placeholder*='OTP' i]")
+                                if otp_elem:
+                                    clean_sec = totp_secret.strip()
+                                    if clean_sec.isdigit() and len(clean_sec) in (6, 8):
+                                        otp_code = clean_sec
+                                    else:
+                                        import pyotp
+                                        totp = pyotp.TOTP(clean_sec.replace(" ", "").upper())
+                                        otp_code = totp.now()
+                                    await otp_elem.fill(otp_code)
+                                    print(f"[+] [Interactive Login] Automatically injected rolling TOTP code: {otp_code}")
+                                    otp_btn = await page.query_selector("button:has-text('Verify'), button:has-text('Submit'), button:has-text('Continue'), button[type='submit']")
+                                    if otp_btn:
+                                        await otp_btn.click()
+                                        try:
+                                            await page.wait_for_load_state("load", timeout=6000)
+                                        except Exception:
+                                            await page.wait_for_timeout(2000)
+                            except Exception as otp_err:
+                                logger.debug(f"Interactive TOTP autofill notice: {otp_err}")
+
+                        # Only mark auto_logged_in if a confirmed Bearer token was obtained or explicit redirect after submit
+                        # (Do not prematurely mark logged in based on generic pre-existing cookies)
             except Exception as e:
                 logger.debug(f"Prefill/submit credentials error: {e}")
 
-        # 3. Wait for the operator to complete login if not already logged in
+        # 2.5 Inject floating interactive authentication confirmation HUD
+        auth_hud_js = """
+        (function() {
+            function ensureAuthHud() {
+                if (document.getElementById('nastra-auth-hud')) return;
+                const target = document.body || document.documentElement;
+                if (!target) return;
+                const hud = document.createElement('div');
+                hud.id = 'nastra-auth-hud';
+                hud.setAttribute('style', `
+                    position: fixed !important;
+                    bottom: 24px !important;
+                    right: 24px !important;
+                    z-index: 2147483647 !important;
+                    background: rgba(10, 15, 30, 0.95) !important;
+                    border: 1.5px solid #00f0ff !important;
+                    border-radius: 12px !important;
+                    padding: 12px 20px !important;
+                    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8), 0 0 15px rgba(0, 240, 255, 0.3) !important;
+                    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+                    color: #fff !important;
+                    display: flex !important;
+                    align-items: center !important;
+                    gap: 16px !important;
+                    user-select: none !important;
+                `);
+                hud.innerHTML = `
+                    <div>
+                        <div style="font-weight: 700; color: #00f0ff; font-size: 13px; letter-spacing: 0.5px;">🔑 N-ASTRA AUTHENTICATION</div>
+                        <div style="color: #94a3b8; font-size: 11px;">Complete Login (User, Pass, CAPTCHA, OTP)</div>
+                    </div>
+                    <button id="nastra-confirm-login-btn" style="
+                        background: linear-gradient(135deg, #00f0ff 0%, #0070f3 100%) !important;
+                        border: none !important;
+                        border-radius: 8px !important;
+                        color: #050b14 !important;
+                        font-weight: 800 !important;
+                        padding: 8px 16px !important;
+                        font-size: 13px !important;
+                        cursor: pointer !important;
+                        box-shadow: 0 4px 12px rgba(0, 240, 255, 0.3) !important;
+                    ">
+                        ✅ Confirm Login & Continue
+                    </button>
+                `;
+                target.appendChild(hud);
+                const btn = hud.querySelector('#nastra-confirm-login-btn');
+                if (btn) {
+                    btn.onclick = (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        btn.innerText = '⏳ Capturing Session...';
+                        btn.style.opacity = '0.7';
+                        btn.style.pointerEvents = 'none';
+                        window.__NASTRA_LOGIN_CONFIRMED = true;
+                    };
+                }
+            }
+            ensureAuthHud();
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', ensureAuthHud);
+            }
+            window.addEventListener('load', ensureAuthHud);
+            if (!window.__nastraAuthHudInterval) {
+                window.__nastraAuthHudInterval = setInterval(ensureAuthHud, 500);
+            }
+        })();
+        """
+        try:
+            await context.add_init_script(auth_hud_js)
+            await page.evaluate(auth_hud_js)
+        except Exception:
+            pass
+
+        # 3. Wait for the operator to complete login (User ID, password, CAPTCHA, OTP)
         captured_bearer = None
         last_landing_url = page.url
-        if not auto_logged_in:
-            print("\n" + "=" * 75)
-            print("[*] Waiting for login completion in the browser window...")
-            print("    • The session will be automatically captured when an auth token / cookie is detected.")
-            print("    • Or simply close the browser window when you have completed login.")
-            print("=" * 75 + "\n")
+        print("\n" + "=" * 75)
+        print("[*] Waiting for login completion in the browser window...")
+        print("    • In the browser: enter your User ID, Password, solve CAPTCHA, and complete OTP.")
+        print("    • When you are logged in and see your dashboard/account:")
+        print("      👉 Click '[ ✅ Confirm Login & Continue ]' in the browser window,")
+        print("      👉 OR press [ENTER] in this terminal,")
+        print("      👉 OR simply close the browser window when finished.")
+        print("=" * 75 + "\n")
 
-            import time
-            start_time = time.time()
-            max_wait_seconds = 180
+        import time
+        import sys
+        start_time = time.time()
+        max_wait_seconds = 300
 
-            while time.time() - start_time < max_wait_seconds:
-                if page.is_closed():
-                    print("[+] [Interactive Login] Browser window closed by operator. Finalizing session capture...")
+        # Flush any stale keystrokes (like Enter used to launch CLI command)
+        if sys.platform == "win32":
+            try:
+                import msvcrt
+                await asyncio.sleep(0.5)
+                while msvcrt.kbhit():
+                    msvcrt.getch()
+            except Exception:
+                pass
+
+        while time.time() - start_time < max_wait_seconds:
+            if page.is_closed():
+                print("[+] [Interactive Login] Browser window closed by operator. Finalizing session capture...")
+                break
+
+            try:
+                last_landing_url = page.url
+            except Exception:
+                pass
+
+            # Check if operator clicked the in-browser HUD button
+            try:
+                hud_confirmed = await page.evaluate("() => Boolean(window.__NASTRA_LOGIN_CONFIRMED)")
+                if hud_confirmed:
+                    print(f"[+] [Interactive Login] Login confirmed via browser button on '{last_landing_url}'!")
                     break
+            except Exception:
+                pass
 
+            # Check if operator pressed Enter in terminal
+            if sys.platform == "win32":
                 try:
-                    last_landing_url = page.url
-                except Exception:
-                    pass
-
-                # Check for JWT / Auth tokens in localStorage or sessionStorage
-                try:
-                    storage_probe = await page.evaluate("() => ({ local: {...localStorage}, session: {...sessionStorage} })")
-                    for store in (storage_probe.get("local", {}), storage_probe.get("session", {})):
-                        for k, v in store.items():
-                            if any(t in k.lower() for t in ("token", "jwt", "auth", "access", "id_token")):
-                                if isinstance(v, str) and len(v) > 20:
-                                    captured_bearer = v.replace("Bearer ", "").strip()
-                                    break
-                        if captured_bearer:
+                    import msvcrt
+                    if msvcrt.kbhit():
+                        ch = msvcrt.getch()
+                        if ch in (b"\r", b"\n"):
+                            print(f"[+] [Interactive Login] Login confirmed via terminal [ENTER] on '{last_landing_url}'!")
                             break
                 except Exception:
                     pass
 
-                # Check for active session cookies
-                try:
-                    c_probe = await context.cookies()
-                    has_auth_cookie = any(
-                        any(term in c["name"].lower() for term in ("session", "token", "auth", "jwt", "phpsessid", "logged_in"))
-                        for c in c_probe
-                    )
-                except Exception:
-                    c_probe = []
-                    has_auth_cookie = False
+            # Check for JWT / Auth tokens in localStorage or sessionStorage
+            try:
+                storage_probe = await page.evaluate("() => ({ local: {...localStorage}, session: {...sessionStorage} })")
+                for store in (storage_probe.get("local", {}), storage_probe.get("session", {})):
+                    for k, v in store.items():
+                        if any(t in k.lower() for t in ("token", "jwt", "auth", "access", "id_token")):
+                            if isinstance(v, str) and len(v) > 20 and not v.startswith("{"):
+                                captured_bearer = v.replace("Bearer ", "").strip()
+                                break
+                    if captured_bearer:
+                        break
+            except Exception:
+                pass
 
-                if captured_bearer or (has_auth_cookie and ("login" not in last_landing_url.lower() and "signin" not in last_landing_url.lower())):
-                    print(f"[+] [Interactive Login] Detected authenticated session on '{last_landing_url}'!")
-                    try:
-                        await page.wait_for_timeout(1000)
-                    except Exception:
-                        pass
-                    break
-
-                try:
-                    await page.wait_for_timeout(1000)
-                except Exception:
-                    break
+            try:
+                await page.wait_for_timeout(500)
+            except Exception:
+                break
 
         # 4. Capture cookies and session state (deduplicated by cookie name)
         raw_cookies = await context.cookies()
@@ -664,36 +836,32 @@ async def inspect_spa_page_async(
     logger.info(f"[BROWSER] Async Inspecting SPA URL: {url}")
     import re
     try:
-        from playwright.async_api import async_playwright
-        async with async_playwright() as p:
-            browser = await p.chromium.launch(
-                headless=True,
-                args=[
-                    "--ignore-certificate-errors",
-                    "--ignore-certificate-errors-spki-list",
-                    "--ignore-ssl-errors",
-                    "--disable-web-security",
-                    "--allow-running-insecure-content",
-                    "--allow-insecure-localhost",
-                    "--no-sandbox",
-                    "--disable-setuid-sandbox",
-                    "--disable-features=IsolateOrigins,site-per-process",
-                    "--disable-blink-features=AutomationControlled",
-                ],
-            )
-            context_kwargs = {
-                "ignore_https_errors": True,
-                "accept_downloads": True,
-                "bypass_csp": True,
-            }
-            if record_har_path:
-                from pathlib import Path
-                Path(record_har_path).parent.mkdir(parents=True, exist_ok=True)
-                context_kwargs["record_har_path"] = record_har_path
-                context_kwargs["record_har_mode"] = "minimal"
+        from core.stealth_browser import (
+            async_playwright,
+            get_stealth_browser_args,
+            get_stealth_context_options,
+            inject_stealth_scripts,
+        )
+        from config import config
+        proxy_val = getattr(config, "proxy", None) or os.environ.get("HTTP_PROXY") or os.environ.get("ALL_PROXY")
+        p_clean = None
+        if proxy_val:
+            p_clean = proxy_val.strip()
+            if not (p_clean.startswith("http://") or p_clean.startswith("https://") or p_clean.startswith("socks5://")):
+                p_clean = f"http://{p_clean}"
 
+        async with async_playwright() as p:
+            launch_kwargs = {
+                "headless": True,
+                "args": get_stealth_browser_args(proxy_url=p_clean),
+            }
+            if p_clean:
+                launch_kwargs["proxy"] = {"server": p_clean}
+            browser = await p.chromium.launch(**launch_kwargs)
+            context_kwargs = get_stealth_context_options(record_har_path=record_har_path, proxy_url=p_clean)
             context = await browser.new_context(**context_kwargs)
             page = await context.new_page()
+            await inject_stealth_scripts(page)
             try:
                 try:
                     await page.goto(url, timeout=15000, wait_until="commit")

@@ -19,7 +19,7 @@ CREDENTIAL_PATTERNS = [
     # user/pass or username/password hints: "user: admin, pass: password"
     re.compile(r'(?:user(?:name)?|login|account)\s*[:=\-]\s*[\'"]?([a-zA-Z0-9_\-\.@]+)[\'"]?\s*(?:,|;|\||\band\b)?\s*(?:pass(?:word)?|secret|pin)\s*[:=\-]\s*[\'"]?([^\s\'";,\r\n]+)[\'"]?', re.IGNORECASE),
     # "admin / password" or "guest:guest" style pairs
-    re.compile(r'\b(admin|root|guest|test|bee|demo|user|msfadmin)\s*[:/|]\s*([a-zA-Z0-9_\-\.@!#%]+)\b', re.IGNORECASE),
+    re.compile(r'\b(admin|root|guest|test|demo|user|msfadmin)\s*[:/|]\s*([a-zA-Z0-9_\-\.@!#%]+)\b', re.IGNORECASE),
     # HTML comments mentioning login: <!-- login with admin / password -->
     re.compile(r'<!--.*?login(?:\s+with)?\s+([a-zA-Z0-9_\-\.@]+)\s*(?:/|:|\band\b|,)\s*([a-zA-Z0-9_\-\.@!#%]+).*?-->', re.IGNORECASE | re.DOTALL),
     # Default credentials pattern: default: admin/admin
@@ -28,10 +28,8 @@ CREDENTIAL_PATTERNS = [
 
 # Sensitive endpoint keywords likely to expose credentials
 SENSITIVE_ENDPOINTS = [
-    "/passwords/accounts.txt",
     "/passwords/",
     "/_debug",
-    "/users/v1/_debug",
     "/api/_debug",
     "/config.inc",
     "/config.php.bak",
@@ -87,25 +85,35 @@ class CredentialHarvester:
         potential_user = None
         for ph in placeholders:
             ph_low = ph.lower()
-            if ph_low in ("admin", "guest", "bee", "root", "test", "demo"):
+            if ph_low in ("admin", "guest", "root", "test", "demo", "user"):
                 potential_user = ph
-            elif potential_user and ph_low in ("password", "admin", "guest", "bug", "root", "p@ssword", "123456"):
+            elif potential_user and ph_low in ("password", "pass", "admin", "guest", "root", "p@ssword", "123456"):
                 add_cred(potential_user, ph, "Input Placeholder Hint")
                 potential_user = None
 
         # 3. Inspect raw text snippets around "default credentials"
-        for pat in CREDENTIAL_PATTERNS:
-            for m in pat.finditer(html_content[:50000]):  # check initial 50KB for fast detection
-                add_cred(m.group(1), m.group(2), "Page Text Hint")
+        # Suppress Page Text Hint on interactive setup/login wizard forms (e.g. WordPress setup-config.php, login screens)
+        is_interactive_form = "<form" in html_content.lower() and any(
+            k in html_content.lower() for k in (
+                '<input type="password"', "<input type='password'", 'name="password"',
+                'name="pwd"', 'name="dbpass"', 'setup-config.php', 'install.php'
+            )
+        )
+        if not is_interactive_form:
+            for pat in CREDENTIAL_PATTERNS:
+                for m in pat.finditer(html_content[:50000]):  # check initial 50KB for fast detection
+                    add_cred(m.group(1), m.group(2), "Page Text Hint")
 
-        # 4. Check for comma or pipe-delimited account lists (like Mutillidae accounts.txt)
+        # 4. Check for comma or pipe-delimited account lists or data dumps
         lines = html_content.splitlines()
         for line in lines:
             line_str = line.strip()
-            if "'" in line_str or '"' in line_str:
+            if "'" in line_str or '"' in line_str or ":" in line_str:
                 parts = re.findall(r'[\'"]([^\'"]+)[\'"]', line_str)
                 if len(parts) >= 2:
-                    if parts[0].lower() in ("admin", "adrian", "john", "ed", "guest", "bee", "root", "test"):
+                    if parts[0].lower() in ("admin", "administrator", "root", "guest", "test", "demo", "user", "operator", "support") or any(
+                        hint in line_str.lower() for hint in ("account", "password", "hash", "secret", "user")
+                    ):
                         add_cred(parts[0], parts[1], "Exposed Account List")
 
         return harvested
@@ -150,10 +158,32 @@ class CredentialHarvester:
         """
         Directly check high-value known sensitive locations (e.g. /passwords/accounts.txt).
         Handles both root domains and subpath application roots.
+        Includes Soft-404 / Catch-all Canary baseline to avoid unconfigured CMS false positives.
         """
         import urllib.request
+        import uuid
         clean_base = base_url.rstrip("/")
         harvested: List[Dict[str, str]] = []
+
+        # Canary probe for catch-all / soft-404 detection (e.g. unconfigured WordPress returning 200 for everything)
+        soft_404_active = False
+        canary_len = 0
+        canary_sample = ""
+        try:
+            canary_target = f"{clean_base}/canary_probe_{uuid.uuid4().hex[:10]}"
+            req = urllib.request.Request(
+                canary_target,
+                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+            )
+            with urllib.request.urlopen(req, timeout=3) as c_resp:
+                if c_resp.status == 200:
+                    soft_404_active = True
+                    canary_body = c_resp.read().decode("utf-8", errors="ignore")
+                    canary_len = len(canary_body)
+                    canary_sample = canary_body[:300]
+        except Exception:
+            pass
+
         for path in SENSITIVE_ENDPOINTS:
             rel_path = path.lstrip("/")
             # Check both application subpath and domain root
@@ -172,6 +202,11 @@ class CredentialHarvester:
                     with urllib.request.urlopen(req, timeout=3) as resp:
                         if resp.status == 200:
                             body = resp.read().decode("utf-8", errors="ignore")
+                            # If server has soft-404 catch-all, check if candidate response matches canary baseline
+                            if soft_404_active:
+                                if abs(len(body) - canary_len) < 100 or (canary_sample and body[:300] == canary_sample):
+                                    continue
+
                             # Try JSON first
                             try:
                                 data = json.loads(body)

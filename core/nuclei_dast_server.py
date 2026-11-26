@@ -41,7 +41,8 @@ class NucleiDASTServerManager:
             req = urllib.request.Request(f"{self._server_url}/stats")
             if self.token:
                 req.add_header("X-DAST-Token", self.token)
-            with urllib.request.urlopen(req, timeout=1) as resp:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            with opener.open(req, timeout=1) as resp:
                 return resp.status in (200, 400, 404)
         except Exception:
             return False
@@ -167,7 +168,8 @@ class NucleiDASTServerManager:
             req = urllib.request.Request(f"{self._server_url}/stats")
             if self.token:
                 req.add_header("X-DAST-Token", self.token)
-            with urllib.request.urlopen(req, timeout=3) as resp:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            with opener.open(req, timeout=3) as resp:
                 if resp.status == 200:
                     return json.loads(resp.read().decode("utf-8"))
         except Exception as e:
@@ -269,7 +271,13 @@ class NucleiDASTServerManager:
 
         if content_body and method.upper() in ("POST", "PUT", "PATCH"):
             if not any(k.lower() == "content-type" for k in req_headers):
-                req_headers["Content-Type"] = "application/x-www-form-urlencoded"
+                body_stripped = content_body.strip()
+                if body_stripped.startswith(("{", "[")):
+                    req_headers["Content-Type"] = "application/json"
+                elif body_stripped.startswith("<"):
+                    req_headers["Content-Type"] = "application/xml"
+                else:
+                    req_headers["Content-Type"] = "application/x-www-form-urlencoded"
             if not any(k.lower() == "content-length" for k in req_headers):
                 req_headers["Content-Length"] = str(len(content_body.encode("utf-8")))
 
@@ -315,7 +323,8 @@ class NucleiDASTServerManager:
             )
             if self.token:
                 req.add_header("X-DAST-Token", self.token)
-            with urllib.request.urlopen(req, timeout=5) as resp:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            with opener.open(req, timeout=5) as resp:
                 return resp.status in (200, 201, 202)
         except Exception as err:
             logger.debug(f"[Nuclei DAST Server] Notice forwarding request to {target_url}: {err}")
@@ -341,7 +350,32 @@ class NucleiDASTServerManager:
                                 raw_list.append(json.loads(line))
                             except Exception:
                                 pass
+                EXCLUDED_DAST_TEMPLATES = {
+                    "reflected-detection",
+                    "http-request-smuggling-te-cl",
+                }
                 for item in raw_list:
+                    tid = (item.get("template-id") or item.get("templateID") or "").lower()
+                    if tid in EXCLUDED_DAST_TEMPLATES:
+                        logger.debug(f"[Nuclei DAST Server] Suppressing noisy/false-positive template: {tid}")
+                        continue
+
+                    # Cookie injection verification gate:
+                    # Generic cookie reflection without CRLF response splitting or session hijack is benign UI cookie reflection
+                    if "cookie-injection" in tid:
+                        req_text = item.get("request", "") or item.get("curl-command", "")
+                        resp_text_low = (item.get("response") or "").lower()
+                        has_crlf_input = any(c in req_text for c in ("%0d", "%0a", "%0D", "%0A", "\r", "\n"))
+                        has_injected_header = any(h in resp_text_low for h in ("\r\nx-", "\nx-", "set-cookie: cve", "injected-header:"))
+                        if not (has_crlf_input and has_injected_header):
+                            logger.debug(f"[Nuclei DAST Server] Suppressing benign cookie reflection without CRLF splitting on {item.get('matched-at')}")
+                            continue
+
+                    resp_text = (item.get("response") or "")
+                    status_code = item.get("status-code") or item.get("status_code")
+                    if status_code in (400, 403, 404, 500) and "reflected" in tid:
+                        continue
+
                     info = item.get("info", {})
                     finding = {
                         "template_id": item.get("template-id") or item.get("templateID") or "dast-vuln",

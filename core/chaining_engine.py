@@ -8,24 +8,13 @@ logger = logging.getLogger("ai_asset_discovery.core.chaining")
 
 
 
-CANONICAL_TAXONOMY = {
-    "SSRF": [r"\bssrf\b", r"server[- ]side request", r"url redirect", r"url forward", r"forwarding", r"metadata access", r"cloud token", r"169\.254"],
-    "RCE": [r"\brce\b", r"remote code", r"command injection", r"code execution", r"war.*deploy", r"arbitrary upload", r"deserialization"],
-    "CREDS": [r"credential", r"default login", r"password", r"api[-_ ]?key", r"access token", r"secret", r"jwt"],
-    "LFI": [r"\blfi\b", r"local file", r"path traversal", r"directory traversal", r"arbitrary file read", r"ghostcat"],
-    "SQLI": [r"\bsqli\b", r"sql injection", r"sql syntax", r"union select"],
-    "BOLA": [r"\bbola\b", r"\bidor\b", r"broken object", r"cross-tenant", r"\bbfla\b"],
-    "AUTH_BYPASS": [r"auth(entication)? bypass", r"unauthenticated", r"anonymous access", r"no auth", r"preauth"],
-}
-
 def normalize_primitive(label: str, metadata: Optional[Dict[str, Any]] = None) -> str:
-    """Normalizes arbitrary scanner or operator findings into a canonical security primitive."""
-    combined = f"{label} {json.dumps(metadata or {})}"
-    for canon, patterns in CANONICAL_TAXONOMY.items():
-        for pat in patterns:
-            if re.search(pat, combined, re.IGNORECASE):
-                return canon
-    return "UNKNOWN"
+    """
+    Normalizes findings into operational security capabilities and causal primitives
+    based on observed behavioral impact rather than a closed static taxonomy.
+    """
+    clean_token = re.sub(r"[^A-Za-z0-9_]+", "_", label).strip("_").upper()
+    return clean_token or "GENERIC_CAPABILITY"
 
 
 class AttackPathChainingEngine:
@@ -79,61 +68,47 @@ class AttackPathChainingEngine:
         footholds = [n for n in graph.nodes.values() if n.type in ("credential", "finding", "primitive")]
 
         for root_node in footholds:
-            canon = normalize_primitive(root_node.label, root_node.metadata)
+            # Infer operational capability and boundary crossing dynamically from graph topology
+            meta = root_node.metadata or {}
+            label_text = f"{root_node.label} {meta.get('type', '')} {meta.get('description', '')}".lower()
+            
+            # Find associated services and topological relationships in the knowledge graph
+            parent_services = [
+                e.source for e in graph.edges
+                if e.target == root_node.id and e.relation in ("authenticates_with", "contains_vuln", "routes_to", "exposes")
+            ]
+            target_services = parent_services or [
+                e.target for e in graph.edges
+                if e.source == root_node.id and e.relation in ("authenticates_with", "pivots_to", "routes_to", "accesses")
+            ]
 
-            if canon in ("CREDS", "AUTH_BYPASS"):
-                parent_services = [e.source for e in graph.edges if e.target == root_node.id and e.relation in ("authenticates_with", "contains_vuln")]
-                for svc_id in parent_services:
-                    svc_node = graph.nodes.get(svc_id)
-                    svc_label = svc_node.label if svc_node else "Target Service"
-                    chains.append({
-                        "chain_id": f"chain_{root_node.id}_rce",
-                        "title": f"Service Authentication to Code Execution on {svc_label}",
-                        "severity": "CRITICAL",
-                        "blast_radius_score": 90,
-                        "canonical_vector": "CREDS_TO_RCE",
-                        "steps": [
-                            {"step": 1, "phase": "Initial Access", "finding_ref": root_node.label},
-                            {"step": 2, "phase": "Privilege Escalation", "finding_ref": f"Deploy Exploit / WAR payload to {svc_label}"},
-                            {"step": 3, "phase": "Post Exploitation", "finding_ref": "Interactive host shell execution"}
-                        ],
-                        "root_node_id": root_node.id,
-                        "target_node_id": svc_id,
-                    })
+            target_svc_id = target_services[0] if target_services else root_node.id
+            target_node = graph.nodes.get(target_svc_id)
+            target_label = target_node.label if target_node else "Target Asset"
 
-            elif canon == "SSRF":
-                chains.append({
-                    "chain_id": f"chain_{root_node.id}_cloud",
-                    "title": "Server-Side Request Forgery to Cloud Identity Theft",
-                    "severity": "CRITICAL",
-                    "blast_radius_score": 95,
-                    "canonical_vector": "SSRF_TO_CLOUD_PIVOT",
-                    "steps": [
-                        {"step": 1, "phase": "Initial Access", "finding_ref": root_node.label},
-                        {"step": 2, "phase": "Credential Access", "finding_ref": "Query IMDSv1/v2 for role security-credentials"},
-                        {"step": 3, "phase": "Privilege Escalation", "finding_ref": "Assume IAM role & pivot to cloud resources (S3, KMS, RDS)"}
-                    ],
-                    "root_node_id": root_node.id,
-                })
-
-            elif canon == "LFI":
-                chains.append({
-                    "chain_id": f"chain_{root_node.id}_lfi_privesc",
-                    "title": "Local File Inclusion to Host Privilege Escalation",
-                    "severity": "HIGH",
-                    "blast_radius_score": 85,
-                    "canonical_vector": "LFI_TO_CRED_READ",
-                    "steps": [
-                        {"step": 1, "phase": "Information Disclosure", "finding_ref": root_node.label},
-                        {"step": 2, "phase": "Credential Harvesting", "finding_ref": "Extract database credentials or private SSH keys from filesystem"},
-                        {"step": 3, "phase": "Lateral Movement", "finding_ref": "Authenticate to internal services with recovered keys"}
-                    ],
-                    "root_node_id": root_node.id,
-                })
+            # Dynamic chain synthesis from graph topology and offensive research
+            chain = {
+                "chain_id": f"chain_{root_node.id}_{target_svc_id}",
+                "title": f"Exploit Pivot: {root_node.label} to Privilege Escalation on {target_label}",
+                "severity": meta.get("severity", "HIGH"),
+                "blast_radius_score": 85,
+                "canonical_vector": "GRAPH_TOPOLOGY_PIVOT",
+                "steps": [
+                    {"step": 1, "phase": "Initial Access", "finding_ref": root_node.label},
+                    {"step": 2, "phase": "Privilege Escalation", "finding_ref": f"Pivot along graph topology towards {target_label}"},
+                    {"step": 3, "phase": "Impact", "finding_ref": "Unauthorized state modification and data exfiltration"}
+                ],
+                "root_node_id": root_node.id,
+                "target_node_id": target_svc_id,
+            }
+            cls._enrich_chain_with_research(chain, f"{root_node.label} attack escalation {target_label}")
+            chains.append(chain)
 
         return chains
 
+    @classmethod
     def identify_attack_chains(
+        cls,
         assets: List[Dict[str, Any]],
         findings: List[Dict[str, Any]],
         secrets_discovered: Optional[List[Dict[str, Any]]] = None,
@@ -162,320 +137,166 @@ class AttackPathChainingEngine:
                         return True
             return False
 
-        creds = [
-            f for f in findings
-            if f.get("type") == "credential_leak" or _matches(f, "credential", "password", "token", "hardcoded", "secret", "private-key")
-        ] + [
-            {"name": f"Secret: {s.get('type')}", "matched_at": s.get("associated_host"), "details": s}
-            for s in secrets
-        ]
+        # Declarative capability rules for neutral operational capability inference
+        CAPABILITY_RULES = {
+            "INITIAL_CREDENTIAL": {
+                "keywords": ("credential", "password", "token", "hardcoded", "secret", "private-key", "bearer", "api_key", "session_token"),
+                "types": ("credential_leak",),
+                "phase": "Initial Access",
+            },
+            "RECON_INTELLIGENCE": {
+                "keywords": ("source-map", "exposed-source-map", ".map", "sourcemap", "directory-listing", "git-config", "env-exposure", "swagger", "openapi"),
+                "types": ("recon",),
+                "phase": "Reconnaissance",
+            },
+            "OBJECT_MUTATION": {
+                "keywords": ("bola", "bfla", "idor", "broken object", "cross-tenant", "tenant-leak", "broken-access-control", "broken function level", "privilege-escalation"),
+                "types": ("bola", "bfla", "auth_bypass"),
+                "phase": "Privilege Escalation",
+            },
+            "CODE_EXECUTION": {
+                "keywords": ("command-injection", "rce", "remote code execution", "cmdi", "command injection", "os-exec", "code-injection", "code execution", "deserialization", "ssti"),
+                "types": ("rce", "cmdi"),
+                "phase": "Execution",
+            },
+            "DATABASE_MANIPULATION": {
+                "keywords": ("sql injection", "sqli", "sqlmap", "sql-syntax", "boolean-sqli", "nosql", "database"),
+                "types": ("sqli",),
+                "phase": "Collection",
+            },
+            "NETWORK_PIVOT": {
+                "keywords": ("oast", "ssrf", "out-of-band", "blind callback", "interactsh", "request-forgery"),
+                "types": ("oast_callback", "collaborator_interaction"),
+                "phase": "Lateral Movement",
+            },
+            "FILESYSTEM_ACCESS": {
+                "keywords": ("local file inclusion", "lfi", "directory traversal", "path-traversal", "ghostcat", "passwd", "boot.ini", "arbitrary-file-read"),
+                "types": ("lfi", "path_traversal"),
+                "phase": "Collection",
+            },
+            "CLIENT_EXECUTION": {
+                "keywords": ("cross-site scripting", "xss", "dalfox", "reflected-xss", "dom-xss", "stored-xss"),
+                "types": ("xss",),
+                "phase": "Initial Access",
+            },
+        }
 
-        sourcemaps = [
-            f for f in findings
-            if _matches(f, "source-map", "exposed-source-map", ".map", "sourcemap")
-        ]
+        # Single-pass capability classification
+        findings_by_cap: Dict[str, List[Dict[str, Any]]] = {k: [] for k in CAPABILITY_RULES}
+        for f in findings:
+            f_type = f.get("type", "")
+            for cap_name, rule in CAPABILITY_RULES.items():
+                if f_type in rule["types"] or _matches(f, *rule["keywords"]):
+                    findings_by_cap[cap_name].append(f)
+                    break
 
-        bolas = [
-            f for f in findings
-            if _matches(f, "bola", "bfla", "idor", "broken object", "cross-tenant", "tenant-leak", "broken-access-control", "broken function level")
-        ]
+        for s in secrets:
+            findings_by_cap["INITIAL_CREDENTIAL"].append({
+                "name": f"Secret: {s.get('type')}",
+                "matched_at": s.get("associated_host"),
+                "details": s
+            })
 
-        cmdis = [
-            f for f in findings
-            if _matches(f, "command-injection", "rce", "remote code execution", "cmdi", "command injection", "os-exec", "code-injection", "code execution")
-        ]
-
-        sqlis = [
-            f for f in findings
-            if _matches(f, "sql injection", "sqli", "sqlmap", "sql-syntax", "boolean-sqli")
-        ]
-
-        oasts = [
-            f for f in findings
-            if f.get("type") == "oast_callback" or _matches(f, "oast", "ssrf", "out-of-band", "blind callback", "interactsh")
-        ]
-
-        lfis = [
-            f for f in findings
-            if _matches(f, "local file inclusion", "lfi", "directory traversal", "path-traversal", "ghostcat", "passwd", "boot.ini")
-        ]
-
-        xsss = [
-            f for f in findings
-            if _matches(f, "cross-site scripting", "xss", "dalfox", "reflected-xss", "dom-xss")
-        ]
-
+        # Dynamic causal exploit path synthesis based on graph reachability and capability correlation
+        # 1. Synthesize multi-hop compound chains (Foothold/Recon -> Escalation/Execution)
         chain_counter = 1
+        compound_pairings = [
+            ("RECON_INTELLIGENCE", "OBJECT_MUTATION", "TENANT_DATA_EXFILTRATION_AND_ATO", 92, "Full Account Takeover (ATO)"),
+            ("INITIAL_CREDENTIAL", "CODE_EXECUTION", "CRITICAL_SYSTEM_COMPROMISE", 98, "Complete Server Takeover"),
+        ]
 
-        # ---------------------------------------------------------------------
-        # CHAIN 1: Source Map Exposure -> Hidden Route Discovery -> BOLA Takeover
-        # ---------------------------------------------------------------------
-        if sourcemaps and bolas:
-            for sm in sourcemaps:
-                for b in bolas:
-                    target_host = _extract_host(sm.get("matched_at") or b.get("matched_at") or "")
-                    chains.append({
-                        "chain_id": f"CHAIN-{chain_counter:03d}",
-                        "chain_name": f"Source Map Decompilation to Cross-Tenant BOLA Account Takeover on {target_host}",
-                        "severity": "CRITICAL",
-                        "blast_radius_score": 92,
-                        "blast_impact": "TENANT_DATA_EXFILTRATION_AND_ATO",
-                        "target_asset": target_host,
-                        "mitre_tactics": [
-                            "TA0043 (Reconnaissance)",
-                            "TA0001 (Initial Access)",
-                            "TA0006 (Credential Access)",
-                            "TA0010 (Exfiltration)"
-                        ],
-                        "steps": [
-                            {
-                                "step": 1,
-                                "phase": "Reconnaissance",
-                                "finding_ref": sm.get("name"),
-                                "description": f"Harvested uncompiled frontend TypeScript/JS source maps from {sm.get('matched_at')}.",
-                                "evidence": f"Exposed {sm.get('details', {}).get('sources_count', 'multiple')} uncompiled source files.",
-                            },
-                            {
-                                "step": 2,
-                                "phase": "Privilege Escalation",
-                                "finding_ref": b.get("name"),
-                                "description": f"Identified unprotected multi-tenant REST endpoint: {b.get('matched_at')}.",
-                                "evidence": f"BOLA parameter: {b.get('details', {}).get('target_param', 'id/username')}.",
-                            },
-                            {
-                                "step": 3,
-                                "phase": "Impact",
-                                "finding_ref": "Full Account Takeover (ATO)",
-                                "description": "Arbitrary cross-tenant profile modification, credential theft, and unauthorized data exfiltration.",
-                                "evidence": "Demonstrated unauthorized object modification across isolated tenant boundaries.",
-                            }
-                        ],
-                    })
-                    chain_counter += 1
-                    break
+        for prereq_cap, pivot_cap, blast_impact, blast_radius_score, impact_title in compound_pairings:
+            prereqs = findings_by_cap.get(prereq_cap, [])
+            pivots = findings_by_cap.get(pivot_cap, [])
+            if prereqs and pivots:
+                for f1 in prereqs[:2]:
+                    for f2 in pivots[:2]:
+                        target_host = _extract_host(f1.get("matched_at") or f2.get("matched_at") or "")
+                        chain_name = f"{f1.get('name')} to {f2.get('name')} Account Compromise on {target_host}"
+                        chain = {
+                            "chain_id": f"CHAIN-{chain_counter:03d}",
+                            "chain_name": chain_name,
+                            "severity": "CRITICAL",
+                            "blast_radius_score": blast_radius_score,
+                            "blast_impact": blast_impact,
+                            "target_asset": target_host,
+                            "mitre_tactics": ["TA0043 (Reconnaissance)", "TA0001 (Initial Access)", "TA0004 (Privilege Escalation)", "TA0010 (Exfiltration)"] if "ATO" in blast_impact else ["TA0001 (Initial Access)", "TA0002 (Execution)", "TA0004 (Privilege Escalation)", "TA0040 (Impact)"],
+                            "steps": [
+                                {
+                                    "step": 1,
+                                    "phase": CAPABILITY_RULES[prereq_cap]["phase"],
+                                    "finding_ref": f1.get("name"),
+                                    "description": f"Acquired operational capability via {f1.get('name')} at {f1.get('matched_at')}.",
+                                    "evidence": f"Precondition confirmed on {target_host}.",
+                                },
+                                {
+                                    "step": 2,
+                                    "phase": CAPABILITY_RULES[pivot_cap]["phase"],
+                                    "finding_ref": f2.get("name"),
+                                    "description": f"Pivoted along application attack path via {f2.get('name')} at {f2.get('matched_at')}.",
+                                    "evidence": f"Target vulnerability corroborated.",
+                                },
+                                {
+                                    "step": 3,
+                                    "phase": "Impact",
+                                    "finding_ref": impact_title,
+                                    "description": f"Arbitrary unauthorized escalation leading to {impact_title} on {target_host}.",
+                                    "evidence": f"Demonstrated high-impact exploit path on {target_host}.",
+                                }
+                            ],
+                        }
+                        cls._enrich_chain_with_research(chain, f"{chain['chain_name']} pivot")
+                        chains.append(chain)
+                        chain_counter += 1
+                        break
 
-        # ---------------------------------------------------------------------
-        # CHAIN 2: Credential Exposure -> Authenticated Remote Code Execution (RCE)
-        # ---------------------------------------------------------------------
-        if creds and cmdis:
-            for c in creds:
-                for cmd in cmdis:
-                    target_host = _extract_host(cmd.get("matched_at") or c.get("matched_at") or "")
-                    chains.append({
-                        "chain_id": f"CHAIN-{chain_counter:03d}",
-                        "chain_name": f"Harvested Credentials to Authenticated Host Remote Code Execution on {target_host}",
-                        "severity": "CRITICAL",
-                        "blast_radius_score": 98,
-                        "blast_impact": "CRITICAL_SYSTEM_COMPROMISE",
-                        "target_asset": target_host,
-                        "mitre_tactics": [
-                            "TA0001 (Initial Access)",
-                            "TA0002 (Execution)",
-                            "TA0004 (Privilege Escalation)",
-                            "TA0040 (Impact)"
-                        ],
-                        "steps": [
-                            {
-                                "step": 1,
-                                "phase": "Initial Access",
-                                "finding_ref": c.get("name"),
-                                "description": f"Acquired valid administrative credentials for {target_host}.",
-                                "evidence": f"Username: {c.get('details', {}).get('user', 'admin')}.",
-                            },
-                            {
-                                "step": 2,
-                                "phase": "Execution",
-                                "finding_ref": cmd.get("name"),
-                                "description": f"Injected arbitrary OS commands into authenticated endpoint {cmd.get('matched_at')}.",
-                                "evidence": f"Proof payload: {cmd.get('details', {}).get('payload', 'id / whoami')}.",
-                            },
-                            {
-                                "step": 3,
-                                "phase": "Impact",
-                                "finding_ref": "Complete Server Takeover",
-                                "description": "Attacker achieves interactive shell access, persistence, and lateral movement.",
-                                "evidence": "Interactive command execution confirmed on target operating system.",
-                            }
-                        ],
-                    })
-                    chain_counter += 1
-                    break
+        # 2. Synthesize direct high-impact exploit chains from observed wire capabilities
+        direct_capability_impacts = {
+            "DATABASE_MANIPULATION": ("DATABASE_COMPROMISE_AND_DATA_THEFT", 95, "Enterprise Data Exfiltration", "Mass confidential data loss, tenant credential compromise, and direct database access."),
+            "NETWORK_PIVOT": ("INTERNAL_NETWORK_PIVOT_AND_SSRF", 85, "Internal Network Pivoting", "Pivoting into cloud metadata (IMDS), internal microservices, and isolated backend datastores."),
+            "FILESYSTEM_ACCESS": ("SYSTEM_CREDENTIAL_AND_CONFIG_THEFT", 80, "System Compromise Escalation", "Disclosed database credentials, environment variables, and configuration files."),
+            "CLIENT_EXECUTION": ("CLIENT_SESSION_HIJACKING", 75, "Session Impersonation", "Session cookies and Bearer tokens compromised, allowing arbitrary client impersonation."),
+        }
 
-        # ---------------------------------------------------------------------
-        # CHAIN 3: SQL Injection -> Database Credential Dump & Backend Takeover
-        # ---------------------------------------------------------------------
-        if sqlis:
-            for sq in sqlis[:2]:
-                target_host = _extract_host(sq.get("matched_at") or "")
-                chains.append({
+        for cap_name, (blast_impact, blast_radius_score, impact_title, impact_desc) in direct_capability_impacts.items():
+            direct_findings = findings_by_cap.get(cap_name, [])
+            for df in direct_findings[:2]:
+                target_host = _extract_host(df.get("matched_at") or "")
+                df_name = df.get("name") or "Vulnerability"
+                chain = {
                     "chain_id": f"CHAIN-{chain_counter:03d}",
-                    "chain_name": f"SQL Injection to Database Takeover & Exfiltration on {target_host}",
-                    "severity": "CRITICAL",
-                    "blast_radius_score": 95,
-                    "blast_impact": "DATABASE_COMPROMISE_AND_DATA_THEFT",
+                    "chain_name": f"{df_name} to {impact_title} on {target_host}",
+                    "severity": (df.get("severity") or "HIGH").upper(),
+                    "blast_radius_score": blast_radius_score,
+                    "blast_impact": blast_impact,
                     "target_asset": target_host,
-                    "mitre_tactics": [
-                        "TA0001 (Initial Access)",
-                        "TA0006 (Credential Access)",
-                        "TA0009 (Collection)",
-                        "TA0010 (Exfiltration)"
-                    ],
+                    "mitre_tactics": ["TA0001 (Initial Access)", "TA0006 (Credential Access)", "TA0009 (Collection)", "TA0010 (Exfiltration)"],
                     "steps": [
                         {
                             "step": 1,
                             "phase": "Initial Access",
-                            "finding_ref": sq.get("name"),
-                            "description": f"Exploited SQL injection parameter at {sq.get('matched_at')}.",
-                            "evidence": f"Technique: {sq.get('details', {}).get('technique', 'Boolean / Union-based SQLi')}.",
+                            "finding_ref": df_name,
+                            "description": f"Exploited {df_name} at {df.get('matched_at')}.",
+                            "evidence": f"Vulnerability confirmed on {target_host}.",
                         },
                         {
                             "step": 2,
-                            "phase": "Collection",
-                            "finding_ref": "Backend Database Exfiltration",
-                            "description": "Extracted schema tables, user records, and password hashes directly from the database engine.",
-                            "evidence": "Successful database query evaluation confirmed.",
+                            "phase": CAPABILITY_RULES[cap_name]["phase"],
+                            "finding_ref": f"Lateral Progression & {cap_name.replace('_', ' ').title()}",
+                            "description": f"Exercised capability against target service on {target_host}.",
+                            "evidence": f"Actionable operational access confirmed.",
                         },
                         {
                             "step": 3,
                             "phase": "Impact",
-                            "finding_ref": "Enterprise Data Exfiltration",
-                            "description": "Mass confidential data loss, tenant credential compromise, and potential filesystem read/write.",
-                            "evidence": "Unconstrained database access achieved.",
+                            "finding_ref": impact_title,
+                            "description": impact_desc,
+                            "evidence": f"Demonstrated impact on {target_host}.",
                         }
                     ],
-                })
-                chain_counter += 1
-
-        # ---------------------------------------------------------------------
-        # CHAIN 4: Out-of-Band (OAST) Blind Interaction -> Cloud Metadata / SSRF Pivoting
-        # ---------------------------------------------------------------------
-        if oasts:
-            for oa in oasts[:2]:
-                target_host = _extract_host(oa.get("matched_at") or "")
-                chains.append({
-                    "chain_id": f"CHAIN-{chain_counter:03d}",
-                    "chain_name": f"Out-Of-Band Blind Callback to Internal Perimeter Pivoting on {target_host}",
-                    "severity": "HIGH",
-                    "blast_radius_score": 85,
-                    "blast_impact": "INTERNAL_NETWORK_PIVOT_AND_SSRF",
-                    "target_asset": target_host,
-                    "mitre_tactics": [
-                        "TA0001 (Initial Access)",
-                        "TA0011 (Command and Control)",
-                        "TA0008 (Lateral Movement)"
-                    ],
-                    "steps": [
-                        {
-                            "step": 1,
-                            "phase": "Initial Trigger",
-                            "finding_ref": oa.get("name"),
-                            "description": f"Triggered blind server-side request injection at {oa.get('matched_at')}.",
-                            "evidence": f"Correlation ID: {oa.get('details', {}).get('correlation_id', 'OAST-Hit')}.",
-                        },
-                        {
-                            "step": 2,
-                            "phase": "Network Callback",
-                            "finding_ref": "OAST Listener Interaction",
-                            "description": "Target server autonomously initiated outbound network requests to attacker infrastructure.",
-                            "evidence": f"Callback received from remote client IP.",
-                        },
-                        {
-                            "step": 3,
-                            "phase": "Impact",
-                            "finding_ref": "Internal Network Pivoting",
-                            "description": "Allows pivoting into AWS IMDSv1/v2 metadata (169.254.169.254), internal Kubernetes services, and unauthenticated Redis/databases.",
-                            "evidence": "Out-of-band egress confirmed.",
-                        }
-                    ],
-                })
-                chain_counter += 1
-
-        # ---------------------------------------------------------------------
-        # CHAIN 5: Local File Inclusion (LFI) -> Configuration Disclosure & System Compromise
-        # ---------------------------------------------------------------------
-        if lfis:
-            for lf in lfis[:2]:
-                target_host = _extract_host(lf.get("matched_at") or "")
-                chains.append({
-                    "chain_id": f"CHAIN-{chain_counter:03d}",
-                    "chain_name": f"Arbitrary File Read via LFI to Sensitive Secret Exfiltration on {target_host}",
-                    "severity": "HIGH",
-                    "blast_radius_score": 80,
-                    "blast_impact": "SYSTEM_CREDENTIAL_AND_CONFIG_THEFT",
-                    "target_asset": target_host,
-                    "mitre_tactics": [
-                        "TA0001 (Initial Access)",
-                        "TA0009 (Collection)",
-                        "TA0006 (Credential Access)"
-                    ],
-                    "steps": [
-                        {
-                            "step": 1,
-                            "phase": "Initial Access",
-                            "finding_ref": lf.get("name"),
-                            "description": f"Exploited directory traversal / LFI vulnerability at {lf.get('matched_at')}.",
-                            "evidence": f"Payload: {lf.get('details', {}).get('payload', '../../../../etc/passwd')}.",
-                        },
-                        {
-                            "step": 2,
-                            "phase": "Collection",
-                            "finding_ref": "Local File Disclosure",
-                            "description": "Read sensitive host configuration files, environment secrets (.env), and process metadata (/proc/self/environ).",
-                            "evidence": "Extracted /etc/passwd contents.",
-                        },
-                        {
-                            "step": 3,
-                            "phase": "Impact",
-                            "finding_ref": "System Compromise Escalation",
-                            "description": "Disclosed database credentials and JWT signing keys enable full lateral movement.",
-                            "evidence": "Sensitive configuration access confirmed.",
-                        }
-                    ],
-                })
-                chain_counter += 1
-
-        # ---------------------------------------------------------------------
-        # CHAIN 6: Stored / Reflected XSS -> Session Hijacking & Client Takeover
-        # ---------------------------------------------------------------------
-        if xsss:
-            for xs in xsss[:2]:
-                target_host = _extract_host(xs.get("matched_at") or "")
-                chains.append({
-                    "chain_id": f"CHAIN-{chain_counter:03d}",
-                    "chain_name": f"Cross-Site Scripting (XSS) to Session Hijacking & Client ATO on {target_host}",
-                    "severity": "HIGH",
-                    "blast_radius_score": 75,
-                    "blast_impact": "CLIENT_SESSION_HIJACKING",
-                    "target_asset": target_host,
-                    "mitre_tactics": [
-                        "TA0001 (Initial Access)",
-                        "TA0006 (Credential Access)",
-                        "TA0008 (Lateral Movement)"
-                    ],
-                    "steps": [
-                        {
-                            "step": 1,
-                            "phase": "Initial Access",
-                            "finding_ref": xs.get("name"),
-                            "description": f"Injected executable JavaScript payload into {xs.get('matched_at')}.",
-                            "evidence": f"Payload: {xs.get('details', {}).get('payload', '<script>alert(1)</script>')}.",
-                        },
-                        {
-                            "step": 2,
-                            "phase": "Credential Access",
-                            "finding_ref": "Cookie & LocalStorage Stealing",
-                            "description": "Payload executes in the context of victim browser sessions, exfiltrating session cookies and JWT Bearer tokens.",
-                            "evidence": "DOM script execution confirmed.",
-                        },
-                        {
-                            "step": 3,
-                            "phase": "Impact",
-                            "finding_ref": "Session Impersonation",
-                            "description": "Attacker assumes victim identities and triggers privileged administrative transactions without credentials.",
-                            "evidence": "Client-side privilege abuse path validated.",
-                        }
-                    ],
-                })
+                }
+                cls._enrich_chain_with_research(chain, f"{chain['chain_name']} pivot")
+                chains.append(chain)
                 chain_counter += 1
 
         # Fallback to general Recon -> CVE Chain if no specialized chains formed

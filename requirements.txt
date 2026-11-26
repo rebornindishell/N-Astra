@@ -3,6 +3,7 @@ fastapi>=0.115.0
 uvicorn[standard]>=0.30.0
 pydantic>=2.8.0
 python-multipart>=0.0.9
+openapi-schema-validator>=0.9.0,<0.10
 python-dotenv>=1.0.1
 jinja2>=3.1.4
 requests>=2.32.0
@@ -30,4 +31,18 @@ ollama>=0.3.0
 
 # DAST & Headless Crawling
 playwright>=1.46.0
+graphql-core>=3.2.13,<3.3
+lxml>=5.4
 arjun>=2.2.7
+
+# Graph Modeling & Application World Model
+networkx>=3.0
+
+# Phase 2 Cognitive Architecture: Schemas, Vector Store & State Graph
+instructor>=1.7.0
+qdrant-client>=1.12.0
+langgraph>=0.2.0
+
+# CVE / NVD Correlation (Online & Offline)
+nvdlib>=0.7.4
+cve-bin-tool>=3.4

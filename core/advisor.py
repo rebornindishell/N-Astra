@@ -18,6 +18,7 @@ from core.capec_rag import capec_vector_rag
 from core.nuclei_rag import nuclei_vector_rag
 from core.payload_rag import payload_vector_rag
 from core.api_rag import api_vector_rag
+from core.pentest_knowledge_engine import pentest_engine, PentestKnowledgeEngine, PentestPlan
 from config import config
 
 logger = logging.getLogger("ai_asset_discovery.core.advisor")
@@ -38,35 +39,95 @@ class PentestRAGAdvisor:
         """
         t0 = time.time()
 
+        # 1. Decompose Query Intent & Identify Technical Surface
+        q_lower = query.lower()
+        is_auth_query = any(k in q_lower for k in ("login", "auth", "signin", "sign-in", "password", "credential", "session", "lockout", "user enum"))
+        is_upload_query = any(k in q_lower for k in ("upload", "file upload", "attachment", "avatar", "webshell"))
+        is_idor_query = any(k in q_lower for k in ("idor", "bola", "authorization", "tenant", "access control"))
+        is_ssrf_query = any(k in q_lower for k in ("ssrf", "webhook", "loopback", "metadata", "url fetch"))
+
+        # Semantic query refinement for vector matching
+        capec_query = query
+        if is_auth_query:
+            capec_query = "Password Brute Forcing Credential Stuffing Try Common Default Passwords SQL Injection Authentication Bypass"
+        elif is_upload_query:
+            capec_query = "Unrestricted File Upload File Execution File Path Traversal"
+
         # 1. MITRE CAPEC Attack Patterns
-        capec_hits = capec_vector_rag.query_semantic(query, top_k=top_k_each)
+        capec_hits = capec_vector_rag.query_semantic(capec_query, top_k=top_k_each)
 
         # 2. Nuclei Scan Templates
-        nuclei_hits = nuclei_vector_rag.query_semantic(query, top_k=top_k_each, min_severity="medium")
+        nuclei_query = "login auth brute-force" if is_auth_query else query
+        nuclei_hits = nuclei_vector_rag.query_semantic(nuclei_query, top_k=top_k_each, min_severity="medium")
 
-        # 3. SecLists Exploitation Payloads
-        # Detect primary vulnerability class from query
-        q_lower = query.lower()
-        vuln_filter = None
-        for vclass in ["sqli", "cmdi", "lfi", "xss", "ssti", "ssrf", "xxe", "nosqli", "crlf"]:
-            if vclass in q_lower or (vclass == "sqli" and "sql" in q_lower) or (vclass == "cmdi" and ("command" in q_lower or "rce" in q_lower)) or (vclass == "lfi" and ("inclusion" in q_lower or "traversal" in q_lower)):
-                vuln_filter = vclass
-                break
+        # 3. SecLists Exploitation Payloads (Surface-Aware & Filtered)
+        payload_hits = []
+        if is_auth_query:
+            # High-signal login testing payloads: SQLi Auth Bypass + NoSQLi Auth Bypass + Rate Limit Headers + Default Creds
+            sqli_auth = payload_vector_rag.query_semantic("admin' OR 1=1-- authentication bypass", top_k=6, vuln_type_filter="sqli")
+            nosql_auth = payload_vector_rag.query_semantic("nosql authentication bypass $gt $ne", top_k=4, vuln_type_filter="nosqli")
+            
+            seen_p = set()
+            for p in sqli_auth:
+                p_text = p.get("payload", "").strip()
+                if p_text and p_text not in seen_p:
+                    seen_p.add(p_text)
+                    payload_hits.append(p)
+            for p in nosql_auth:
+                p_text = p.get("payload", "").strip()
+                if p_text and p_text not in seen_p:
+                    seen_p.add(p_text)
+                    payload_hits.append(p)
+            
+            # Rate limiting / IP spoofing bypass vectors
+            rate_headers = [
+                {"payload": "X-Forwarded-For: 127.0.0.1", "vuln_type": "rate_limit_bypass", "sub_category": "Client IP Spoofing", "tech_stack": "HTTP Headers"},
+                {"payload": "X-Forwarded-Host: 127.0.0.1", "vuln_type": "rate_limit_bypass", "sub_category": "Host Header", "tech_stack": "HTTP Headers"},
+                {"payload": "X-Real-IP: 127.0.0.1", "vuln_type": "rate_limit_bypass", "sub_category": "Reverse Proxy Header", "tech_stack": "HTTP Headers"},
+                {"payload": "Client-IP: 127.0.0.1", "vuln_type": "rate_limit_bypass", "sub_category": "Gateway Header", "tech_stack": "HTTP Headers"},
+            ]
+            for rh in rate_headers:
+                payload_hits.append(rh)
 
-        payload_hits = payload_vector_rag.query_semantic(query, top_k=6, vuln_type_filter=vuln_filter)
+            # Common default credentials
+            default_creds = [
+                {"payload": "admin:admin", "vuln_type": "default_credentials", "sub_category": "Admin Default", "tech_stack": "Standard"},
+                {"payload": "admin:password", "vuln_type": "default_credentials", "sub_category": "Admin Default", "tech_stack": "Standard"},
+                {"payload": "root:root", "vuln_type": "default_credentials", "sub_category": "Root Default", "tech_stack": "UNIX/Embedded"},
+                {"payload": "test:test", "vuln_type": "default_credentials", "sub_category": "Staging/QA Default", "tech_stack": "Standard"},
+            ]
+            for dc in default_creds:
+                payload_hits.append(dc)
+        else:
+            vuln_filter = None
+            for vclass in ["sqli", "cmdi", "lfi", "xss", "ssti", "ssrf", "xxe", "nosqli", "crlf"]:
+                if vclass in q_lower or (vclass == "sqli" and "sql" in q_lower) or (vclass == "cmdi" and ("command" in q_lower or "rce" in q_lower)) or (vclass == "lfi" and ("inclusion" in q_lower or "traversal" in q_lower)):
+                    vuln_filter = vclass
+                    break
+            payload_hits = payload_vector_rag.query_semantic(query, top_k=8, vuln_type_filter=vuln_filter)
 
         # 4. Target API Endpoints (if API query)
         api_hits = []
-        if any(k in q_lower for k in ("api", "endpoint", "route", "swagger", "openapi", "bola", "idor", "auth", "token")):
+        if any(k in q_lower for k in ("api", "endpoint", "route", "swagger", "openapi", "bola", "idor", "token")):
             api_hits = api_vector_rag.query_semantic(query, top_k=top_k_each)
 
         # 5. HackTricks & HackTricks Cloud Offensive Security Encyclopedia
         hacktricks_hits = []
         try:
             from core.hacktricks_rag import hacktricks_vector_rag
-            hacktricks_hits = hacktricks_vector_rag.query_semantic(query, top_k=3)
+            ht_query = "authentication login bypass methodology brute force sql injection" if is_auth_query else query
+            hacktricks_hits = hacktricks_vector_rag.query_semantic(ht_query, top_k=3)
         except Exception as e:
             logger.debug(f"HackTricks retrieval error: {e}")
+
+        # 6. OWASP Web Security Testing Guide (WSTG) & PortSwigger Research (Hybrid Graph RAG)
+        wstg_hits = []
+        try:
+            from core.hybrid_graph_rag import hybrid_graph_rag
+            wstg_query = "WSTG-ATHN testing authentication bypass brute force user enumeration account lockout" if is_auth_query else query
+            wstg_hits = hybrid_graph_rag.search(wstg_query, top_k=4)
+        except Exception as e:
+            logger.debug(f"Hybrid Graph RAG retrieval error: {e}")
 
         retrieval_time_ms = (time.time() - t0) * 1000
 
@@ -78,13 +139,15 @@ class PentestRAGAdvisor:
             "seclists_payloads": payload_hits,
             "api_endpoints": api_hits,
             "hacktricks_guides": hacktricks_hits,
+            "wstg_methodologies": wstg_hits,
         }
 
     @staticmethod
-    def _extract_hacktricks_guide(filepath: str, section_title: str, query: str = "", max_chars: int = 900) -> str:
+    def _extract_hacktricks_guide(filepath: str, section_title: str, query: str = "", max_chars: int = 2200) -> str:
         """
         Dynamically extracts the actual text, tactical instructions, and code blocks
-        for a section from the HackTricks markdown file.
+        for a section from the HackTricks markdown file. Automatically skips bibliography
+        link references to extract actionable commands and payloads.
         """
         try:
             fpath = Path(filepath)
@@ -103,37 +166,85 @@ class PentestRAGAdvisor:
         if not secs:
             return c[:max_chars].strip()
 
-        # If operator specifically asked for RCE or Exploitation, check if an RCE/Exploit section exists in this file
-        target_sec = section_title
-        q_lower = query.lower()
-        if any(term in q_lower for term in ("rce", "remote code", "exploit", "shell", "privilege escalation", "privesc")):
-            for m in secs:
-                m_title = m.group(1).lower()
-                if "rce" in m_title or "exploit" in m_title or "privilege escalation" in m_title:
-                    target_sec = m.group(1).strip()
-                    break
+        preamble = c[:secs[0].start()].strip()
+        # Remove top level H1 if present
+        preamble = re.sub(r"^#\s+.*?\n", "", preamble).strip()
+
+        # Build candidate sections: (header, body)
+        candidates = []
+        if len(preamble) >= 80:
+            candidates.append(("Overview", preamble))
 
         for i, m in enumerate(secs):
-            header = m.group(1).strip()
-            if header.lower() == target_sec.lower() or target_sec.lower() in header.lower():
-                start = m.end()
-                end = secs[i + 1].start() if i + 1 < len(secs) else len(c)
-                body = c[start:end].strip()
-                return body[:max_chars].strip()
+            h = m.group(1).strip()
+            # Skip pure reference headers
+            if h.lower() in ("references", "reference", "resources"):
+                continue
+            start = m.end()
+            end = secs[i + 1].start() if i + 1 < len(secs) else len(c)
+            b = c[start:end].strip()
+            # If body is mostly link references, skip
+            link_count = len(re.findall(r"\[.*?\]\(http", b))
+            if link_count >= 4 and len(b) < link_count * 70:
+                continue
+            candidates.append((h, b))
 
-        # Fallback to first section
-        start = secs[0].end()
-        end = secs[1].start() if len(secs) > 1 else len(c)
-        return c[start:end][:max_chars].strip()
+        if not candidates:
+            # If all sections were references, the preamble has the actual content
+            if preamble:
+                return preamble[:max_chars].strip()
+            return c[:max_chars].strip()
+
+        # Score candidates against target_sec and query
+        target_sec = section_title.lower()
+        q_lower = query.lower()
+
+        # Priority 1: Exact or substring match for target_sec
+        for h, b in candidates:
+            if h.lower() == target_sec or target_sec in h.lower() or h.lower() in target_sec:
+                return f"### {h}\n{b[:max_chars].strip()}" if h != "Overview" else b[:max_chars].strip()
+
+        # Priority 2: Query keywords (payload, bypass, exploit, rce, etc.)
+        for h, b in candidates:
+            h_low = h.lower()
+            if any(k in h_low for k in ("payload", "bypass", "auth", "exploit", "attack", "technique")):
+                return f"### {h}\n{b[:max_chars].strip()}"
+
+        # Priority 3: First candidate with good technical content
+        for h, b in candidates:
+            if len(b) >= 100:
+                return f"### {h}\n{b[:max_chars].strip()}" if h != "Overview" else b[:max_chars].strip()
+
+        return candidates[0][1][:max_chars].strip()
 
     @staticmethod
     def _generate_tailored_playbook(query: str, rag_results: Dict[str, Any]) -> List[str]:
         """
-        Generates scenario-specific tactical next steps rather than generic boilerplate.
+        Generates scenario-specific tactical next steps dynamically extracted from RAG offensive knowledge.
         """
         q = query.lower()
 
-        # 1. Apache Tomcat
+        # 1. Dynamically extract tactical steps from HackTricks and PortSwigger guides in rag_results
+        extracted_steps: List[str] = []
+        guides = rag_results.get("hacktricks_guides") or rag_results.get("hacktricks") or []
+        for g in guides[:3]:
+            title = g.get("title") or g.get("section") or "Methodology"
+            content = g.get("content") or g.get("summary") or ""
+            for line in content.split("\n"):
+                line_str = line.strip()
+                if (line_str.startswith(("- ", "* ", "1.", "2.", "3.", "4.", "5.")) or "`" in line_str) and len(line_str) > 20:
+                    clean = re.sub(r"^[-*\d.]+\s*", "", line_str).strip()
+                    if clean and not any(clean in s for s in extracted_steps):
+                        extracted_steps.append(f"**{title}**: {clean[:160]}")
+                        if len(extracted_steps) >= 4:
+                            break
+            if len(extracted_steps) >= 5:
+                break
+
+        if extracted_steps:
+            return extracted_steps
+
+        # 2. Rich tactical guidance for common enterprise services
         if "tomcat" in q:
             return [
                 "**Authenticate to Manager**: Navigate to `http://<TARGET>:8080/manager/html` and log in with identified credentials.",
@@ -144,7 +255,6 @@ class PentestRAGAdvisor:
                 "**Post-Exploitation**: Inspect `conf/tomcat-users.xml`, search for cleartext DB passwords in `conf/server.xml` and `conf/context.xml`."
             ]
 
-        # 2. Redis
         if "redis" in q:
             return [
                 "**Verify Unauthenticated Access**: Run `redis-cli -h <TARGET> info` to inspect Redis version and OS.",
@@ -155,7 +265,6 @@ class PentestRAGAdvisor:
                 "**Vector D (Rogue Server RCE)**: If Redis >= 4.0 and sandboxed, use `redis-rogue-server` to load a compiled `.so` module."
             ]
 
-        # 3. Active Directory: Kerberoasting
         if "kerberoast" in q or "getuserspns" in q:
             return [
                 "**Discover SPNs**: Request service tickets with `impacket-GetUserSPNs <DOMAIN>/<USER>:<PASS> -dc-ip <DC_IP> -request`",
@@ -164,7 +273,6 @@ class PentestRAGAdvisor:
                 "**Privilege Pivot**: Use cracked service account credentials to access WinRM, SMB, or SQL Server instances."
             ]
 
-        # 4. Active Directory: AS-REP Roasting
         if "as-rep" in q or "dont_req_preauth" in q:
             return [
                 "**Query No-Preauth Users**: Run `impacket-GetNPUsers <DOMAIN>/ -usersfile users.txt -no-pass -dc-ip <DC_IP> -format hashcat -outputfile asrep.hashes`",
@@ -172,7 +280,6 @@ class PentestRAGAdvisor:
                 "**Enumerate Domain**: Authenticate with cracked credential via BloodHound (`bloodhound-python`) to map escalation paths."
             ]
 
-        # 5. Active Directory: DCSync
         if "dcsync" in q or "ntds" in q or "secretsdump" in q:
             return [
                 "**Verify Replication Rights**: Confirm user has `DS-Replication-Get-Changes` and `DS-Replication-Get-Changes-All`.",
@@ -180,7 +287,6 @@ class PentestRAGAdvisor:
                 "**Golden Ticket / Pass-the-Hash**: Use extracted `krbtgt` NTLM hash to forge Golden Tickets (`impacket-ticketer`)."
             ]
 
-        # 6. Cloud: AWS IAM / IMDS
         if "aws" in q or "imds" in q or "s3" in q:
             return [
                 "**Extract Role Credentials**: Query `http://169.254.169.254/latest/meta-data/iam/security-credentials/<ROLE_NAME>` for AccessKey, SecretKey, Token.",
@@ -189,7 +295,6 @@ class PentestRAGAdvisor:
                 "**Privilege Escalation**: Test known policy escalations (e.g. `iam:PassRole` + `ec2:RunInstances`, `iam:CreateAccessKey`, `lambda:UpdateFunctionCode`)."
             ]
 
-        # 7. SSRF
         if "ssrf" in q:
             return [
                 "**Probe Internal Network**: Test access to `127.0.0.1`, `localhost`, and internal RFC1918 subnets (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`).",
@@ -198,27 +303,35 @@ class PentestRAGAdvisor:
                 "**Bypass Filters**: Use alternate IP encodings (decimal, hex, octal: `2130706433`), 0.0.0.0, or DNS rebinding (`rbndr.us`)."
             ]
 
-        # Generic High-Value Pentest Playbook
+        # 3. Dynamic Structured Pentest Playbook for Arbitrary Technologies
         return [
-            "**Baseline Validation**: Send one safe probe payload from above to record differential response codes, sizes, and headers.",
-            "**Filter / WAF Evasion**: If blocked by 403/406, apply URL/Unicode encoding, chunked transfer, or alternative syntax shown in the guide.",
-            "**Escalation & Chaining**: Follow the HackTricks tactical checklist above to pivot from discovery to code execution or privilege escalation."
+            f"**Baseline Characterization**: Send benign baseline probes to establish response status, body structure, and latency for `{query[:40]}`.",
+            "**Differential Input Fuzzing**: Mutate inputs with boundary delimiters, arithmetic probes, and type juggling to identify parsing divergence.",
+            "**Exploitation & Capability Verification**: Apply top retrieved payloads to confirm security invariant breakdown (unauthorized data disclosure, RCE, or state mutation).",
+            "**Remediation & Hardening**: Implement parameterized interfaces, contextual output escaping, and principle-of-least-privilege access controls."
         ]
 
     @classmethod
-    def format_advisor_response(cls, rag_results: Dict[str, Any]) -> str:
+    def advise(cls, query: str, explain: bool = False) -> str:
+        """Runs the Target-Aware Pentest Knowledge Engine in sub-200ms."""
+        return pentest_engine.generate_markdown(query, explain=explain)
+
+    @classmethod
+    def advise_plan(cls, query: str, explain: bool = False) -> PentestPlan:
+        """Returns the structured PentestPlan object (Mode B for Burp MCP agent)."""
+        return pentest_engine.analyze(query, explain=explain)
+
+    @classmethod
+    def format_advisor_response(cls, rag_results: Dict[str, Any], explain: bool = False) -> str:
         """
         Synthesizes the retrieved multi-vector knowledge into a structured,
-        actionable pentest scenario and execution plan with full guides and code blocks.
+        operational pentest test plan via PentestKnowledgeEngine.
         """
-        query = rag_results["query"]
-        dur = rag_results["retrieval_time_ms"]
-        capec = rag_results["capec_patterns"]
-        nuclei = rag_results["nuclei_templates"]
-        payloads = rag_results["seclists_payloads"]
-        apis = rag_results["api_endpoints"]
-        hacktricks = rag_results.get("hacktricks_guides", [])
+        query = rag_results.get("query", "")
+        if query:
+            return pentest_engine.generate_markdown(query, explain=explain)
 
+        dur = rag_results.get("retrieval_time_ms", 0.0)
         lines = [
             f"### 🛡️ RAG Pentest Advisor Analysis ({dur:.1f}ms)",
             f"> **Operator Scenario**: *\"{query}\"*",
@@ -247,24 +360,42 @@ class PentestRAGAdvisor:
             lines.append("")
 
         # 2. Targeted Exploitation & Injection Payloads (SecLists)
-        # Check if query is asking for web injection/fuzzing vs infrastructure/AD/cloud
         q_lower = query.lower()
-        is_web_injection = any(k in q_lower for k in ("sqli", "sql", "xss", "ssrf", "lfi", "rfi", "ssti", "cmdi", "command", "jwt", "traversal", "injection", "fuzz"))
-        if payloads and is_web_injection:
-            lines.append(f"#### {sec_idx}. Ready-to-Test Injection Payloads (from SecLists)")
+        wants_payloads = any(k in q_lower for k in ("payload", "sqli", "sql", "xss", "ssrf", "lfi", "rfi", "ssti", "cmdi", "command", "jwt", "traversal", "injection", "fuzz", "login", "auth", "bypass", "test", "credential", "methodology", "step"))
+        if payloads and wants_payloads:
+            lines.append(f"#### {sec_idx}. Ready-to-Test Injection & Auth Bypass Payloads (from SecLists)")
             sec_idx += 1
             lines.append("Copy and inject into target parameters or headers:")
             lines.append("```text")
-            for p in payloads[:5]:
+            for p in payloads[:12]:
                 raw_payload = p.get("payload", "").strip()
                 vtype = p.get("vuln_type", "").upper()
+                subcat = p.get("sub_category", "")
                 tech = p.get("tech_stack", "")
-                lines.append(f"[{vtype} | {tech}] {raw_payload}")
+                header_tag = f"[{vtype}" + (f" | {subcat}" if subcat else "") + (f" | {tech}" if tech else "") + "]"
+                lines.append(f"{header_tag} {raw_payload}")
             lines.append("```")
             lines.append("")
 
-        # 3. Pinpointed Verification Scan (Nuclei)
-        relevant_nuclei = [n for n in nuclei if n.get("similarity_score", 1.0) >= 0.65]
+        # 3. OWASP Web Security Testing Guide (WSTG) Methodologies
+        wstg_guides = rag_results.get("wstg_methodologies", [])
+        if wstg_guides:
+            lines.append(f"#### {sec_idx}. OWASP Web Security Testing Guide (WSTG) Methodologies")
+            sec_idx += 1
+            for w in wstg_guides[:3]:
+                w_title = w.get("title", "")
+                w_cat = w.get("category", "")
+                w_content = w.get("content", "")
+                w_lines = [l for l in w_content.split("\n") if l.strip() and not l.startswith("#") and not l.startswith("OWASP")][:4]
+                summary = " ".join(w_lines)[:350]
+                lines.append(f"* **{w_title}** (`{w_cat}`)")
+                if summary:
+                    lines.append(f"  * {summary}...")
+            lines.append("")
+
+        # 4. Pinpointed Verification Scan (Nuclei)
+        # Filter for templates strictly relevant to query context
+        relevant_nuclei = [n for n in nuclei if n.get("similarity_score", 1.0) >= 0.72]
         if relevant_nuclei:
             lines.append(f"#### {sec_idx}. Recommended Automated Scan Templates (Nuclei)")
             sec_idx += 1
@@ -285,7 +416,7 @@ class PentestRAGAdvisor:
                 lines.append(f"```bash\nnuclei -u <TARGET_URL> -t \"{sample_t}\" -duc\n```")
             lines.append("")
 
-        # 4. Correlated Target API Endpoints (if relevant)
+        # 5. Correlated Target API Endpoints (if relevant)
         if apis:
             lines.append(f"#### {sec_idx}. Correlated Target API Endpoints")
             sec_idx += 1
@@ -293,7 +424,7 @@ class PentestRAGAdvisor:
                 lines.append(f"* `{a['method']}` **{a['path']}** (Path Params: `{a['path_params']}`) [BOLA Candidate: `{a['is_bola_candidate']}`]")
             lines.append("")
 
-        # 5. HackTricks & HackTricks Cloud Wiki Guidance (With Code Blocks & Full Excerpts)
+        # 6. HackTricks & HackTricks Cloud Wiki Guidance (With Code Blocks & Full Excerpts)
         if hacktricks:
             lines.append(f"#### {sec_idx}. HackTricks Tactical Exploitation Methodology")
             sec_idx += 1
@@ -308,14 +439,14 @@ class PentestRAGAdvisor:
                 lines.append(f"##### 📖 [{repo}] {title} > {sec} (Match: `{score:.2f}`) [`{cat}`]")
 
                 # Dynamically extract real guide content & code blocks from the source markdown
-                guide_text = cls._extract_hacktricks_guide(fpath, sec, query=query, max_chars=800)
+                guide_text = cls._extract_hacktricks_guide(fpath, sec, query=query, max_chars=1800)
                 if guide_text:
                     lines.append(guide_text)
                 else:
                     lines.append(f"*Reference file: `{Path(fpath).name}`*")
                 lines.append("")
 
-        # 6. Strategic Actionable Next Steps
+        # 7. Strategic Actionable Next Steps
         lines.append(f"#### {sec_idx}. Actionable Next Steps & Execution Playbook")
         steps = cls._generate_tailored_playbook(query, rag_results)
         for i, s in enumerate(steps, 1):
@@ -383,53 +514,74 @@ class PentestRAGAdvisor:
         return "\n".join(lines)
 
     @classmethod
-    def advise_with_llm(cls, query: str) -> str:
+    async def advise_with_llm(cls, query: str) -> str:
         """
         Combines multi-vector RAG retrieval with the configured LLM provider
-        (Gemini, Ollama, OpenAI, etc.) for deep contextual reasoning and synthesis.
-        Uses the UniversalChatClientFactory so the active LLM_PROVIDER is respected.
-        Falls back gracefully to the rich pure-RAG report if LLM is unavailable.
+        for deep contextual reasoning and synthesis.
+        High-speed direct completion with strict offensive testing guardrails.
         """
         rag_data = cls.query_knowledge_bases(query)
         rag_markdown = cls.format_advisor_response(rag_data)
 
         try:
-            import asyncio
-            from agent_framework import Agent
             from services.llm_factory import get_llm_client
 
-            system_prompt = (
-                "You are the Lead Senior Offensive Security Architect.\n"
-                "Provide an immediate, authoritative, step-by-step penetration testing playbook.\n"
-                "Be direct and tactical. Include the exact CLI commands, msfvenom payloads, curl flags, "
-                "or impacket syntax provided in the knowledge base."
-            )
+            # Surface-aware system instructions
+            q_low = query.lower()
+            is_auth = any(k in q_low for k in ("login", "auth", "signin", "password", "credential", "session", "lockout"))
 
-            user_prompt = (
-                f"Operator Scenario: \"{query}\"\n\n"
-                f"--- GROUND TRUTH KNOWLEDGE BASE ARTIFACTS ---\n"
-                f"{rag_markdown}\n\n"
-                f"Synthesize the above into an expert, concise, step-by-step pentest action plan."
+            system_prompt = (
+                "You are the Lead Senior Offensive Security Architect & Pentest Copilot.\n"
+                "Your objective is to provide immediate, authoritative, structured, and actionable guidance.\n"
+                "Rules:\n"
+                "1. Structure your response into clear, numbered testing categories.\n"
+                "2. For EVERY test category, provide the testing rationale AND exact copy-pasteable payloads in code blocks.\n"
+                "3. Ground your guidance strictly in offensive methodology (OWASP WSTG, HackTricks, SecLists).\n"
             )
+            if is_auth:
+                system_prompt += (
+                    "4. Testing surface is LOGIN / AUTHENTICATION: Focus strictly on:\n"
+                    "   - Phase 1: Authentication Bypass (SQL Injection & NoSQL Injection)\n"
+                    "   - Phase 2: Rate Limiting & Account Lockout / Credential Stuffing\n"
+                    "   - Phase 3: Username Enumeration & Timing Oracle\n"
+                    "   - Phase 4: Default & Weak Administrative Credentials\n"
+                    "   - Phase 5: Session & Cookie Security (HttpOnly, Secure, SameSite, Fixation)\n"
+                    "   DO NOT include XSS, LFI, SSTI, or unrelated vulnerabilities for login testing.\n"
+                )
+
+            # Compact knowledge context to keep inference sub-10 seconds
+            compact_context = [
+                f"Operator Scenario: \"{query}\"",
+                "\n--- RETRIEVED KNOWLEDGE BASE PRIMITIVES ---",
+            ]
+            if rag_data.get("capec_patterns"):
+                compact_context.append("Top CAPEC Attack Patterns:")
+                for c in rag_data["capec_patterns"][:3]:
+                    compact_context.append(f"- {c['name']} ({c['capec_id']})")
+            if rag_data.get("seclists_payloads"):
+                compact_context.append("\nTop Payloads / Headers:")
+                for p in rag_data["seclists_payloads"][:12]:
+                    compact_context.append(f"- [{p.get('vuln_type', 'vector')}] {p.get('payload')}")
+            if rag_data.get("wstg_methodologies"):
+                compact_context.append("\nOWASP WSTG Guidelines:")
+                for w in rag_data["wstg_methodologies"][:3]:
+                    compact_context.append(f"- {w.get('title')}")
+
+            user_prompt = "\n".join(compact_context) + "\n\nSynthesize this into a structured, step-by-step pentest action plan with exact payloads and tests."
 
             llm_client = get_llm_client()
-            advisor_agent = Agent(
-                client=llm_client,
-                name="PentestRAGAdvisorAgent",
-                instructions=system_prompt,
-            )
+            full_prompt = f"{system_prompt}\n\n{user_prompt}"
 
-            async def _run_advisor():
-                response = await advisor_agent.run(user_prompt)
-                return response.text if response and response.text else None
+            res = await llm_client.get_response(full_prompt)
+            llm_text = res.text if hasattr(res, "text") else str(res)
 
-            llm_text = asyncio.run(_run_advisor())
             if llm_text and len(llm_text.strip()) > 50:
                 provider = config.llm_provider.upper()
+                cleaned = re.sub(r"(?s)<think>.*?</think>", "", llm_text).strip()
                 header = f"### 🛡️ RAG Pentest Advisor (Synthesized with {provider})\n> **Operator Scenario**: *\"{query}\"*\n\n"
-                return header + llm_text.strip()
+                return header + cleaned
         except Exception as e:
-            logger.debug(f"LLM synthesis unavailable ({e}). Returning pure RAG report.")
+            logger.debug(f"LLM synthesis notice ({e}). Returning pure RAG report.")
 
         # Seamless fallback to rich RAG output
         return rag_markdown

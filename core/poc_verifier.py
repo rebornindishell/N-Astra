@@ -8,7 +8,7 @@ import tempfile
 import time
 from pathlib import Path
 from typing import Dict, List, Any, Optional
-from services.llm_factory import get_llm_client
+from services.llm_factory import get_code_client, get_llm_client
 
 logger = logging.getLogger("ai_asset_discovery.core.poc_verifier")
 
@@ -38,7 +38,7 @@ class AIPoCVerifier:
         finding_details: Optional[Dict[str, Any]] = None,
         severity: str = "HIGH",
     ) -> Dict[str, Any]:
-        client = get_llm_client()
+        client = get_code_client()
         details_str = json.dumps(finding_details or {}, indent=2)
 
         prompt = f"""Generate a standalone non-destructive Python PoC verification script for the following finding:

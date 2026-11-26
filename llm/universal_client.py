@@ -34,15 +34,25 @@ class UniversalChatClientFactory:
             logger.info(f"Initializing Local Ollama Client: {ollama_host} (Model: {ollama_model})")
             return LocalOllamaChatClient(host=ollama_host, model=ollama_model)
 
-        elif provider_name in ("openai", "lmstudio", "vllm"):
-            base_url = host or (config.lmstudio_base_url if provider_name == "lmstudio" else "https://api.openai.com/v1")
-            openai_key = api_key or os.getenv("OPENAI_API_KEY", "lm-studio")
-            openai_model = model or config.lmstudio_model or ("gpt-4o-mini" if provider_name == "openai" else "local-model")
+        elif provider_name in ("openai", "lmstudio", "vllm", "ifm", "qwen", "qwen4-max", "dashscope"):
+            if provider_name in ("qwen", "qwen4-max", "dashscope"):
+                base_url = host or getattr(config, "qwen_base_url", None) or os.getenv("QWEN_BASE_URL", "https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1")
+                openai_key = api_key or getattr(config, "qwen_api_key", None) or os.getenv("QWEN_API_KEY", "")
+                openai_model = model or getattr(config, "qwen_model", None) or os.getenv("QWEN_MODEL", "qwen4-max")
+            else:
+                base_url = host or os.getenv("OPENAI_BASE_URL") or (config.lmstudio_base_url if provider_name == "lmstudio" else "https://api.openai.com/v1")
+                openai_key = api_key or os.getenv("OPENAI_API_KEY", "lm-studio")
+                openai_model = model or os.getenv("OPENAI_MODEL") or config.lmstudio_model or ("gpt-4o-mini" if provider_name == "openai" else "local-model")
             
             try:
-                from agent_framework.openai import OpenAIChatClient
+                try:
+                    from agent_framework_openai import OpenAIChatCompletionClient
+                    client_cls = OpenAIChatCompletionClient
+                except ImportError:
+                    from agent_framework.openai import OpenAIChatClient
+                    client_cls = OpenAIChatClient
                 logger.info(f"Initializing OpenAI-compatible Client: {base_url} (Model: {openai_model})")
-                return OpenAIChatClient(
+                return client_cls(
                     base_url=base_url,
                     model=openai_model,
                     api_key=openai_key,
@@ -65,7 +75,7 @@ class UniversalChatClientFactory:
             try:
                 from agent_framework_gemini import GeminiChatClient
                 gemini_key = api_key or getattr(config, "gemini_api_key", None) or os.getenv("GEMINI_API_KEY")
-                gemini_model = model or getattr(config, "gemini_model", "gemini-2.5-flash") or os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+                gemini_model = model or getattr(config, "gemini_model", "gemini-3.6-flash") or os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
                 logger.info(f"Initializing Gemini Client: {gemini_model}")
                 return GeminiChatClient(model=gemini_model, api_key=gemini_key)
             except ImportError as e:

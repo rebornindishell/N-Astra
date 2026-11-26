@@ -17,20 +17,14 @@ from typing import Callable, Dict, Optional, Tuple, Any
 
 logger = logging.getLogger("ai_asset_discovery.core.session_healer")
 
-LOGIN_PATH_INDICATORS = (
+AUTH_REDIRECT_ROUTE_TOKENS = (
     "/login",
     "/signin",
-    "/auth/login",
-    "/api/auth/login",
-    "/users/sign_in",
-    "/oauth/login",
+    "/auth",
     "/sso",
-    "login.php",
-    "signin.php",
-    "auth.php",
 )
 
-EXPIRED_KEYWORDS = (
+SESSION_EXPIRED_MESSAGES = (
     "token_expired",
     "session_expired",
     "token is expired",
@@ -58,13 +52,13 @@ class SessionLossDetector:
             for k, v in headers.items():
                 if k.lower() == "location":
                     loc_lower = v.lower()
-                    if any(lp in loc_lower for lp in LOGIN_PATH_INDICATORS):
+                    if any(lp in loc_lower for lp in AUTH_REDIRECT_ROUTE_TOKENS):
                         return True, "login_redirect"
 
         # 3. Explicit JSON or text body expiration notice
         if status_code >= 400 and body:
             body_lower = body.lower()
-            if any(kw in body_lower for kw in EXPIRED_KEYWORDS):
+            if any(msg in body_lower for msg in SESSION_EXPIRED_MESSAGES):
                 return True, "token_expired"
 
         return False, ""

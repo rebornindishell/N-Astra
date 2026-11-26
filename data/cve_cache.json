@@ -893,17 +893,2451 @@
     ],
     "source": "NVD NIST + CISA KEV"
   },
+  "werkzeug:2.3.7": {
+    "status": "success",
+    "technology": "Werkzeug",
+    "version": "2.3.7",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Werkzeug in the CVE database",
+        "url": "https://app.opencve.io/cve/?product=werkzeug&vendor=palletsprojects"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for pip package werkzeug 2.3.7",
+        "url": "https://security.snyk.io/package/pip/werkzeug/2.3.7"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Supply chain risk analysis for Werkzeug@2.3.7. Learn more about package security, deployment risks, vulnerabilities, popularity, versions, and more with ReversingLabs.",
+        "url": "https://secure.software/pypi/packages/werkzeug/vulnerabilities/2.3.7"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "flask:2.3.7": {
+    "status": "success",
+    "technology": "Flask",
+    "version": "2.3.7",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2023-30861",
+        "cvss": "MEDIUM",
+        "summary": "CVE-2023-30861 Detail Modified After Enrichment This CVE record has been updated after NVD enrichment efforts were completed. Enrichment data supplied by the NVD may require amendment due to these changes.",
+        "url": "https://nvd.nist.gov/vuln/detail/cve-2023-30861"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Flask-Security vulnerable to Open Redirect Moderate severity GitHub Reviewed Published on Oct 7, 2022 to the GitHub Advisory Database \u2022 Updated on Jan 28, 2023",
+        "url": "https://github.com/advisories/GHSA-cg8c-gc2j-2wf7"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "The NVD is the U.S. government repository of standards based vulnerability management data represented using the Security Content Automation Protocol (SCAP). This data enables automation of vulnerability management, security measurement, and complian",
+        "url": "https://nvd.nist.gov/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "python:3.11.17": {
+    "status": "success",
+    "technology": "Python",
+    "version": "3.11.17",
+    "cve_count": 0,
+    "cves": [],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "werkzeug:2.2.3": {
+    "status": "success",
+    "technology": "Werkzeug",
+    "version": "2.2.3",
+    "cve_count": 2,
+    "cves": [
+      {
+        "id": "CVE-2023-23934",
+        "cvss": 2.6,
+        "summary": "Werkzeug is a comprehensive WSGI web application library. Browsers may allow \"nameless\" cookies that look like `=value` instead of `key=value`. A vulnerable browser may allow a compromised application on an adjacent subdomain to exploit this to set a...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2023-25577",
+        "cvss": 7.5,
+        "summary": "Werkzeug is a comprehensive WSGI web application library. Prior to version 2.2.3, Werkzeug's multipart form data parser will parse an unlimited number of parts, including file parts. Parts can be a small amount of bytes, but each requires CPU time to...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "flask:2.2.3": {
+    "status": "success",
+    "technology": "Flask",
+    "version": "2.2.3",
+    "cve_count": 0,
+    "cves": [],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "python:3.11.15": {
+    "status": "success",
+    "technology": "Python",
+    "version": "3.11.15",
+    "cve_count": 0,
+    "cves": [],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "apache:2.4.25": {
+    "status": "success",
+    "technology": "Apache",
+    "version": "2.4.25",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2017-7659",
+        "cvss": 7.5,
+        "summary": "A maliciously constructed HTTP/2 request could cause mod_http2 in Apache HTTP Server 2.4.24, 2.4.25 to dereference a NULL pointer and crash the server process.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2016-8743",
+        "cvss": 7.5,
+        "summary": "Apache HTTP Server, in all releases prior to 2.2.32 and 2.4.25, was liberal in the whitespace accepted from requests and sent in response lines and headers. Accepting these different behaviors represented a security concern when httpd participates in...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2016-4975",
+        "cvss": 6.1,
+        "summary": "Possible CRLF injection allowing HTTP response splitting attacks for sites which use mod_userdir. This issue was mitigated by changes made in 2.4.25 and 2.2.32 which prohibit CR or LF injection into the \"Location\" or other outbound header key or valu...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "apache http server:2.4.25": {
+    "status": "success",
+    "technology": "Apache HTTP Server",
+    "version": "2.4.25",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2017-7659",
+        "cvss": 7.5,
+        "summary": "A maliciously constructed HTTP/2 request could cause mod_http2 in Apache HTTP Server 2.4.24, 2.4.25 to dereference a NULL pointer and crash the server process.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2016-8743",
+        "cvss": 7.5,
+        "summary": "Apache HTTP Server, in all releases prior to 2.2.32 and 2.4.25, was liberal in the whitespace accepted from requests and sent in response lines and headers. Accepting these different behaviors represented a security concern when httpd participates in...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2016-4975",
+        "cvss": 6.1,
+        "summary": "Possible CRLF injection allowing HTTP response splitting attacks for sites which use mod_userdir. This issue was mitigated by changes made in 2.4.25 and 2.2.32 which prohibit CR or LF injection into the \"Location\" or other outbound header key or valu...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "drupal:8": {
+    "status": "success",
+    "technology": "Drupal",
+    "version": "8",
+    "cve_count": 6,
+    "cves": [
+      {
+        "id": "CVE-2006-3570",
+        "cvss": 4.3,
+        "summary": "Cross-site scripting (XSS) vulnerability in the webform module in Drupal 4.6 before July 8, 2006 and 4.7 before July 8, 2006 allows remote attackers to inject arbitrary web script or HTML via unspecified vectors.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2016-3162",
+        "cvss": 8.1,
+        "summary": "The File module in Drupal 7.x before 7.43 and 8.x before 8.0.4 allows remote authenticated users to bypass access restrictions and read, delete, or substitute a link to a file uploaded to an unprocessed form by leveraging permission to create content...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2016-3164",
+        "cvss": 7.4,
+        "summary": "Drupal 6.x before 6.38, 7.x before 7.43, and 8.x before 8.0.4 might allow remote attackers to conduct open redirect attacks by leveraging (1) custom code or (2) a form shown on a 404 error page, related to path manipulation.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2016-3170",
+        "cvss": 5.3,
+        "summary": "The \"have you forgotten your password\" links in the User module in Drupal 7.x before 7.43 and 8.x before 8.0.4 allow remote attackers to obtain sensitive username information by leveraging a configuration that permits using an email address to login ...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2016-6212",
+        "cvss": 5.3,
+        "summary": "The Views module 7.x-3.x before 7.x-3.14 in Drupal 7.x and the Views module in Drupal 8.x before 8.1.3 might allow remote authenticated users to bypass intended access restrictions and obtain sensitive Statistics information via unspecified vectors.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2016-7570",
+        "cvss": 4.3,
+        "summary": "Drupal 8.x before 8.1.10 does not properly check for \"Administer comments\" permission, which allows remote authenticated users to set the visibility of comments for arbitrary nodes by leveraging rights to edit those nodes.",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "php:7.2.3": {
+    "status": "success",
+    "technology": "PHP",
+    "version": "7.2.3",
+    "cve_count": 5,
+    "cves": [
+      {
+        "id": "CVE-2020-7067",
+        "cvss": 7.5,
+        "summary": "In PHP versions 7.2.x below 7.2.30, 7.3.x below 7.3.17 and 7.4.x below 7.4.5, if PHP is compiled with EBCDIC support (uncommon), urldecode() function can be made to access locations past the allocated memory, due to erroneously using signed numbers a...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2019-11048",
+        "cvss": 5.3,
+        "summary": "In PHP versions 7.2.x below 7.2.31, 7.3.x below 7.3.18 and 7.4.x below 7.4.6, when HTTP file uploads are allowed, supplying overly long filenames or field names could lead PHP engine to try to allocate oversized memory storage, hit the memory limit a...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2020-7068",
+        "cvss": 4.8,
+        "summary": "In PHP versions 7.2.x below 7.2.33, 7.3.x below 7.3.21 and 7.4.x below 7.4.9, while processing PHAR files using phar extension, phar_parse_zipfile could be tricked into accessing freed memory, which could lead to a crash or information disclosure.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2020-7069",
+        "cvss": 5.4,
+        "summary": "In PHP versions 7.2.x below 7.2.34, 7.3.x below 7.3.23 and 7.4.x below 7.4.11, when AES-CCM mode is used with openssl_encrypt() function with 12 bytes IV, only first 7 bytes of the IV is actually used. This can lead to both decreased security and inc...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2020-7070",
+        "cvss": 4.3,
+        "summary": "In PHP versions 7.2.x below 7.2.34, 7.3.x below 7.3.23 and 7.4.x below 7.4.11, when PHP is processing incoming HTTP cookie values, the cookie names are url-decoded. This may lead to cookies with prefixes like __Host confused with cookies that decode ...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "jenkins:2.426.2": {
+    "status": "success",
+    "technology": "Jenkins",
+    "version": "2.426.2",
+    "cve_count": 2,
+    "cves": [
+      {
+        "id": "CVE-2024-23897",
+        "cvss": 9.8,
+        "summary": "Jenkins 2.441 and earlier, LTS 2.426.2 and earlier does not disable a feature of its CLI command parser that replaces an '@' character followed by a file path in an argument with the file's contents, allowing unauthenticated attackers to read arbitra...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2024-23898",
+        "cvss": 8.8,
+        "summary": "Jenkins 2.217 through 2.441 (both inclusive), LTS 2.222.1 through 2.426.2 (both inclusive) does not perform origin validation of requests made through the CLI WebSocket endpoint, resulting in a cross-site WebSocket hijacking (CSWSH) vulnerability, al...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "jetty:10.0.18": {
+    "status": "success",
+    "technology": "Jetty",
+    "version": "10.0.18",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Jetty Security Reporting Security Issues There are a couple of avenues for reporting security issues to the Jetty project. If the issue is directly related to Jetty itself, then reporting to the Jetty developers is encouraged. The most direct method ",
+        "url": "https://jetty.org/security.html"
+      },
+      {
+        "id": "CVE-2026-10050",
+        "cvss": "MEDIUM",
+        "summary": "Direct vulnerabilities: CVE-2026-10050 Vulnerabilities from dependencies: CVE-2026-6790 CVE-2024-8184 CVE-2024-7708 \ud83d\udca1 Newer Version Available 10.0.18 \u2192 12.1.12",
+        "url": "https://mvnrepository.com/artifact/org.eclipse.jetty/jetty-security/10.0.18"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "List of known security vulnerabilities in Eclipse Jetty 10.0.18",
+        "url": "https://www.cybersecurity-help.cz/vdb/soft/eclipse/jetty/10.0.18/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "nexus:3.68.0-04": {
+    "status": "success",
+    "technology": "Nexus",
+    "version": "3.68.0-04",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Upgrade your Nexus Repository to the latest version to patch critical vulnerabilities and enhance performance, security, and scalability. Take action now.",
+        "url": "https://www.sonatype.com/products/sonatype-nexus-repository/upgrade/3.68.0-and-older"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Nexus in the CVE database",
+        "url": "https://app.opencve.io/cve/?product=nexus&vendor=cisco"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "This vulnerability could allow a specially crafted URL to return any file as a download, including system files outside of Nexus Repository application scope. To our knowledge, this vulnerability is not being actively exploited; however, all Sonatype",
+        "url": "https://help.sonatype.com/en/sonatype-nexus-repository-3-68-0-release-notes.html"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "apache-coyote:1.1": {
+    "status": "success",
+    "technology": "Apache-Coyote",
+    "version": "1.1",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2005-2090",
+        "cvss": "MEDIUM",
+        "summary": "Incident Response Assistance and Non-NVD Related Technical Cyber Security Questions: US-CERT Security Operations Center Email: soc@us-cert.gov Phone: 1-888-282-0870",
+        "url": "https://nvd.nist.gov/vuln/detail/cve-2005-2090"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Tomcat in the CVE database",
+        "url": "https://app.opencve.io/cve/?product=tomcat&vendor=apache"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "A look at apache tomcat vulnerabilities and the Coyote connector, common vulnerability classes, and how to keep Tomcat deployments patched.",
+        "url": "https://safeguard.sh/resources/blog/apache-tomcat-and-coyote-vulnerabilities-explained"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "jquery:1.8.2": {
+    "status": "success",
+    "technology": "jQuery",
+    "version": "1.8.2",
+    "cve_count": 1,
+    "cves": [
+      {
+        "id": "CVE-2026-40568",
+        "cvss": 8.5,
+        "summary": "FreeScout is a free self-hosted help desk and shared mailbox. Versions prior to 1.8.213 have a stored cross-site scripting (XSS) vulnerability in the mailbox signature feature. The sanitization function `Helper::stripDangerousTags()` (`app/Misc/Helpe...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "jetty:9.4.52": {
+    "status": "success",
+    "technology": "Jetty",
+    "version": "9.4.52",
+    "cve_count": 4,
+    "cves": [
+      {
+        "id": "CVE-2023-36479",
+        "cvss": 3.5,
+        "summary": "Eclipse Jetty Canonical Repository is the canonical repository for the Jetty project. Users of the CgiServlet with a very specific command structure may have the wrong command executed. If a user sends a request to a org.eclipse.jetty.servlets.CGI Se...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2023-40167",
+        "cvss": 5.3,
+        "summary": "Jetty is a Java based web server and servlet engine. Prior to versions 9.4.52, 10.0.16, 11.0.16, and 12.0.1, Jetty accepts the `+` character proceeding the content-length value in a HTTP/1 header field.  This is more permissive than allowed by the RF...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2023-41900",
+        "cvss": 3.5,
+        "summary": "Jetty is a Java based web server and servlet engine. Versions 9.4.21 through 9.4.51, 10.0.15, and 11.0.15 are vulnerable to weak authentication. If a Jetty `OpenIdAuthenticator` uses the optional nested `LoginService`, and that `LoginService` decides...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2023-36478",
+        "cvss": 7.5,
+        "summary": "Eclipse Jetty provides a web server and servlet container. In versions 11.0.0 through 11.0.15, 10.0.0 through 10.0.15, and 9.0.0 through 9.4.52, an integer overflow in `MetaDataBuilder.checkSize` allows for HTTP/2 HPACK header values to\nexceed their ...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "jquery:3.5.1": {
+    "status": "success",
+    "technology": "jQuery",
+    "version": "3.5.1",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Jquery in the CVE database",
+        "url": "https://app.opencve.io/cve/?vendor=jquery"
+      },
+      {
+        "id": "CVE-2020-11023",
+        "cvss": "MEDIUM",
+        "summary": "A breakdown of the jQuery 3.5.1 vulnerabilities: the htmlPrefilter XSS issue, what CVE-2020-11023 patched, and why old jQuery bundles still trigger scans.",
+        "url": "https://safeguard.sh/resources/blog/jquery-3-5-1-vulnerabilities-what-was-fixed"
+      },
+      {
+        "id": "CVE-2020-11022",
+        "cvss": "MEDIUM",
+        "summary": "Searches for jQuery 3.5.1 vulnerabilities often mix up older jQuery XSS issues with scanner noise. The major 2020 DOM manipulation flaws, CVE-2020-11022 and CVE-2020-11023, affected versions before 3.5.0. jQuery 3.5.1 followed 3.5.0 and kept those fi",
+        "url": "https://7asecurity.com/blog/2026/07/jquery-3-5-1-vulnerabilities/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "apache:2.4.10": {
+    "status": "success",
+    "technology": "Apache",
+    "version": "2.4.10",
+    "cve_count": 6,
+    "cves": [
+      {
+        "id": "CVE-2014-0117",
+        "cvss": 4.3,
+        "summary": "The mod_proxy module in the Apache HTTP Server 2.4.x before 2.4.10, when a reverse proxy is enabled, allows remote attackers to cause a denial of service (child-process crash) via a crafted HTTP Connection header.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2014-0118",
+        "cvss": 4.3,
+        "summary": "The deflate_in_filter function in mod_deflate.c in the mod_deflate module in the Apache HTTP Server before 2.4.10, when request body decompression is enabled, allows remote attackers to cause a denial of service (resource consumption) via crafted req...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2014-0226",
+        "cvss": 6.8,
+        "summary": "Race condition in the mod_status module in the Apache HTTP Server before 2.4.10 allows remote attackers to cause a denial of service (heap-based buffer overflow), or possibly obtain sensitive credential information or execute arbitrary code, via a cr...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2014-0231",
+        "cvss": 5.0,
+        "summary": "The mod_cgid module in the Apache HTTP Server before 2.4.10 does not have a timeout mechanism, which allows remote attackers to cause a denial of service (process hang) via a request to a CGI script that does not read from its stdin file descriptor.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2014-3523",
+        "cvss": 5.0,
+        "summary": "Memory leak in the winnt_accept function in server/mpm/winnt/child.c in the WinNT MPM in the Apache HTTP Server 2.4.x before 2.4.10 on Windows, when the default AcceptFilter is enabled, allows remote attackers to cause a denial of service (memory con...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2014-3583",
+        "cvss": 5.0,
+        "summary": "The handle_headers function in mod_proxy_fcgi.c in the mod_proxy_fcgi module in the Apache HTTP Server 2.4.10 allows remote FastCGI servers to cause a denial of service (buffer over-read and daemon crash) via long response headers.",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "apache http server:2.4.10": {
+    "status": "success",
+    "technology": "Apache HTTP Server",
+    "version": "2.4.10",
+    "cve_count": 6,
+    "cves": [
+      {
+        "id": "CVE-2014-0117",
+        "cvss": 4.3,
+        "summary": "The mod_proxy module in the Apache HTTP Server 2.4.x before 2.4.10, when a reverse proxy is enabled, allows remote attackers to cause a denial of service (child-process crash) via a crafted HTTP Connection header.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2014-0118",
+        "cvss": 4.3,
+        "summary": "The deflate_in_filter function in mod_deflate.c in the mod_deflate module in the Apache HTTP Server before 2.4.10, when request body decompression is enabled, allows remote attackers to cause a denial of service (resource consumption) via crafted req...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2014-0226",
+        "cvss": 6.8,
+        "summary": "Race condition in the mod_status module in the Apache HTTP Server before 2.4.10 allows remote attackers to cause a denial of service (heap-based buffer overflow), or possibly obtain sensitive credential information or execute arbitrary code, via a cr...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2014-0231",
+        "cvss": 5.0,
+        "summary": "The mod_cgid module in the Apache HTTP Server before 2.4.10 does not have a timeout mechanism, which allows remote attackers to cause a denial of service (process hang) via a request to a CGI script that does not read from its stdin file descriptor.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2014-3523",
+        "cvss": 5.0,
+        "summary": "Memory leak in the winnt_accept function in server/mpm/winnt/child.c in the WinNT MPM in the Apache HTTP Server 2.4.x before 2.4.10 on Windows, when the default AcceptFilter is enabled, allows remote attackers to cause a denial of service (memory con...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2014-3583",
+        "cvss": 5.0,
+        "summary": "The handle_headers function in mod_proxy_fcgi.c in the mod_proxy_fcgi module in the Apache HTTP Server 2.4.10 allows remote FastCGI servers to cause a denial of service (buffer over-read and daemon crash) via long response headers.",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "apisix:2.11.0": {
+    "status": "success",
+    "technology": "APISIX",
+    "version": "2.11.0",
+    "cve_count": 1,
+    "cves": [
+      {
+        "id": "CVE-2026-75020",
+        "cvss": 8.1,
+        "summary": "Improper Neutralization of Special Elements used in an LDAP Query ('LDAP Injection') vulnerability in Apache APISIX.\n\nA caller who holds valid credentials for one entry in the LDAP directory can authenticate through APISIX as a consumer mapped to a d...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "apache:2.4.68": {
+    "status": "success",
+    "technology": "Apache",
+    "version": "2.4.68",
+    "cve_count": 6,
+    "cves": [
+      {
+        "id": "CVE-2026-29167",
+        "cvss": 9.8,
+        "summary": "Use After Free vulnerability in Apache HTTP Server with mod_ldap in per-directory configuration\n\nThis issue affects Apache HTTP Server: from 2.4.0 through 2.4.67.\n\nUsers are recommended to upgrade to version 2.4.68, which fixes the issue.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2026-29170",
+        "cvss": 6.1,
+        "summary": "A cross-site scripting vulnerability exists in mod_proxy_ftp's HTML directory list generation in Apache HTTP Server 2.4.67 and earlier when listing FTP directory contents either via forward or reverse proxy configuration.\n\nUsers are recommended to up...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2026-34355",
+        "cvss": 7.5,
+        "summary": "A buffer overflow in mod_proxy_html in Apache HTTP Server 2.4.67 and earlier allows an attack by an untrusted backend.\nUsers are recommended to upgrade to version 2.4.68, which fixes this issue.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2026-34356",
+        "cvss": 7.5,
+        "summary": "Heap-based Buffer Overflow vulnerability in Apache HTTP Server with malicious backend servers and ProxyPassReverseCookie*\n\nThis issue affects Apache HTTP Server: from 2.4.0 through 2.4.67.\n\nUsers are recommended to upgrade to version 2.4.68, which fi...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2026-42535",
+        "cvss": 9.1,
+        "summary": "A path handling issue in mod_dav_fs in Apache 2.4.67 and earlier\u00a0allows a WebDAV content author to directly manipulate trusted DAV property databases, potentially causing child process crashes.\n\nUsers are recommended to upgrade to version 2.4.68, whi...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2026-42536",
+        "cvss": 7.5,
+        "summary": "Heap-based Buffer Overflow vulnerability in Apache HTTP Server with\u00a0mod_xml2enc, xml2StartParse, and untrusted content\n\nThis issue affects Apache HTTP Server: from 2.4.0 through 2.4.67.\n\nUsers are recommended to upgrade to version 2.4.68, which fixes...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "apache http server:2.4.68": {
+    "status": "success",
+    "technology": "Apache HTTP Server",
+    "version": "2.4.68",
+    "cve_count": 6,
+    "cves": [
+      {
+        "id": "CVE-2026-29167",
+        "cvss": 9.8,
+        "summary": "Use After Free vulnerability in Apache HTTP Server with mod_ldap in per-directory configuration\n\nThis issue affects Apache HTTP Server: from 2.4.0 through 2.4.67.\n\nUsers are recommended to upgrade to version 2.4.68, which fixes the issue.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2026-29170",
+        "cvss": 6.1,
+        "summary": "A cross-site scripting vulnerability exists in mod_proxy_ftp's HTML directory list generation in Apache HTTP Server 2.4.67 and earlier when listing FTP directory contents either via forward or reverse proxy configuration.\n\nUsers are recommended to up...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2026-34355",
+        "cvss": 7.5,
+        "summary": "A buffer overflow in mod_proxy_html in Apache HTTP Server 2.4.67 and earlier allows an attack by an untrusted backend.\nUsers are recommended to upgrade to version 2.4.68, which fixes this issue.",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2026-34356",
+        "cvss": 7.5,
+        "summary": "Heap-based Buffer Overflow vulnerability in Apache HTTP Server with malicious backend servers and ProxyPassReverseCookie*\n\nThis issue affects Apache HTTP Server: from 2.4.0 through 2.4.67.\n\nUsers are recommended to upgrade to version 2.4.68, which fi...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2026-42536",
+        "cvss": 7.5,
+        "summary": "Heap-based Buffer Overflow vulnerability in Apache HTTP Server with\u00a0mod_xml2enc, xml2StartParse, and untrusted content\n\nThis issue affects Apache HTTP Server: from 2.4.0 through 2.4.67.\n\nUsers are recommended to upgrade to version 2.4.68, which fixes...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2026-44119",
+        "cvss": 5.5,
+        "summary": "Improper Privilege Management vulnerability in Apache HTTP Server 2.4.67 and earlier allows local .htaccess authors to read files with the privileges of the httpd user.\n\nThis issue affects Apache HTTP Server: from through 2.4.67.\n\nUsers are recommend...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "php:8.3.35": {
+    "status": "success",
+    "technology": "PHP",
+    "version": "8.3.35",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2025-1218",
+        "cvss": "MEDIUM",
+        "summary": "The version of PHP installed on the remote host is prior to 8.3.35. It is, therefore, affected by multiplevulnerabilities as referenced in the Version 8.3.35 advisory. Debian Linux - php8.2 - None php8.4 - None (CVE-2025-1218, CVE-2025-14181, CVE-...",
+        "url": "https://vulners.com/nessus/PHP_8_3_35.NASL"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Php in the CVE database",
+        "url": "https://app.opencve.io/cve/?vendor=php"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Multiple vulnerabilities across several PHP versions allow remote attackers to cause denial-of-service, access sensitive data, and compromise data integrity.",
+        "url": "https://feed.craftedsignal.io/briefs/2026-09-php-vulnerabilities/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "jquery migrate:3.4.1": {
+    "status": "success",
+    "technology": "jQuery Migrate",
+    "version": "3.4.1",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for npm package jquery-migrate 3.4.1",
+        "url": "https://security.snyk.io/package/npm/jquery-migrate/3.4.1"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Jquery in the CVE database",
+        "url": "https://app.opencve.io/cve/?vendor=jquery"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "List of known security vulnerabilities in jQuery 3.4.1, including CVE and CWE identifiers, severity, exploit and KEV status, first fixed releases, and related security bulletins.",
+        "url": "https://www.cybersecurity-help.cz/vdb/soft/jquery/jquery/3.4.1/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "jquery:2.2.4": {
+    "status": "success",
+    "technology": "jQuery",
+    "version": "2.2.4",
+    "cve_count": 0,
+    "cves": [],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "public,:max-age=0": {
+    "status": "success",
+    "technology": "public,",
+    "version": "max-age=0",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "At cve.org, we provide the authoritative reference method for publicly known information-security vulnerabilities and exposures",
+        "url": "https://www.cve.org/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "A free CVE feed for agents: a public vulnerability feed as RSS, Atom, JSON Feed and MCP.",
+        "url": "https://cve.now/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues in the CVE database",
+        "url": "https://app.opencve.io/cve/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 13:35:25 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 13",
+    "version": "35:25 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Current cybersecurity intelligence for October 27, 2026, led by CVE-2026-109618: PHP Memory Corruption Vulnerability and CVE-2026-109619: PHP Stale Internal R...",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 07:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "7 actively exploited vulnerabilities and 27 additional critical issues and 88 high priority updates for October 27, 2026",
+        "url": "https://cvebrief.com/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 15:00:49 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 15",
+    "version": "00:49 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Current cybersecurity intelligence for October 27, 2026, led by CVE-2026-109618: PHP Memory Corruption Vulnerability and CVE-2026-109619: PHP Stale Internal R...",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "On October 21, the PHP Foundation announced the availability of a Critical PHP Security release addressing two critical vulnerabilities: CVE-2026-109618 - RCE via OOM corruption CVE-2026-109619 - RCE via stale global state For information about these",
+        "url": "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-php-october26-Jj384Daq"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 07:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 15:33:03 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 15",
+    "version": "33:03 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Current cybersecurity intelligence for October 27, 2026, led by CVE-2026-109618: PHP Memory Corruption Vulnerability and CVE-2026-109619: PHP Stale Internal R...",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 07:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "On 21 October 2026, the PHP development team released emergency security updates addressing two critical vulnerabilities, CVE-2026-109618 and CVE-2026-109619, collectively known as PHP2Shell. The vulnerabilities affected the core PHP interpreter and ",
+        "url": "https://en.wikipedia.org/wiki/Black_October_(information_security)"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 16:25:13 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 16",
+    "version": "25:13 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Current cybersecurity intelligence for October 27, 2026, led by CVE-2026-109618: PHP Memory Corruption Vulnerability and CVE-2026-109619: PHP Stale Internal R...",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "CVE-2026-96951",
+        "cvss": "MEDIUM",
+        "summary": "October 2026 Patch Tuesday fixes 1,407 CVEs, including exploited Windows Shell MotW bypass CVE-2026-96951. Key Critical RCE and end-of-support notes.",
+        "url": "https://www.secpod.com/learn/security-research/two-zero-days-1-407-microsoft-flaws-fixed-october-2026-patch-tuesday-delivers-a-massive-update"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 16:32:36 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 16",
+    "version": "32:36 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "A continuously updated operational brief built from current government, vulnerability-database, open-source, and vendor security advisories. As of October 27, 2026 9:30 pm IST, this edition tracks 16 prioritized developments, including 2 known-exploi",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Checked Oct 27, 2026, 16:00 UTC CISA last added a CVE yesterday. CISA KEV. Observed subtotal: 309. 367/367 days covered. Busiest available period: Apr 20, 2026 UTC: 8. Checked Oct 27, 2026, 16:00 UTC Live incidents by stack Checked Oct 27, 2026, 16:0",
+        "url": "https://cveboard.org/"
+      },
+      {
+        "id": "CVE-2026-96951",
+        "cvss": "MEDIUM",
+        "summary": "October 2026 Patch Tuesday fixes 1,407 CVEs, including exploited Windows Shell MotW bypass CVE-2026-96951. Key Critical RCE and end-of-support notes.",
+        "url": "https://www.secpod.com/learn/security-research/two-zero-days-1-407-microsoft-flaws-fixed-october-2026-patch-tuesday-delivers-a-massive-update"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 16:37:35 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 16",
+    "version": "37:35 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE Brief for Tuesday, October 27, 2026. 7 actively exploited, 27 critical, 88 high priority vulnerabilities. Curated analysis with remediation guidance for security professionals.",
+        "url": "https://cvebrief.com/archive/2026/10/27/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "A continuously updated operational brief built from current government, vulnerability-database, open-source, and vendor security advisories. As of October 27, 2026 9:30 pm IST, this edition tracks 16 prioritized developments, including 2 known-exploi",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 16:42:53 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 16",
+    "version": "42:53 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "A continuously updated operational brief built from current government, vulnerability-database, open-source, and vendor security advisories. As of October 27, 2026 9:30 pm IST, this edition tracks 16 prioritized developments, including 2 known-exploi",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "CVE-2026-109619",
+        "cvss": "MEDIUM",
+        "summary": "As of October 27, 2026, Senserva tracks 15,512 Microsoft and CISA KEV CVEs: 1,758 confirmed exploited in the wild and 1,845 rated Critical Severity. CISA confirmed 9 newly exploited in the last 7 days, led by CVE-2026-109619 (Php, EPSS 100%).",
+        "url": "https://senserva.com/microsoft-cve-vulnerability-management.html"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 16:46:52 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 16",
+    "version": "46:52 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Current cybersecurity intelligence for October 27, 2026, led by CVE-2026-109618: PHP Memory Corruption Vulnerability and CVE-2026-109619: PHP Stale Internal R...",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "As part of Cisco&#x27;s ongoing commitment to proactive security and product quality, engineering teams for Cisco Emergency Responder, Cisco Prime Collaboration Deployment, Cisco Unified Communications Manager (Unified CM), Cisco Unified Communicatio",
+        "url": "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-voice-hardening-twgbH9e3"
+      },
+      {
+        "id": "CVE-2026-96951",
+        "cvss": "MEDIUM",
+        "summary": "October 2026 Patch Tuesday fixes 1,407 CVEs, including exploited Windows Shell MotW bypass CVE-2026-96951. Key Critical RCE and end-of-support notes.",
+        "url": "https://www.secpod.com/learn/security-research/two-zero-days-1-407-microsoft-flaws-fixed-october-2026-patch-tuesday-delivers-a-massive-update"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 17:00:21 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 17",
+    "version": "00:21 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Current cybersecurity intelligence for October 27, 2026, led by CVE-2026-109618: PHP Memory Corruption Vulnerability and CVE-2026-109619: PHP Stale Internal R...",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Advisory: eMudhra Intermediate CA Certificates Compromised High Updated \u2014 Article Version 1 Product Family Sophos UTM Sophos ZTNA Sophos Firewall Publication ID sophos-sa-20261027-emudhra First Published Tue, 2026 Oct 27 - 13:00 Workaround Yes Show m",
+        "url": "https://www.sophos.com/en-us/security-advisories"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "PHP2Shell, PwnEscape, eMudhra, tensorlake, IDCF Cloud and edge zero days: what happened in October 2026, what to do now and which practices helped.",
+        "url": "https://safeguard.sh/resources/blog/october-2026-security-incidents-what-would-have-helped"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 17:05:39 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 17",
+    "version": "05:39 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE Brief for Tuesday, October 27, 2026. 7 actively exploited, 27 critical, 88 high priority vulnerabilities. Curated analysis with remediation guidance for security professionals.",
+        "url": "https://cvebrief.com/archive/2026/10/27/"
+      },
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Current cybersecurity intelligence for October 27, 2026, led by CVE-2026-109618: PHP Memory Corruption Vulnerability and CVE-2026-109619: PHP Stale Internal R...",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 17:08:51 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 17",
+    "version": "08:51 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Current cybersecurity intelligence for October 27, 2026, led by CVE-2026-109618: PHP Memory Corruption Vulnerability and CVE-2026-109619: PHP Stale Internal R...",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "As part of Cisco&#x27;s ongoing commitment to proactive security and product quality, engineering teams conducted a comprehensive internal security review. This review resulted in software hardening releases that address multiple internally discovere",
+        "url": "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-meraki-os-drbEX9GH"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 17:16:17 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 17",
+    "version": "16:17 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "A continuously updated operational brief built from current government, vulnerability-database, open-source, and vendor security advisories. As of October 27, 2026 9:00 pm IST, this edition tracks 16 prioritized developments, including 2 known-exploi",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CISA KEV 17 exploited in the wild GitHub advisories 732 critical Have I Been Pwned 3 breaches Source history Historical CVE catalogue Source trends Discover reports 754 live incidents, 17 exploited in the wild, 402 with no fixed version listed. Check",
+        "url": "https://cveboard.org/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 18:01:55 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 18",
+    "version": "01:55 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Current cybersecurity intelligence for October 27, 2026, led by CVE-2026-109618: PHP Memory Corruption Vulnerability and CVE-2026-109619: PHP Stale Internal R...",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Complete list of CVE vulnerabilities from 2026 with severity scores and exploit data.",
+        "url": "https://www.strix.ai/cve/year/2026"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 18:05:20 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 18",
+    "version": "05:20 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Current cybersecurity intelligence for October 27, 2026, led by CVE-2026-109618: PHP Memory Corruption Vulnerability and CVE-2026-109619: PHP Stale Internal R...",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "10 CVEs added to the CISA KEV catalog in the last 7 days, updated October 27, 2026. CVSS, EPSS, ransomware use, and the Senserva AI read on each.",
+        "url": "https://senserva.com/exploited-this-week.html"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 18:07:40 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 18",
+    "version": "07:40 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Current cybersecurity intelligence for October 27, 2026, led by CVE-2026-109618: PHP Memory Corruption Vulnerability and CVE-2026-109619: PHP Stale Internal R...",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "7 actively exploited vulnerabilities and 27 additional critical issues and 88 high priority updates for October 27, 2026",
+        "url": "https://cvebrief.com/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "text:html;charset=utf-8": {
+    "status": "success",
+    "technology": "text",
+    "version": "html;charset=utf-8",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security Advisory Description NGINX Plus and NGINX Open Source have a vulnerability in the ngx_http_charset_module module. When content is served or proxied through a location block with both source_charset utf-8; and a charset directive (for example",
+        "url": "https://my.f5.com/manage/s/article/K000161585"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "At cve.org, we provide the authoritative reference method for publicly known information-security vulnerabilities and exposures",
+        "url": "https://www.cve.org/"
+      },
+      {
+        "id": "CVE-2026-48142",
+        "cvss": "MEDIUM",
+        "summary": "To mitigate this issue, avoid configuring NGINX with both `source_charset utf-8;` and an additional `charset` directive within the same location block in the `ngx_http_charset_module`. If these directives are not essential for your NGINX deployment, ",
+        "url": "https://access.redhat.com/security/cve/cve-2026-48142"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
   "mockservice:1.2.3": {
     "status": "success",
     "technology": "MockService",
     "version": "1.2.3",
+    "cve_count": 0,
+    "cves": [],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 21:38:20 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 21",
+    "version": "38:20 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "On October 21, the PHP Foundation announced the availability of a Critical PHP Security release addressing two critical vulnerabilities: CVE-2026-109618 - RCE via OOM corruption CVE-2026-109619 - RCE via stale global state For information about these",
+        "url": "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-php-october26-Jj384Daq"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Checked Oct 27, 2026, 21:00 UTC CISA last added a CVE today. CISA KEV. Observed subtotal: 311. 367/367 days covered. Busiest available period: Apr 20, 2026 UTC: 8. Checked Oct 27, 2026, 21:00 UTC Live incidents by stack Checked Oct 27, 2026, 21:00 UT",
+        "url": "https://cveboard.org/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 22:15:40 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 22",
+    "version": "15:40 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "7 actively exploited vulnerabilities and 27 additional critical issues and 88 high priority updates for October 27, 2026",
+        "url": "https://cvebrief.com/"
+      },
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Follow us Published: Oct 21, 2026 19:42 EDT Updated: Oct 27, 2026 10:40 EDT 18 min read Featured azure security chainguard cve-2026-109618 php security php2shell remote code execution",
+        "url": "https://windowsforum.com/news/php2shell-rce-flaws-patch-cve-2026-109618-and-cve-2026-109619-on-php-servers-megathread.449456/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 22:25:48 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 22",
+    "version": "25:48 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Critical security vulnerabilities, curated daily for security professionals. Get actionable CVE intelligence without the noise.",
+        "url": "https://cvebrief.com/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Latest security advisories See all Adobe Adobe Patch Day 2026-10-27: 9 critical vulnerabilities amid 12 CVEs Published on Oct 27, 2026 Apple Apple Security Release 2026-10-26: 10 critical vulnerabilities amid 329 CVEs Published on Oct 26, 2026 Apache",
+        "url": "https://feedly.com/cve"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 22:29:35 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 22",
+    "version": "29:35 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "7 actively exploited vulnerabilities and 27 additional critical issues and 88 high priority updates for October 27, 2026",
+        "url": "https://cvebrief.com/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Latest security advisories See all Adobe Adobe Patch Day 2026-10-27: 9 critical vulnerabilities amid 12 CVEs Published on Oct 27, 2026 Apple Apple Security Release 2026-10-26: 10 critical vulnerabilities amid 329 CVEs Published on Oct 26, 2026 Apache",
+        "url": "https://feedly.com/cve"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 22:29:56 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 22",
+    "version": "29:56 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Advisory: eMudhra Intermediate CA Certificates Compromised High Updated Oct 27, 2026 Article Version 1 Product Family",
+        "url": "https://www.sophos.com/en-us/security-advisories"
+      },
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "On 21 October 2026, the PHP development team released emergency security updates addressing two critical vulnerabilities, CVE-2026-109618 and CVE-2026-109619, collectively known as PHP2Shell. The vulnerabilities affected the core PHP interpreter and ",
+        "url": "https://en.wikipedia.org/wiki/Black_October_(information_security)"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 22:32:53 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 22",
+    "version": "32:53 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "On 21 October 2026, the PHP development team released emergency security updates addressing two critical vulnerabilities, CVE-2026-109618 and CVE-2026-109619, collectively known as PHP2Shell. The vulnerabilities affected the core PHP interpreter and ",
+        "url": "https://en.wikipedia.org/wiki/Black_October_(information_security)"
+      },
+      {
+        "id": "CVE-2026-115413",
+        "cvss": "MEDIUM",
+        "summary": "CVE-2026-115413 Read the vendor advisory \u2192 Palo Alto Networks Security Advisories CVE-2026-109618 Updated Oct 27, 2026 Critical CVSS 9.2",
+        "url": "https://securityalert.ai/advisories"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 22:46:51 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 22",
+    "version": "46:51 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "On 21 October 2026, the PHP development team released emergency security updates addressing two critical vulnerabilities, CVE-2026-109618 and CVE-2026-109619, collectively known as PHP2Shell. The vulnerabilities affected the core PHP interpreter and ",
+        "url": "https://en.wikipedia.org/wiki/Black_October_(information_security)"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Advisory: eMudhra Intermediate CA Certificates Compromised High Updated Oct 27, 2026 Article Version 1 Product Family",
+        "url": "https://www.sophos.com/en-us/security-advisories"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 22:51:20 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 22",
+    "version": "51:20 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "These vulnerabilities are being referenced as PHP2shell. For information about Splunk products and offerings, see Vulnerabilities in PHP (CVE-2026-109618, CVE-2026-109619) on Splunk Products - October 2026. Important: If a product is not listed withi",
+        "url": "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-php-october26-Jj384Daq?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Vulnerabilities%20in%20PHP%20Affecting%20Cisco%20Products:%20October%202026%26vs_k=1"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Advisory: eMudhra Intermediate CA Certificates Compromised High Updated Oct 27, 2026 Article Version 1 Product Family",
+        "url": "https://www.sophos.com/en-us/security-advisories"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 22:53:03 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 22",
+    "version": "53:03 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "On 21 October 2026, the PHP development team released emergency security updates addressing two critical vulnerabilities, CVE-2026-109618 and CVE-2026-109619, collectively known as PHP2Shell. The vulnerabilities affected the core PHP interpreter and ",
+        "url": "https://en.wikipedia.org/wiki/Black_October_(information_security)"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Advisory: eMudhra Intermediate CA Certificates Compromised High Updated Oct 27, 2026 Article Version 1 Product Family",
+        "url": "https://www.sophos.com/en-us/security-advisories"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 23:00:31 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 23",
+    "version": "00:31 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Latest security advisories See all Adobe Adobe Patch Day 2026-10-27: 9 critical vulnerabilities amid 12 CVEs Published on Oct 27, 2026 Apple Apple Security Release 2026-10-26: 10 critical vulnerabilities amid 329 CVEs Published on Oct 26, 2026 Apache",
+        "url": "https://feedly.com/cve"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore major October 2026 cybersecurity incidents, including data breaches, supply chain attacks and critical vulnerabilities, with timelines and analysis.",
+        "url": "https://www.unosecur.com/blog/october-2026-cybersecurity-incidents"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "text:html;charset=UTF-8": {
+    "status": "success",
+    "technology": "text",
+    "version": "html;charset=UTF-8",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security Advisory Description NGINX Plus and NGINX Open Source have a vulnerability in the ngx_http_charset_module module. When content is served or proxied through a location block with both source_charset utf-8; and a charset directive (for example",
+        "url": "https://my.f5.com/manage/s/article/K000161585"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "At cve.org, we provide the authoritative reference method for publicly known information-security vulnerabilities and exposures",
+        "url": "https://www.cve.org/SiteSearch"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues in the CVE database",
+        "url": "https://app.opencve.io/cve/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 23:30:48 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 23",
+    "version": "30:48 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "7 actively exploited vulnerabilities and 27 additional critical issues and 88 high priority updates for October 27, 2026",
+        "url": "https://cvebrief.com/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "First Published:Tue, 27 Oct 2026 13:00:00 GMT",
+        "url": "https://www.sophos.com/en-us/security-advisories/feed"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 23:41:51 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 23",
+    "version": "41:51 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Complete list of CVE vulnerabilities from 2026 with severity scores and exploit data.",
+        "url": "https://www.strix.ai/cve/year/2026"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Latest security advisories See all Adobe Adobe Patch Day 2026-10-27: 9 critical vulnerabilities amid 12 CVEs Published on Oct 27, 2026 Apple Apple Security Release 2026-10-26: 10 critical vulnerabilities amid 329 CVEs Published on Oct 26, 2026 Apache",
+        "url": "https://feedly.com/cve"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 23:45:48 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 23",
+    "version": "45:48 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Checked Oct 27, 2026, 23:30 UTC CISA last added a CVE today. CISA KEV. Observed subtotal: 311. 367/367 days covered. Busiest available period: Apr 20, 2026 UTC: 8. Checked Oct 27, 2026, 23:30 UTC Live incidents by stack Checked Oct 27, 2026, 23:30 UT",
+        "url": "https://cveboard.org/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "On 21 October 2026, the PHP development team released emergency security updates addressing two critical vulnerabilities, CVE-2026-109618 and CVE-2026-109619, collectively known as PHP2Shell. The vulnerabilities affected the core PHP interpreter and ",
+        "url": "https://en.wikipedia.org/wiki/Black_October_(information_security)"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 23:47:14 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 23",
+    "version": "47:14 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "7 actively exploited vulnerabilities and 27 additional critical issues and 88 high priority updates for October 27, 2026",
+        "url": "https://cvebrief.com/"
+      },
+      {
+        "id": "CVE-2026-115413",
+        "cvss": "MEDIUM",
+        "summary": "CVE-2026-115413 Read the vendor advisory \u2192 Palo Alto Networks Security Advisories CVE-2026-109618 Updated Oct 27, 2026 Critical CVSS 9.2",
+        "url": "https://securityalert.ai/advisories"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "tue, 27 oct 2026 23:51:22 GMT": {
+    "status": "success",
+    "technology": "tue, 27 oct 2026 23",
+    "version": "51:22 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "7 actively exploited vulnerabilities and 27 additional critical issues and 88 high priority updates for October 27, 2026",
+        "url": "https://cvebrief.com/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "On 21 October 2026, the PHP development team released emergency security updates addressing two critical vulnerabilities, CVE-2026-109618 and CVE-2026-109619, collectively known as PHP2Shell. The vulnerabilities affected the core PHP interpreter and ",
+        "url": "https://en.wikipedia.org/wiki/Black_October_(information_security)"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "application:json;charset=UTF-8": {
+    "status": "success",
+    "technology": "application",
+    "version": "json;charset=UTF-8",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-54911",
+        "cvss": "MEDIUM",
+        "summary": "Conclusion In summary, the vulnerability identified as CVE-2026-54911 in the UltraJSON package can lead to serious data integrity issues due to improper handling of malformed UTF-8 byte sequences. It is crucial to upgrade to version 5.13.0 or later t",
+        "url": "https://vulert.com/vuln-db/CVE-2026-54911"
+      },
+      {
+        "id": "CVE-2026-54911",
+        "cvss": "MEDIUM",
+        "summary": "Technical Details for CVE-2026-54911 Vulnerability Analysis UltraJSON exposes a reject_bytes parameter that, when set to False, allows the encoder to accept bytes input and emit a JSON string. The encoder assumes the input is well-formed UTF-8 but do",
+        "url": "https://www.sentinelone.com/vulnerability-database/cve-2026-54911/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "When set, they may accept malformed or truncated UTF-8 byte sequences, silently rewriting them into different Unicode characters instead of rejecting them. This leads to input validation bypass and data integrity issues. This vulnerability is fixed i",
+        "url": "https://www.ibm.com/support/pages/security-bulletinultrajson-malformed-utf-8-byte-sequence-vulnerability-1"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "wed, 28 oct 2026 00:51:32 GMT": {
+    "status": "success",
+    "technology": "wed, 28 oct 2026 00",
+    "version": "51:32 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "A continuously updated operational brief built from current government, vulnerability-database, open-source, and vendor security advisories. As of October 28, 2026 4:00 am IST, this edition tracks 16 prioritized developments, including 4 known-exploi",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "As part of Cisco&#x27;s ongoing commitment to proactive security and product quality, engineering teams conducted a comprehensive internal security review. This review resulted in software hardening releases that address multiple internally discovere",
+        "url": "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-meraki-os-drbEX9GH"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "The flaws CISA confirmed under active attack in October 2026, from Citrix and Ivanti gateways to backup and media servers, and the patch windows that make sense for a hosting operation.",
+        "url": "https://www.serverpals.com/article/october-2026-exploited-vulnerabilities/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "wed, 28 oct 2026 00:57:36 GMT": {
+    "status": "success",
+    "technology": "wed, 28 oct 2026 00",
+    "version": "57:36 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "A continuously updated operational brief built from current government, vulnerability-database, open-source, and vendor security advisories. As of October 28, 2026 4:00 am IST, this edition tracks 16 prioritized developments, including 4 known-exploi",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "As part of Cisco&#x27;s ongoing commitment to proactive security and product quality, engineering teams conducted a comprehensive internal security review. This review resulted in software hardening releases that address multiple internally discovere",
+        "url": "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-meraki-os-drbEX9GH"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "The flaws CISA confirmed under active attack in October 2026, from Citrix and Ivanti gateways to backup and media servers, and the patch windows that make sense for a hosting operation.",
+        "url": "https://www.serverpals.com/article/october-2026-exploited-vulnerabilities/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "wed, 28 oct 2026 01:05:52 GMT": {
+    "status": "success",
+    "technology": "wed, 28 oct 2026 01",
+    "version": "05:52 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Current cybersecurity intelligence for October 28, 2026, led by CVE-2026-109618: PHP Memory Corruption Vulnerability and CVE-2026-111497: Google Brotli Unchec...",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "The flaws CISA confirmed under active attack in October 2026, from Citrix and Ivanti gateways to backup and media servers, and the patch windows that make sense for a hosting operation.",
+        "url": "https://www.serverpals.com/article/october-2026-exploited-vulnerabilities/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "At cve.org, we provide the authoritative reference method for publicly known information-security vulnerabilities and exposures",
+        "url": "https://www.cve.org/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "wed, 28 oct 2026 01:29:14 GMT": {
+    "status": "success",
+    "technology": "wed, 28 oct 2026 01",
+    "version": "29:14 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Current cybersecurity intelligence for October 28, 2026, led by CVE-2026-109618: PHP Memory Corruption Vulnerability and CVE-2026-111497: Google Brotli Unchec...",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE &amp; Vulnerability Tracker What&#x27;s being exploited right now, and the latest critical vulnerabilities. Updated Oct 27, 2026 09:34 UTC \u00b7 updates hourly",
+        "url": "https://www.techtimes.com/cve-tracker"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "At cve.org, we provide the authoritative reference method for publicly known information-security vulnerabilities and exposures",
+        "url": "https://www.cve.org/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "wed, 28 oct 2026 01:29:30 GMT": {
+    "status": "success",
+    "technology": "wed, 28 oct 2026 01",
+    "version": "29:30 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "A continuously updated operational brief built from current government, vulnerability-database, open-source, and vendor security advisories. As of October 28, 2026 6:30 am IST, this edition tracks 16 prioritized developments, including 4 known-exploi",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "On 21 October 2026, the PHP development team released emergency security updates addressing two critical vulnerabilities, CVE-2026-109618 and CVE-2026-109619, collectively known as PHP2Shell. The vulnerabilities affected the core PHP interpreter and ",
+        "url": "https://en.wikipedia.org/wiki/Black_October_(information_security)"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore major October 2026 cybersecurity incidents, including data breaches, supply chain attacks and critical vulnerabilities, with timelines and analysis.",
+        "url": "https://www.unosecur.com/blog/october-2026-cybersecurity-incidents"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "wed, 28 oct 2026 01:35:50 GMT": {
+    "status": "success",
+    "technology": "wed, 28 oct 2026 01",
+    "version": "35:50 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Current cybersecurity intelligence for October 28, 2026, led by CVE-2026-109618: PHP Memory Corruption Vulnerability and CVE-2026-111497: Google Brotli Unchec...",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "On 21 October 2026, the PHP development team released emergency security updates addressing two critical vulnerabilities, CVE-2026-109618 and CVE-2026-109619, collectively known as PHP2Shell. The vulnerabilities affected the core PHP interpreter and ",
+        "url": "https://en.wikipedia.org/wiki/Black_October_(information_security)"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "At cve.org, we provide the authoritative reference method for publicly known information-security vulnerabilities and exposures",
+        "url": "https://www.cve.org/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "wed, 28 oct 2026 02:05:52 GMT": {
+    "status": "success",
+    "technology": "wed, 28 oct 2026 02",
+    "version": "05:52 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Current cybersecurity intelligence for October 28, 2026, led by CVE-2026-109618: PHP Memory Corruption Vulnerability and CVE-2026-111497: Google Brotli Unchec...",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "At cve.org, we provide the authoritative reference method for publicly known information-security vulnerabilities and exposures",
+        "url": "https://www.cve.org/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "The flaws CISA confirmed under active attack in October 2026, from Citrix and Ivanti gateways to backup and media servers, and the patch windows that make sense for a hosting operation.",
+        "url": "https://www.serverpals.com/article/october-2026-exploited-vulnerabilities/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "wed, 28 oct 2026 02:06:09 GMT": {
+    "status": "success",
+    "technology": "wed, 28 oct 2026 02",
+    "version": "06:09 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Current cybersecurity intelligence for October 28, 2026, led by CVE-2026-109618: PHP Memory Corruption Vulnerability and CVE-2026-111497: Google Brotli Unchec...",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Complete list of CVE vulnerabilities from 2026 with severity scores and exploit data.",
+        "url": "https://www.strix.ai/cve/year/2026"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "At cve.org, we provide the authoritative reference method for publicly known information-security vulnerabilities and exposures",
+        "url": "https://www.cve.org/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "wed, 28 oct 2026 06:47:54 GMT": {
+    "status": "success",
+    "technology": "wed, 28 oct 2026 06",
+    "version": "47:54 GMT",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "Current cybersecurity intelligence for October 28, 2026, led by CVE-2026-109618: PHP Memory Corruption Vulnerability and CVE-2026-111497: Google Brotli Unchec...",
+        "url": "https://infosecnexus.com/live-cybersecurity-brief/"
+      },
+      {
+        "id": "CVE-2026-109618",
+        "cvss": "MEDIUM",
+        "summary": "On 21 October 2026, the PHP development team released emergency security updates addressing two critical vulnerabilities, CVE-2026-109618 and CVE-2026-109619, collectively known as PHP2Shell. The vulnerabilities affected the core PHP interpreter and ",
+        "url": "https://en.wikipedia.org/wiki/Black_October_(information_security)"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "The flaws CISA confirmed under active attack in October 2026, from Citrix and Ivanti gateways to backup and media servers, and the patch windows that make sense for a hosting operation.",
+        "url": "https://www.serverpals.com/article/october-2026-exploited-vulnerabilities/"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "apache:2.4.7": {
+    "status": "success",
+    "technology": "Apache",
+    "version": "2.4.7",
+    "cve_count": 4,
+    "cves": [
+      {
+        "id": "CVE-2012-2378",
+        "cvss": 4.3,
+        "summary": "Apache CXF 2.4.5 through 2.4.7, 2.5.1 through 2.5.3, and 2.6.x before 2.6.1, does not properly enforce child policies of a WS-SecurityPolicy 1.1 SupportingToken policy on the client side, which allows remote attackers to bypass the (1) AlgorithmSuite...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2016-6814",
+        "cvss": 9.8,
+        "summary": "When an application with unsupported Codehaus versions of Groovy from 1.7.0 to 2.4.3, Apache Groovy 2.4.4 to 2.4.7 on classpath uses standard Java serialization mechanisms, e.g. to communicate between servers or to store local data, it was possible f...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2021-44224",
+        "cvss": 8.2,
+        "summary": "A crafted URI sent to httpd configured as a forward proxy (ProxyRequests on) can cause a crash (NULL pointer dereference) or, for configurations mixing forward and reverse proxy declarations, can allow for requests to be directed to a declared Unix D...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2025-66200",
+        "cvss": 5.4,
+        "summary": "mod_userdir+suexec bypass via AllowOverride FileInfo vulnerability in Apache HTTP Server. Users with access to use the RequestHeader directive in htaccess can cause some CGI scripts to run under an unexpected userid.\n\nThis issue affects Apache HTTP S...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "apache http server:2.4.7": {
+    "status": "success",
+    "technology": "Apache HTTP Server",
+    "version": "2.4.7",
+    "cve_count": 2,
+    "cves": [
+      {
+        "id": "CVE-2021-44224",
+        "cvss": 8.2,
+        "summary": "A crafted URI sent to httpd configured as a forward proxy (ProxyRequests on) can cause a crash (NULL pointer dereference) or, for configurations mixing forward and reverse proxy declarations, can allow for requests to be directed to a declared Unix D...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2025-66200",
+        "cvss": 5.4,
+        "summary": "mod_userdir+suexec bypass via AllowOverride FileInfo vulnerability in Apache HTTP Server. Users with access to use the RequestHeader directive in htaccess can cause some CGI scripts to run under an unexpected userid.\n\nThis issue affects Apache HTTP S...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "php:5.5.9": {
+    "status": "success",
+    "technology": "PHP",
+    "version": "5.5.9",
+    "cve_count": 5,
+    "cves": [
+      {
+        "id": "CVE-2013-7226",
+        "cvss": 6.8,
+        "summary": "Integer overflow in the gdImageCrop function in ext/gd/gd.c in PHP 5.5.x before 5.5.9 allows remote attackers to cause a denial of service (application crash) or possibly have unspecified other impact via an imagecrop function call with a large x dim...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2013-7327",
+        "cvss": 6.8,
+        "summary": "The gdImageCrop function in ext/gd/gd.c in PHP 5.5.x before 5.5.9 does not check return values, which allows remote attackers to cause a denial of service (application crash) or possibly have unspecified other impact via invalid imagecrop arguments t...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2013-7328",
+        "cvss": 5.8,
+        "summary": "Multiple integer signedness errors in the gdImageCrop function in ext/gd/gd.c in PHP 5.5.x before 5.5.9 allow remote attackers to cause a denial of service (application crash) or obtain sensitive information via an imagecrop function call with a nega...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2014-2020",
+        "cvss": 5.0,
+        "summary": "ext/gd/gd.c in PHP 5.5.x before 5.5.9 does not check data types, which might allow remote attackers to obtain sensitive information by using a (1) string or (2) array data type in place of a numeric data type, as demonstrated by an imagecrop function...",
+        "is_cisa_kev": false
+      },
+      {
+        "id": "CVE-2014-125113",
+        "cvss": "N/A",
+        "summary": "An unrestricted file upload vulnerability exists in Dell (acquired by Quest) KACE K1000 System Management Appliance version 5.0 - 5.3, 5.4 prior to 5.4.76849, and 5.5 prior to 5.5.90547 in the download_agent.php endpoint. An attacker can upload arbit...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "openresty:1.27.1.2": {
+    "status": "success",
+    "technology": "openresty",
+    "version": "1.27.1.2",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Openresty in the CVE database",
+        "url": "https://app.opencve.io/cve/?vendor=openresty"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security scan of openresty/openresty:latest Docker image: 1 critical, 56 high, 87 medium CVEs. Full CVE breakdown by severity with threat score and last-scanned date.",
+        "url": "https://baseimage.io/docker-security-scanner/report/openresty/openresty/latest"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Docker image scan results for openresty/openresty:1.27.1.2-5-alpine. See all known vulnerabilities found by our Docker image vulnerability scanner.",
+        "url": "https://sliplane.io/tools/cve/openresty/openresty:1.27.1.2-5-alpine"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "angularjs:1.3.8": {
+    "status": "success",
+    "technology": "AngularJS",
+    "version": "1.3.8",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Angularjs in the CVE database",
+        "url": "https://app.opencve.io/cve/?vendor=angularjs"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Angular.js in the CVE database",
+        "url": "https://app.opencve.io/cve/?product=angular.js&vendor=angularjs"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for npm package angular 1.3.8",
+        "url": "https://security.snyk.io/package/npm/angular/1.3.8"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "bootstrap:3.3.2": {
+    "status": "success",
+    "technology": "Bootstrap",
+    "version": "3.3.2",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for npm package bootstrap 3.3.2",
+        "url": "https://security.snyk.io/package/npm/bootstrap/3.3.2"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "List of known security vulnerabilities in Bootstrap Bootstrap 3.3.2",
+        "url": "https://www.cybersecurity-help.cz/vdb/soft/twbs/bootstrap/3.3.2/"
+      },
+      {
+        "id": "CVE-2018-14041",
+        "cvss": "MEDIUM",
+        "summary": "In Bootstrap 3.x before 3.4.0 and 4.x-beta before 4.0.0-beta.2, XSS is possible in the data-target attribute, a different vulnerability than CVE-2018-14041. Mend Note: The description of this vulnerability differs from MITRE.",
+        "url": "https://github.com/MidnightBSD/security-advisory/issues/483"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "jquery ui:1.10.4": {
+    "status": "success",
+    "technology": "jQuery UI",
+    "version": "1.10.4",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Jquery Ui in the CVE database",
+        "url": "https://app.opencve.io/cve/?product=jquery_ui&vendor=jqueryui"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for npm package jquery-ui 1.10.4",
+        "url": "https://security.snyk.io/package/npm/jquery-ui/1.10.4"
+      },
+      {
+        "id": "CVE-2022-31160",
+        "cvss": "MEDIUM",
+        "summary": "The below vulnerabilities of jQuery UI - v1.10.4 CVE-2022-31160 CVE-2021-41182 CVE-2021-41183 CVE-2021-41184 CVE-2016-7103 Have been fixed in Clarity 16.1.0 with code updates to jQuery UI - v1.10.4 (same version library) No further action is required",
+        "url": "https://knowledge.broadcom.com/external/article/231072/javascript-library-vulnerabilities-jquer.html"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "jquery:1.11.0": {
+    "status": "success",
+    "technology": "jQuery",
+    "version": "1.11.0",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "List of known security vulnerabilities in jQuery 1.11.0, including CVE and CWE identifiers, severity, exploit and KEV status, first fixed releases, and related security bulletins.",
+        "url": "https://www.cybersecurity-help.cz/vdb/soft/jquery/jquery/1.11.0/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Jquery in the CVE database",
+        "url": "https://app.opencve.io/cve/?product=jquery&vendor=jquery"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for npm package jquery 1.11.0",
+        "url": "https://security.snyk.io/package/npm/jquery/1.11.0"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "wsgiserver:0.2": {
+    "status": "success",
+    "technology": "WSGIServer",
+    "version": "0.2",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2023-41419",
+        "cvss": "MEDIUM",
+        "summary": "Incident Response Assistance and Non-NVD Related Technical Cyber Security Questions: US-CERT Security Operations Center Email: soc@us-cert.gov Phone: 1-888-282-0870",
+        "url": "https://nvd.nist.gov/vuln/detail/cve-2023-41419"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "This is the list of security issues and vulnerability checks that the Invicti web application security scanner has. Therefore when you scan a website, web application or web API (web service) with Invicti, it can be checked for all these type of issu",
+        "url": "https://www.invicti.com/web-vulnerability-scanner/vulnerabilities/version-disclosure-python-wsgiserver"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Vulnerabilities and exploits of wsgiserver 0.2 ... Vulmon Recent Vulnerabilities Research Posts Trends Blog Docs About Contact Vulmon Alerts",
+        "url": "https://vulmon.com/searchpage?q=wsgiserver+0.2"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "bootstrap:4.1.0": {
+    "status": "success",
+    "technology": "Bootstrap",
+    "version": "4.1.0",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for npm package bootstrap 4.1.0",
+        "url": "https://security.snyk.io/package/npm/bootstrap/4.1.0"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "List of known security vulnerabilities in Bootstrap Bootstrap 4.1",
+        "url": "https://www.cybersecurity-help.cz/vdb/soft/twbs/bootstrap/4.1/"
+      },
+      {
+        "id": "CVE-2019-8331",
+        "cvss": "MEDIUM",
+        "summary": "Description In Bootstrap before 3.4.1 and 4.3.x before 4.3.1, XSS is possible in the tooltip or popover data-template attribute.",
+        "url": "https://nvd.nist.gov/vuln/detail/cve-2019-8331"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "bootstrapcdn:4.1.0": {
+    "status": "success",
+    "technology": "BootstrapCDN",
+    "version": "4.1.0",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for npm package bootstrap 4.1.0",
+        "url": "https://security.snyk.io/package/npm/bootstrap/4.1.0"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Bootstrap in the CVE database",
+        "url": "https://app.opencve.io/cve/?product=bootstrap&vendor=getbootstrap"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for npm package bootstrap",
+        "url": "https://security.snyk.io/package/npm/bootstrap"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "popper:1.14.0": {
+    "status": "success",
+    "technology": "Popper",
+    "version": "1.14.0",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "A kickass library to manage your poppers - 1.14.0 - a TypeScript package on npm",
+        "url": "https://libraries.io/npm/popper.js/1.14.0"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "GitHub Advisory Database Security vulnerability database inclusive of CVEs and GitHub originated security advisories from the world of open source software.",
+        "url": "https://github.com/advisories"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for npm package popper.js",
+        "url": "https://security.snyk.io/package/npm/popper.js/versions"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "jquery:3.3.1": {
+    "status": "success",
+    "technology": "jQuery",
+    "version": "3.3.1",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for npm package jquery 3.3.1",
+        "url": "https://security.snyk.io/package/npm/jquery/3.3.1"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "List of known security vulnerabilities in jQuery 3.3.1, including CVE and CWE identifiers, severity, exploit and KEV status, first fixed releases, and related security bulletins.",
+        "url": "https://www.cybersecurity-help.cz/vdb/soft/jquery/jquery/3.3.1/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Jquery in the CVE database",
+        "url": "https://app.opencve.io/cve/?vendor=jquery"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "angular:1.3.8": {
+    "status": "success",
+    "technology": "Angular",
+    "version": "1.3.8",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for npm package angular 1.3.8",
+        "url": "https://security.snyk.io/package/npm/angular/1.3.8"
+      },
+      {
+        "id": "CVE-2024-21490",
+        "cvss": "MEDIUM",
+        "summary": "This affects versions of the package angular from 1.3.0; versions of the package angularjs from 1.3.0. A regular expression used to split the value of the ng-srcset directive is vulnerable to super-linear runtime due to backtracking. With large caref",
+        "url": "https://nvd.nist.gov/vuln/detail/cve-2024-21490"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "CVE is sponsored by the U.S. Department of Homeland Security (DHS) Cybersecurity and Infrastructure Security Agency (CISA) . Copyright \u00a9 1999-2026, The MITRE Corporation .",
+        "url": "https://www.cve.org/CVERecord/SearchResults?query=angular"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "jquery-ui:1.10.4": {
+    "status": "success",
+    "technology": "jQuery-UI",
+    "version": "1.10.4",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Jquery Ui in the CVE database",
+        "url": "https://app.opencve.io/cve/?product=jquery_ui&vendor=jqueryui"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for npm package jquery-ui 1.10.4",
+        "url": "https://security.snyk.io/package/npm/jquery-ui/1.10.4"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Javascript Library Vulnerabilities jQuery UI v1.10.4 Our vulnerability security report has been detected that the Clarity application is using this JavaScript (JS) libraries with vulnerabilities: jQuery UI v1.10.4",
+        "url": "https://knowledge.broadcom.com/external/article/231072/javascript-library-vulnerabilities-jquer.html"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "moment:2.8.4": {
+    "status": "success",
+    "technology": "Moment",
+    "version": "2.8.4",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for npm package moment 2.8.4",
+        "url": "https://security.snyk.io/package/npm/moment/2.8.4"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Momentjs in the CVE database",
+        "url": "https://app.opencve.io/cve/?vendor=momentjs"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for npm package moment",
+        "url": "https://security.snyk.io/package/npm/moment"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "wordpress:7.1.4": {
+    "status": "success",
+    "technology": "WordPress",
+    "version": "7.1.4",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "For more information, please visit the WordPress 7.1.4 HelpHub site. Security updates included in this release The security team would like to thank the following people and organizations for responsibly reporting vulnerabilities, and allowing them t",
+        "url": "https://wordpress.org/news/2026/10/wordpress-7-1-4/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "WordPress 7.0.4 is now available WordPress 7.0.4 is now available which features a security fix. Because this is a security release, it is recommended that you update your sites immediately.",
+        "url": "https://wordpress.org/news/category/security/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Wordpress in the CVE database",
+        "url": "https://app.opencve.io/cve/?product=wordpress&vendor=wordpress"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "jquery:3.2.1": {
+    "status": "success",
+    "technology": "jQuery",
+    "version": "3.2.1",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "List of known security vulnerabilities in jQuery 3.2.1, including CVE and CWE identifiers, severity, exploit and KEV status, first fixed releases, and related security bulletins.",
+        "url": "https://www.cybersecurity-help.cz/vdb/soft/jquery/jquery/3.2.1/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for npm package jquery 3.2.1",
+        "url": "https://security.snyk.io/package/npm/jquery/3.2.1"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Explore the latest vulnerabilities and security issues of Jquery in the CVE database",
+        "url": "https://app.opencve.io/cve/?vendor=jquery"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "bootstrap:3.3.7": {
+    "status": "success",
+    "technology": "Bootstrap",
+    "version": "3.3.7",
     "cve_count": 1,
     "cves": [
       {
-        "id": "CVE-2023-99999",
-        "cvss": 9.8,
-        "summary": "Test vulnerability in MockService.",
+        "id": "CVE-2021-40975",
+        "cvss": 6.1,
+        "summary": "Cross-site scripting (XSS) vulnerability in application/modules/admin/views/ecommerce/products.php in Ecommerce-CodeIgniter-Bootstrap (Codeigniter 3.1.11, Bootstrap 3.3.7) allows remote attackers to inject arbitrary web script or HTML via the search_...",
         "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "bootstrapcdn:3.3.7": {
+    "status": "success",
+    "technology": "BootstrapCDN",
+    "version": "3.3.7",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Security vulnerabilities and package health score for npm package bootstrap 3.3.7",
+        "url": "https://security.snyk.io/package/npm/bootstrap/3.3.7"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "List of known security vulnerabilities in Bootstrap 3.3.7, including CVE and CWE identifiers, severity, exploit and KEV status, first fixed releases, and related security bulletins.",
+        "url": "https://www.cybersecurity-help.cz/vdb/soft/twbs/bootstrap/3.3.7/"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "Known vulnerabilities in the bootstrap@3.3.7 package. This does not include vulnerabilities belonging to this package&#x27;s dependencies.",
+        "url": "https://security.snyk.io/package/npm/bootstrap%403.3.7"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "nginx:1.30.6": {
+    "status": "success",
+    "technology": "nginx",
+    "version": "1.30.6",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-15176",
+        "cvss": "MEDIUM",
+        "summary": "nginx security advisories All nginx security issues should be reported via one of the methods listed here. Patches are signed using one of the PGP public keys. Buffer overflow when using alias with rewrite Severity: medium Advisory CVE-2026-15176 Not",
+        "url": "https://nginx.org/en/security_advisories.html"
+      },
+      {
+        "id": "ADVISORY-REF",
+        "cvss": "MEDIUM",
+        "summary": "The nginx vulnerability October 2026 release explained: five CVEs fixed in 1.30.6 and 1.31.7, the risky config patterns, nginx -T audits and workarounds.",
+        "url": "https://www.sevydevy.com/learn/nginx-october-2026-vulnerability-explained-config-audit"
+      },
+      {
+        "id": "CVE-2026-15176",
+        "cvss": "MEDIUM",
+        "summary": "nginx.org&#x27;s advisory page lists 26 advisories with 2026 CVE IDs, compared with 2 with 2025 IDs and 7 with 2024 IDs. Every stable 1.30.x release since 1.30.1 in May has carried at least one security fix. Most of the bugs, like this month&#x27;s, ",
+        "url": "https://safeguard.sh/resources/blog/nginx-1-30-6-october-2026-cve-2026-15176-config-check"
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "jquery:3.7.1": {
+    "status": "success",
+    "technology": "jQuery",
+    "version": "3.7.1",
+    "cve_count": 1,
+    "cves": [
+      {
+        "id": "CVE-2026-3279",
+        "cvss": 6.5,
+        "summary": "The Enable jQuery Migrate Helper plugin for WordPress is vulnerable to unauthorized modification of data due to a missing capability check on the `downgrade_jquery_version()` function in all versions up to, and including, 1.4.1. This is due to the fu...",
+        "is_cisa_kev": false
+      }
+    ],
+    "source": "NVD NIST + CISA KEV"
+  },
+  "nginx:1.25.0": {
+    "status": "success",
+    "technology": "nginx",
+    "version": "1.25.0",
+    "cve_count": 3,
+    "cves": [
+      {
+        "id": "CVE-2026-15176",
+        "cvss": "MEDIUM",
+        "summary": "nginx security advisories All nginx security issues should be reported via one of the methods listed here. Patches are signed using one of the PGP public keys. Buffer overflow when using alias with rewrite Severity: medium Advisory CVE-2026-15176 Not",
+        "url": "https://nginx.org/en/security_advisories.html"
+      },
+      {
+        "id": "CVE-2013-2028",
+        "cvss": "MEDIUM",
+        "summary": "Advisory CVE-2013-2028 Not vulnerable: 1.5.0+, 1.4.1+ Vulnerable: 1.3.9-1.4.0 The patch pgp Vulnerabilities with Windows directory aliases Severity: medium Advisory CVE-2011-4963 Not vulnerable: 1.3.1+, 1.2.1+ Vulnerable: nginx/Windows 0.7.52-1.3.0 B",
+        "url": "https://nginx.org/en/security_advisories.html?1.5.12"
+      },
+      {
+        "id": "CVE-2026-113425",
+        "cvss": "MEDIUM",
+        "summary": "CVE-2026-113425: affects NGINX configured as a mail proxy. An unauthenticated remote attacker could exploit these vulnerabilities to crash NGINX worker processes, corrupt their memory, and potentially execute code. Proof-of-concept exploit code for C",
+        "url": "https://www.sophos.com/en-us/security-advisories/sophos-sa-20261118-nginx2root"
       }
     ],
     "source": "NVD NIST + CISA KEV"

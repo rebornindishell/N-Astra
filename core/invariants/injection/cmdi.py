@@ -33,7 +33,7 @@ class CMDiInvariant(BaseInvariant):
     _WIN_IPCONFIG_REGEX = re.compile(r"Windows IP Configuration[\s\S]*?(?:IPv4 Address|Subnet Mask|Default Gateway)", re.I)
     _POSIX_UNAME_REGEX = re.compile(r"Linux\s+\S+\s+\d+\.\d+[\s\S]*?(?:x86_64|aarch64|i686|GNU/Linux)", re.I)
     _POSIX_WHOAMI_REGEX = re.compile(
-        r"(?:^|\n|\r|<pre>|\s)(?:www-data|root|daemon|bin|sys|sync|games|man|lp|mail|news|uucp|proxy|postgres|mysql|apache|nginx|nobody|app|node|appuser|django|ubuntu)(?:$|\n|\r|</pre>|\s)",
+        r"(?:^|\r?\n|<pre>)\s*(?:www-data|root|daemon|bin|sys|sync|uucp|nobody|appuser|ubuntu)\s*(?:\r?\n|</pre>|$)",
         re.I,
     )
     _MATH_ECHO_REGEX = re.compile(r"(?:expr\s+(\d+)\s*\+\s*(\d+)|\$\(\((\d+)\s*\+\s*(\d+)\)\))")
@@ -110,6 +110,21 @@ class CMDiInvariant(BaseInvariant):
         checks.append(InvariantCheck("output_structure_verified", 1, True, proof_desc, proof_desc))
 
         # Check baseline exclusion
+        if not base_body and ("<html" in resp_body.lower() or "<!doctype html" in resp_body.lower()):
+            is_strict_structure = bool(
+                self._POSIX_ID_REGEX.search(resp_body)
+                or self._WIN_IPCONFIG_REGEX.search(resp_body)
+                or self._POSIX_UNAME_REGEX.search(resp_body)
+                or (payload and self._MATH_ECHO_REGEX.search(payload))
+            )
+            if not is_strict_structure:
+                checks.append(InvariantCheck("baseline_exclusion", 2, False, "No baseline probe available to verify exclusion on HTML response"))
+                result.failed_invariants.append("No baseline probe available to exclude pre-existing HTML tokens")
+                result.invariants = checks
+                result.request_ids = request_ids
+                result.decision = VerificationDecision.REJECTED
+                return result
+
         base_matched, _ = self.match_execution_signature(base_body, payload)
         if base_matched:
             checks.append(InvariantCheck("baseline_exclusion", 2, False, "Execution signature was already present in baseline"))

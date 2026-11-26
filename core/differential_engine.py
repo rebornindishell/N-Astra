@@ -39,7 +39,7 @@ VOLATILE_NUMERIC_SEQ_RE = re.compile(
 )
 
 # Common WAF & generic error signatures
-WAF_FINGERPRINT_KEYWORDS = (
+WAF_FINGERPRINT_SIGNATURES = (
     "cf-ray",
     "cloudflare",
     "attention required! | cloudflare",
@@ -122,7 +122,7 @@ class DifferentialEngine:
         headers_low = {k.lower(): v.lower() for k, v in snapshot.headers.items()}
 
         # WAF checks
-        for kw in WAF_FINGERPRINT_KEYWORDS:
+        for kw in WAF_FINGERPRINT_SIGNATURES:
             if kw in body_low or any(kw in v for v in headers_low.values()) or any(kw in k for k in headers_low.keys()):
                 return True, "waf_block"
 

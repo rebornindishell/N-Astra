@@ -70,19 +70,15 @@ class FormSynthesizer:
         "form": "submit",
     }
 
-    COMMAND_PARAM_NAMES = ("ip", "target", "host", "ping", "lookup", "addr", "address", "domain", "cmd", "exec")
-    COMMAND_SEPARATOR_PROBES = ("127.0.0.1; id", "127.0.0.1 | id", "127.0.0.1 && id")
-
-    CANARY_JSON_PROBES = [
-        "' OR '1'='1",
-        "1' UNION SELECT NULL--",
-        "'; id",
-        "| id",
-        '<script>alert(1)</script>',
-        "../../../../etc/passwd",
+    BOUNDARY_JSON_PROBES = [
+        "",
+        0,
+        -1,
         999999999,
-        {"$ne": None},
-        {"$gt": ""},
+        None,
+        True,
+        False,
+        "boundary_probe_test",
     ]
 
     @classmethod
@@ -264,8 +260,6 @@ class FormSynthesizer:
 
                 params.append((name, val))
 
-                if name.lower() in cls.COMMAND_PARAM_NAMES:
-                    command_inputs.append(name)
                 if inp_type == "select" and inp.get("options") and len(inp["options"]) > 1:
                     select_options[name] = inp["options"][:150]
 
@@ -282,14 +276,8 @@ class FormSynthesizer:
             # 1. Baseline URL
             _add_url(params)
 
-            # 2. Command separator probe variations (when requested)
+            # 2. Select option branch permutations (when requested)
             if include_canary_probes:
-                for cmd_param in command_inputs:
-                    for probe in cls.COMMAND_SEPARATOR_PROBES:
-                        cmd_params = [(k, probe if k == cmd_param else v) for k, v in params]
-                        _add_url(cmd_params)
-
-                # 3. Select option branch permutations
                 for sel_name, opts in select_options.items():
                     for opt_v in opts[1:]:
                         sel_params = [(k, opt_v if k == sel_name else v) for k, v in params]
@@ -342,7 +330,6 @@ class FormSynthesizer:
                     continue
 
             params: List[Tuple[str, str]] = []
-            command_inputs: List[str] = []
             select_options: Dict[str, List[str]] = {}
 
             for inp in inputs:
@@ -359,8 +346,6 @@ class FormSynthesizer:
                     val = cls.DEFAULT_PARAM_VALUES.get(name.lower(), "test")
                 params.append((name, val))
 
-                if name.lower() in cls.COMMAND_PARAM_NAMES:
-                    command_inputs.append(name)
                 if inp_type == "select" and inp.get("options") and len(inp["options"]) > 1:
                     select_options[name] = inp["options"][:150]
 
@@ -436,13 +421,7 @@ class FormSynthesizer:
                 # 1. Baseline Request
                 _add_request(params)
 
-                # 2. Command separator variations
-                for cmd_param in command_inputs:
-                    for probe in cls.COMMAND_SEPARATOR_PROBES:
-                        cmd_params = [(k, probe if k == cmd_param else v) for k, v in params]
-                        _add_request(cmd_params)
-
-                # 3. Select option branch variations
+                # 2. Select option branch variations
                 for sel_name, opts in select_options.items():
                     for opt_v in opts[1:]:
                         sel_params = [(k, opt_v if k == sel_name else v) for k, v in params]
@@ -511,7 +490,7 @@ class FormSynthesizer:
             if key_name.lower() in ("date", "created_at", "updated_at", "timestamp"):
                 continue
 
-            for probe in cls.CANARY_JSON_PROBES:
+            for probe in cls.BOUNDARY_JSON_PROBES:
                 mut_obj = copy.deepcopy(parsed_template)
                 try:
                     set_val_at_path(mut_obj, path, probe)
@@ -747,11 +726,16 @@ class FormSynthesizer:
         cls._last_discovered_forms = list(discovered_forms)
         synthesized = [u for u in cls.synthesize_parameterized_urls(discovered_forms) if _is_url_in_scope(u)]
 
-        # Ingest pre-existing parameterized URLs from crawl output (e.g. ?page=include.php, ?name=test)
+        # Ingest pre-existing parameterized URLs from crawl output (query strings & REST dynamic paths)
         for u in (dynamic_endpoints or []) + live_urls:
-            if "?" in u and "=" in u and _is_url_in_scope(u):
-                if not any(u.lower().endswith(ext) for ext in (".css", ".js", ".png", ".jpg", ".gif", ".svg", ".ico", ".woff")):
-                    if u not in synthesized:
-                        synthesized.append(u)
+            if not _is_url_in_scope(u):
+                continue
+            if any(u.lower().split("?")[0].endswith(ext) for ext in (".css", ".js", ".png", ".jpg", ".gif", ".svg", ".ico", ".woff", ".woff2", ".ttf")):
+                continue
+            has_query = "?" in u and "=" in u
+            path_parts = [p for p in urllib.parse.urlparse(u).path.split("/") if p]
+            has_rest_param = any(p.isdigit() or re.match(r"^[0-9a-fA-F-]{8,}$", p) for p in path_parts)
+            if (has_query or has_rest_param) and u not in synthesized:
+                synthesized.append(u)
 
         return [u for u in synthesized if _is_url_in_scope(u)]

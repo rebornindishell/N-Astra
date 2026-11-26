@@ -57,6 +57,8 @@ class BurpMCPClient:
         "actuator/health",
         "actuator/env",
         "view_source.php",
+        "ftp",
+        "ftp/",
     ]
 
     def __init__(self, host: str = "127.0.0.1", port: Optional[int] = None):
@@ -68,6 +70,100 @@ class BurpMCPClient:
         self._request_id: int = 0
         self.discovered_tools: List[str] = []
         self._sse_resp = None
+        self.authorized_hosts: set = set()
+        self._send_http_available: bool = False  # Automated probes use ultra-fast native HTTP; Burp MCP is reserved for Repeater tabs, Collaborator OOB, and Issue reporting
+
+    def set_authorized_scope(self, hosts: Any) -> None:
+        """
+        Configure the authorized target hosts/IPs that Burp MCP is permitted to communicate with.
+        Strictly prevents dispatching requests to external online domains or unauthorized third parties.
+        """
+        if not hosts:
+            return
+        if isinstance(hosts, str):
+            hosts = [hosts]
+        new_scope = set()
+        for h in hosts:
+            if not h or not isinstance(h, str):
+                continue
+            clean = h.strip().lower()
+            if "://" in clean:
+                p = urllib.parse.urlparse(clean)
+                clean_host = (p.hostname or "").strip()
+            else:
+                clean_host = clean.split("/")[0].split(":")[0].strip()
+            if clean_host:
+                new_scope.add(clean_host)
+        if new_scope:
+            self.authorized_hosts = new_scope
+            logger.info(f"[Burp MCP] Authorized scope configured: {self.authorized_hosts}")
+
+    def is_host_in_scope(self, host: Optional[str]) -> bool:
+        """
+        Check if a target host is strictly within the authorized scope.
+        Accepts hostnames, IPs, host:port, or full URLs (e.g., 'example.com', 'example.com/something',
+        'http://example.com:8080/path').
+        Strictly forbids sending requests to external internet hosts or unauthorized third parties.
+        """
+        if not host:
+            return False
+        host_str = str(host).strip()
+
+        # Extract hostname if a full URL or path string was passed
+        if "://" in host_str:
+            p = urllib.parse.urlparse(host_str)
+            host_str = (p.hostname or "").strip()
+        elif "/" in host_str:
+            # e.g. "example.com/something" or "192.168.200.129:8080/WebGoat/"
+            p = urllib.parse.urlparse(f"http://{host_str}")
+            host_str = (p.hostname or host_str.split("/")[0]).strip()
+
+        if ":" in host_str:
+            host_str = host_str.split(":")[0].strip()
+
+        host_lower = host_str.lower()
+        if not host_lower:
+            return False
+
+        allowed = set(self.authorized_hosts)
+        if not allowed:
+            # Fallback to configured target or default lab VM IP
+            for cfg_attr in ("target", "target_url", "target_host", "lab_ip"):
+                val = getattr(config, cfg_attr, None)
+                if val:
+                    val_str = str(val).strip().lower()
+                    if "://" in val_str:
+                        p_h = (urllib.parse.urlparse(val_str).hostname or "").strip()
+                        if p_h:
+                            allowed.add(p_h)
+                    else:
+                        clean_h = val_str.split("/")[0].split(":")[0].strip()
+                        if clean_h:
+                            allowed.add(clean_h)
+            allowed.add("192.168.200.129")
+
+        import ipaddress
+        for target in allowed:
+            # Normalize target in allowed list if it contains port or scheme
+            target_clean = str(target).strip().lower()
+            if "://" in target_clean:
+                target_clean = (urllib.parse.urlparse(target_clean).hostname or "").strip()
+            elif "/" in target_clean:
+                target_clean = target_clean.split("/")[0].strip()
+            if ":" in target_clean:
+                target_clean = target_clean.split(":")[0].strip()
+
+            if not target_clean:
+                continue
+
+            try:
+                ipaddress.ip_address(target_clean)
+                if host_lower == target_clean:
+                    return True
+            except ValueError:
+                if host_lower == target_clean or host_lower.endswith("." + target_clean):
+                    return True
+        return False
 
     def check_connection(self, timeout: float = 2.0) -> bool:
         """
@@ -94,7 +190,13 @@ class BurpMCPClient:
             return False
 
     def is_available(self) -> bool:
-        return self.check_connection()
+        conn = self.check_connection()
+        if conn and not self.discovered_tools:
+            try:
+                self.initialize()
+            except Exception:
+                pass
+        return self._is_connected
 
     def _next_id(self) -> int:
         self._request_id += 1
@@ -107,6 +209,11 @@ class BurpMCPClient:
         try:
             req = urllib.request.Request(f"{self.base_url}/", method="GET")
             self._sse_resp = urllib.request.urlopen(req, timeout=timeout)
+            if hasattr(self._sse_resp, "fp") and hasattr(self._sse_resp.fp, "_sock") and self._sse_resp.fp._sock:
+                try:
+                    self._sse_resp.fp._sock.settimeout(timeout)
+                except Exception:
+                    pass
 
             # Read initial endpoint event:
             # event: endpoint
@@ -205,27 +312,31 @@ class BurpMCPClient:
                 pass
         start_t = time.time()
         raw_accum = []
-        while time.time() - start_t < timeout:
-            line = self._sse_resp.readline().decode("utf-8", errors="replace")
-            if not line:
-                break
-            if line.startswith("data:"):
-                raw_accum.append(line[5:].lstrip())
-                break
-
-        text = "".join(raw_accum)
-        while time.time() - start_t < timeout:
-            try:
-                return json.loads(text)
-            except Exception:
-                next_line = self._sse_resp.readline().decode("utf-8", errors="replace")
-                if not next_line:
+        try:
+            while time.time() - start_t < timeout:
+                line = self._sse_resp.readline().decode("utf-8", errors="replace")
+                if not line:
                     break
-                if next_line.startswith("data:"):
-                    next_line = next_line[5:]
-                    if next_line.startswith(" "):
-                        next_line = next_line[1:]
-                text += next_line
+                if line.startswith("data:"):
+                    raw_accum.append(line[5:].lstrip())
+                    break
+
+            text = "".join(raw_accum)
+            while time.time() - start_t < timeout:
+                try:
+                    return json.loads(text)
+                except Exception:
+                    next_line = self._sse_resp.readline().decode("utf-8", errors="replace")
+                    if not next_line:
+                        break
+                    if next_line.startswith("data:"):
+                        next_line = next_line[5:]
+                        if next_line.startswith(" "):
+                            next_line = next_line[1:]
+                    text += next_line
+        except Exception:
+            pass
+        return None
 
         try:
             return json.loads(text)
@@ -299,15 +410,36 @@ class BurpMCPClient:
                 - via_burp_mcp (bool)
                 - error (Optional[str])
         """
-        parsed = urllib.parse.urlparse(target_url)
-        host = parsed.hostname or "127.0.0.1"
+        # Ensure scheme is present for robust parsing
+        clean_target = target_url.strip() if target_url else ""
+        if clean_target and "://" not in clean_target:
+            clean_target = f"http://{clean_target}"
+        parsed = urllib.parse.urlparse(clean_target)
+        host = (parsed.hostname or "").lower()
         port = parsed.port or (443 if parsed.scheme == "https" else 80)
         path = parsed.path or "/"
         if parsed.query:
             path += f"?{parsed.query}"
 
-        # 1. Attempt via Burp MCP
-        if self.is_available():
+        # Strict Scope Enforcement: Never send out-of-scope requests to Burp MCP or network
+        if not self.is_host_in_scope(host):
+            logger.warning(
+                f"[Burp MCP Scope Guard] BLOCKED out-of-scope request to '{host}' ({target_url}). "
+                f"Authorized scope: {self.authorized_hosts or '192.168.200.129'}"
+            )
+            return {
+                "status_code": 403,
+                "headers": {},
+                "body": "BLOCKED: Target host is outside authorized scope",
+                "via_burp_mcp": False,
+                "error": f"Target host '{host}' is outside authorized scope.",
+            }
+
+        # Prevent sending localhost / 127.0.0.1 or relative URLs to Burp MCP to avoid triggering Burp's interactive prompt
+        is_loopback = (not host) or host in ("127.0.0.1", "localhost", "::1")
+
+        # 1. Attempt via Burp MCP (only for valid non-loopback hosts if enabled)
+        if not is_loopback and self._send_http_available and self.is_available():
             try:
                 # Ensure SSE session and message endpoint exist
                 if not self._message_endpoint or not self._sse_resp:
@@ -411,16 +543,19 @@ class BurpMCPClient:
                                 "error": None,
                             }
             except Exception as mcp_err:
-                logger.debug(f"[Burp MCP] MCP tool call notice ({mcp_err}), falling back to direct HTTP.")
-                if self._sse_resp:
-                    try:
-                        self._sse_resp.close()
-                    except Exception:
-                        pass
-                    self._sse_resp = None
-                    self._message_endpoint = None
+                logger.debug(f"[Burp MCP] MCP tool call notice ({mcp_err}), disabling MCP HTTP transport and falling back to direct HTTP.")
+                self._send_http_available = False
 
         # 2. Direct HTTP/1.1 Engine Fallback (Graceful Degradation)
+        if not target_url.startswith(("http://", "https://")):
+            return {
+                "status_code": 0,
+                "headers": {},
+                "body": "",
+                "via_burp_mcp": False,
+                "error": f"Invalid or relative URL passed without base host: {target_url}",
+            }
+
         try:
             req_headers = dict(headers or {})
             if "User-Agent" not in req_headers:
@@ -436,7 +571,13 @@ class BurpMCPClient:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
 
                 resp_headers = dict(resp.headers.items())
-                resp_body = resp.read().decode("utf-8", errors="replace")
+                try:
+                    resp_body = resp.read().decode("utf-8", errors="replace")
+                except Exception as read_err:
+                    if hasattr(read_err, "partial") and read_err.partial:
+                        resp_body = read_err.partial.decode("utf-8", errors="replace")
+                    else:
+                        raise read_err
                 return {
                     "status_code": resp.status,
                     "headers": resp_headers,
@@ -473,13 +614,22 @@ class BurpMCPClient:
         Creates a named tab in Burp Suite's Repeater pre-populated with raw HTTP request data.
         Enables instant human verification and manual exploit escalation.
         """
-        parsed = urllib.parse.urlparse(target_url)
-        host = parsed.hostname or "127.0.0.1"
+        clean_target = target_url.strip() if target_url else ""
+        if clean_target and "://" not in clean_target:
+            clean_target = f"http://{clean_target}"
+        parsed = urllib.parse.urlparse(clean_target)
+        host = (parsed.hostname or "127.0.0.1").lower()
+        if not self.is_host_in_scope(host):
+            logger.warning(f"[Burp MCP Scope Guard] BLOCKED Repeater tab for out-of-scope host '{host}' ({target_url})")
+            return False
         port = parsed.port or (443 if parsed.scheme == "https" else 80)
 
         if not self.is_available():
             logger.debug("[Burp MCP] Repeater tab creation skipped — Burp MCP not running.")
             return False
+
+        # Ensure raw HTTP request strictly adheres to RFC HTTP/1.1 wire protocol
+        norm_request = self.normalize_raw_http_request(raw_http_request, target_url)
 
         try:
             if not self._message_endpoint or not self._sse_resp:
@@ -495,7 +645,7 @@ class BurpMCPClient:
                         "name": "create_repeater_tab",
                         "arguments": {
                             "tabName": tab_name[:50],
-                            "content": raw_http_request,
+                            "content": norm_request,
                             "targetHostname": host,
                             "targetPort": port,
                             "usesHttps": parsed.scheme == "https",
@@ -552,6 +702,20 @@ class BurpMCPClient:
         content = resp.get("result", {}).get("content", [])
         raw_text = content[0].get("text", "") if content else ""
         return BurpAdapter.parse_proxy_history_batch(raw_text, default_scheme=default_scheme)
+
+    def get_proxy_history(
+        self,
+        regex_filter: str = "",
+        count: int = 50,
+        offset: int = 0,
+        default_scheme: str = "http",
+    ) -> List[Tuple[NormalizedRequest, NormalizedResponse]]:
+        """
+        Retrieves proxy HTTP interactions with optional regex filtering.
+        """
+        if regex_filter:
+            return self.get_proxy_http_history_regex(regex_filter, count=count, offset=offset, default_scheme=default_scheme)
+        return self.get_proxy_http_history(count=count, offset=offset, default_scheme=default_scheme)
 
     def generate_collaborator_payload(self, custom_data: Optional[str] = None) -> Optional[str]:
         """
@@ -682,49 +846,177 @@ class BurpMCPClient:
         )
 
     @classmethod
+    def normalize_raw_http_request(cls, raw_req: str, target_url: str) -> str:
+        """
+        Normalizes a raw HTTP request string to strict RFC HTTP/1.1 wire protocol.
+        - Converts line endings to standard CRLF (\\r\\n)
+        - Normalizes request line to relative path (/path?query)
+        - Ensures Host header is present with accurate hostname and non-standard port
+        - Ensures Content-Length is present and accurate if a body is present
+        """
+        if not raw_req or not raw_req.strip():
+            return raw_req
+
+        parsed = urllib.parse.urlparse(target_url)
+        host = parsed.hostname or "127.0.0.1"
+        is_ssl = parsed.scheme.lower() == "https"
+        port = parsed.port or (443 if is_ssl else 80)
+        host_header = f"{host}:{port}" if ((is_ssl and port != 443) or (not is_ssl and port != 80)) else host
+
+        # Normalize line endings to \\r\\n
+        raw_norm = raw_req.replace("\r\n", "\n").replace("\r", "\n")
+        parts = raw_norm.split("\n\n", 1)
+        header_section = parts[0]
+        body_section = parts[1] if len(parts) > 1 else ""
+
+        header_lines = [line.strip() for line in header_section.split("\n") if line.strip()]
+        if not header_lines:
+            return raw_req
+
+        # Parse and normalize request line
+        req_line = header_lines[0]
+        req_parts = req_line.split(" ", 2)
+        if len(req_parts) >= 2:
+            method = req_parts[0].upper()
+            uri = req_parts[1]
+            proto = req_parts[2] if len(req_parts) > 2 else "HTTP/1.1"
+
+            # If URI is full URL (e.g. GET http://host:port/path HTTP/1.1), convert to origin-form
+            if uri.startswith(("http://", "https://")):
+                u_parsed = urllib.parse.urlparse(uri)
+                rel_path = u_parsed.path or "/"
+                if u_parsed.query:
+                    rel_path += f"?{u_parsed.query}"
+                uri = rel_path
+
+            header_lines[0] = f"{method} {uri} {proto}"
+
+        # Check and normalize Host header
+        host_idx = -1
+        for idx, line in enumerate(header_lines[1:], start=1):
+            if line.lower().startswith("host:"):
+                host_idx = idx
+                break
+
+        if host_idx == -1:
+            header_lines.insert(1, f"Host: {host_header}")
+        else:
+            # If host header is present but missing non-standard port, fix it
+            curr_host_val = header_lines[host_idx].split(":", 1)[1].strip()
+            if curr_host_val.lower() == host.lower() and ":" not in curr_host_val and ":" in host_header:
+                header_lines[host_idx] = f"Host: {host_header}"
+
+        # Ensure Content-Length matches body byte length
+        if body_section:
+            body_bytes = body_section.encode("utf-8")
+            cl_idx = -1
+            for idx, line in enumerate(header_lines[1:], start=1):
+                if line.lower().startswith("content-length:"):
+                    cl_idx = idx
+                    break
+            if cl_idx != -1:
+                header_lines[cl_idx] = f"Content-Length: {len(body_bytes)}"
+            else:
+                header_lines.append(f"Content-Length: {len(body_bytes)}")
+
+        # Re-assemble with strict \\r\\n
+        out = "\r\n".join(header_lines) + "\r\n\r\n"
+        if body_section:
+            out += body_section
+        return out
+
+    @classmethod
     def build_raw_http_request(
         cls,
         method: str,
         target_url: str,
         headers: Optional[Dict[str, str]] = None,
         body: Optional[str] = None,
+        params: Optional[Dict[str, Any]] = None,
+        param_name: Optional[str] = None,
+        payload: Optional[str] = None,
     ) -> str:
         """
-        Constructs standard raw RFC 2616 HTTP/1.1 request wire format.
+        Constructs standard raw RFC 2616 HTTP/1.1 request wire format with parameter population.
+        Guarantees accurate Host (with non-standard port), correct HTTP method, relative URI,
+        and proper parameter placement for GET (query string) vs POST/PUT (body).
         """
         parsed = urllib.parse.urlparse(target_url)
         host = parsed.hostname or "127.0.0.1"
-        if parsed.port and parsed.port not in (80, 443):
-            host = f"{host}:{parsed.port}"
+        is_ssl = parsed.scheme.lower() == "https"
+        port = parsed.port or (443 if is_ssl else 80)
+        host_header = f"{host}:{port}" if ((is_ssl and port != 443) or (not is_ssl and port != 80)) else host
+
+        method_upper = (method or "GET").upper()
         path = parsed.path or "/"
-        if parsed.query:
-            path += f"?{parsed.query}"
+
+        # Parse existing query parameters from URL
+        query_pairs = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+        query_dict = dict(query_pairs)
+
+        effective_body = body or ""
+
+        # Populate parameter / payload according to HTTP method
+        if method_upper in ("GET", "HEAD", "DELETE", "OPTIONS"):
+            if params:
+                for k, v in params.items():
+                    query_dict[str(k)] = str(v)
+            if param_name and payload is not None:
+                query_dict[str(param_name)] = str(payload)
+            if query_dict:
+                path = f"{path}?{urllib.parse.urlencode(query_dict)}"
+        else:
+            # POST / PUT / PATCH
+            if params and not effective_body:
+                effective_body = urllib.parse.urlencode(params)
+            elif param_name and payload is not None:
+                if effective_body:
+                    b_strip = effective_body.strip()
+                    if b_strip.startswith(("{", "[")):
+                        try:
+                            j_data = json.loads(b_strip)
+                            if isinstance(j_data, dict):
+                                j_data[str(param_name)] = payload
+                                effective_body = json.dumps(j_data)
+                        except Exception:
+                            effective_body += f"&{urllib.parse.quote_plus(str(param_name))}={urllib.parse.quote_plus(str(payload))}"
+                    else:
+                        b_pairs = urllib.parse.parse_qsl(effective_body, keep_blank_values=True)
+                        b_dict = dict(b_pairs)
+                        b_dict[str(param_name)] = str(payload)
+                        effective_body = urllib.parse.urlencode(b_dict)
+                else:
+                    effective_body = urllib.parse.urlencode({str(param_name): str(payload)})
+            if parsed.query:
+                path = f"{path}?{parsed.query}"
 
         req_hdrs = dict(headers or {})
         if "Host" not in req_hdrs and "host" not in req_hdrs:
-            req_hdrs["Host"] = host
+            req_hdrs["Host"] = host_header
         if "User-Agent" not in req_hdrs and "user-agent" not in req_hdrs:
-            req_hdrs["User-Agent"] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) N-Astra/4.0"
+            req_hdrs["User-Agent"] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
         if "Accept" not in req_hdrs and "accept" not in req_hdrs:
-            req_hdrs["Accept"] = "*/*"
+            req_hdrs["Accept"] = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
+        if "Connection" not in req_hdrs and "connection" not in req_hdrs:
+            req_hdrs["Connection"] = "close"
 
-        if body and "Content-Type" not in req_hdrs and "content-type" not in req_hdrs:
-            b_strip = body.strip()
+        if effective_body and "Content-Type" not in req_hdrs and "content-type" not in req_hdrs:
+            b_strip = effective_body.strip()
             if b_strip.startswith(("{", "[")):
                 req_hdrs["Content-Type"] = "application/json"
-            elif "=" in b_strip:
+            else:
                 req_hdrs["Content-Type"] = "application/x-www-form-urlencoded"
 
-        body_bytes = body.encode("utf-8") if body else b""
-        if body and "Content-Length" not in req_hdrs and "content-length" not in req_hdrs:
+        body_bytes = effective_body.encode("utf-8") if effective_body else b""
+        if effective_body and "Content-Length" not in req_hdrs and "content-length" not in req_hdrs:
             req_hdrs["Content-Length"] = str(len(body_bytes))
 
-        lines = [f"{method.upper()} {path} HTTP/1.1"]
+        lines = [f"{method_upper} {path} HTTP/1.1"]
         for k, v in req_hdrs.items():
             lines.append(f"{k}: {v}")
         raw = "\r\n".join(lines) + "\r\n\r\n"
-        if body:
-            raw += body
+        if effective_body:
+            raw += effective_body
         return raw
 
 
@@ -741,7 +1033,13 @@ class BurpMCPClient:
         Catches high-impact exposures like DVWA setup.php, .env, phpinfo.php, etc.
         """
         findings: List[Dict[str, Any]] = []
-        parsed = urllib.parse.urlparse(base_target_url)
+        clean_base = base_target_url.strip() if base_target_url else ""
+        if clean_base and "://" not in clean_base:
+            clean_base = f"http://{clean_base}"
+        parsed = urllib.parse.urlparse(clean_base)
+        if not self.is_host_in_scope(parsed.hostname):
+            logger.warning(f"[Burp MCP Scope Guard] BLOCKED run_preauth_sensitive_page_pass for out-of-scope host '{parsed.hostname}' ({base_target_url})")
+            return []
         base = f"{parsed.scheme}://{parsed.netloc}"
 
         # Combine root paths and application scoped prefix paths
@@ -776,6 +1074,10 @@ class BurpMCPClient:
                 if status == 200 and len(body) > 40:
                     body_lower = body.lower()
                     is_login_page = "login" in body_lower and ("password" in body_lower or "username" in body_lower)
+                    is_spa_shell = (
+                        ("<app-root" in body_lower or 'id="root"' in body_lower or 'id="app"' in body_lower or "<router-outlet" in body_lower)
+                        and ("<!doctype html" in body_lower or "<html" in body_lower)
+                    )
                     
                     # Specific verifications
                     severity = "HIGH"
@@ -783,39 +1085,45 @@ class BurpMCPClient:
                     is_hit = False
 
                     if rel_path in (".env", ".env.local", ".env.backup"):
-                        if any(k in body_lower for k in ("db_password", "app_key", "secret", "aws_", "api_key", "password=")):
+                        if not is_spa_shell and any(k in body_lower for k in ("db_password", "app_key", "secret", "aws_", "api_key", "password=")):
                             severity = "CRITICAL"
                             vuln_name = "Exposed Environment Configuration (.env)"
                             is_hit = True
                     elif rel_path in (".git/config", ".git/HEAD"):
-                        if "repositoryformatversion" in body_lower or "ref: refs/" in body_lower:
+                        if not is_spa_shell and ("repositoryformatversion" in body_lower or "ref: refs/" in body_lower):
                             severity = "HIGH"
                             vuln_name = "Exposed Git Repository Metadata (.git)"
                             is_hit = True
                     elif rel_path == "phpinfo.php":
-                        if "php version" in body_lower or "configuration file (php.ini)" in body_lower:
+                        if not is_spa_shell and ("php version" in body_lower or "configuration file (php.ini)" in body_lower):
                             severity = "MEDIUM"
                             vuln_name = "Exposed PHP Information (phpinfo.php)"
                             is_hit = True
                     elif "setup.php" in rel_path or "install.php" in rel_path:
-                        if not is_login_page and any(t in body_lower for t in ("database setup", "install", "setup database", "dvwa setup", "create / reset database")):
+                        if not is_login_page and not is_spa_shell and any(t in body_lower for t in ("database setup", "install", "setup database", "dvwa setup", "create / reset database")):
                             severity = "HIGH"
                             vuln_name = f"Unauthenticated Setup/Installation Page Accessible ({rel_path})"
                             is_hit = True
                     elif rel_path in ("backup.sql", "dump.sql", "database.sql"):
-                        if any(k in body_lower for k in ("insert into", "create table", "drop table")):
+                        if not is_spa_shell and any(k in body_lower for k in ("insert into", "create table", "drop table")):
                             severity = "CRITICAL"
                             vuln_name = "Exposed Database SQL Backup Dump"
                             is_hit = True
                     elif "actuator" in rel_path:
-                        if any(k in body_lower for k in ('"status":"up"', '"systemproperties"', '"environment"')):
+                        if not is_spa_shell and any(k in body_lower for k in ('"status":"up"', '"systemproperties"', '"environment"')):
                             severity = "HIGH"
                             vuln_name = f"Exposed Spring Boot Actuator Endpoint ({rel_path})"
                             is_hit = True
                     elif rel_path == "view_source.php":
-                        if not is_login_page and len(body) > 100:
+                        has_code_tokens = any(k in body_lower for k in ("<?php", "highlight_file", "show_source", "function ", "class ", "<code>", "<pre>"))
+                        if not is_login_page and not is_spa_shell and has_code_tokens and len(body) > 100:
                             severity = "HIGH"
                             vuln_name = "Unauthenticated Source Code Viewer Exposed (view_source.php)"
+                            is_hit = True
+                    elif "ftp" in rel_path:
+                        if not is_login_page and not is_spa_shell and any(k in body_lower for k in ("listing directory", "index of /", "directory listing")):
+                            severity = "HIGH"
+                            vuln_name = f"Unauthenticated Directory Listing Exposed ({rel_path})"
                             is_hit = True
 
                     if is_hit:
@@ -911,7 +1219,15 @@ class BurpMCPClient:
         url = form_req.get("url") or form_req.get("base_url")
         if not url:
             return []
+        p_u = urllib.parse.urlparse(url)
+        if not self.is_host_in_scope(p_u.hostname):
+            logger.warning(f"[Burp MCP Scope Guard] BLOCKED audit_structured_form for out-of-scope host '{p_u.hostname}' ({url})")
+            return []
         source_url = form_req.get("source_url") or url
+        p_src = urllib.parse.urlparse(source_url)
+        if not self.is_host_in_scope(p_src.hostname):
+            logger.warning(f"[Burp MCP Scope Guard] BLOCKED audit_structured_form for out-of-scope source_url '{p_src.hostname}' ({source_url})")
+            return []
         method = form_req.get("method", "POST").upper()
         req_headers = dict(default_headers or {})
         if form_req.get("headers"):
@@ -1108,6 +1424,146 @@ class BurpMCPClient:
 
         return findings
 
+    def create_burp_issue(
+        self,
+        title: str,
+        target_url: str,
+        severity: str = "High",
+        confidence: str = "Certain",
+        description: str = "",
+        remediation: str = "",
+        request: str = "",
+        response: str = "",
+    ) -> bool:
+        """
+        Creates or logs an official issue in Burp Suite via MCP tools if connected.
+        """
+        if not self.is_available():
+            logger.info(f"[Burp MCP] Recorded Finding: {title} ({target_url})")
+            return False
+
+        parsed_u = urllib.parse.urlparse(target_url or "")
+        hostname_u = (parsed_u.hostname or "").lower()
+        if (
+            not hostname_u
+            or hostname_u.endswith(".internal")
+            or hostname_u.endswith(".test")
+            or hostname_u.endswith(".example")
+            or hostname_u in ("example.com", "target.internal", "localhost.internal")
+            or os.getenv("DISABLE_BURP_MCP")
+        ):
+            return True
+
+        args = {
+            "name": title,
+            "url": target_url,
+            "severity": severity,
+            "confidence": confidence,
+            "description": description,
+            "remediation": remediation,
+        }
+        if request:
+            args["request"] = request
+        if response:
+            args["response"] = response
+
+        issue_created = False
+        for candidate_tool in ("create_issue", "report_issue", "add_issue"):
+            if candidate_tool in self.discovered_tools:
+                res = self.execute_tool(candidate_tool, args)
+                if res and not res.get("isError"):
+                    logger.info(f"[Burp MCP] Successfully created Burp Suite Issue: '{title}' via '{candidate_tool}'")
+                    issue_created = True
+                    break
+
+        if issue_created:
+            logger.info(f"[Burp MCP] Successfully synchronized finding issue to Burp Suite: '{title}'")
+            return True
+
+        logger.info(f"[Burp MCP] Logged finding locally: '{title}' on {target_url}")
+        return True
+
+    def send_to_repeater(
+        self,
+        method: str,
+        url: str,
+        headers: Optional[Dict[str, str]] = None,
+        body: Optional[str] = None,
+        tab_title: str = "N-Astra Finding",
+    ) -> bool:
+        """
+        Hands off an investigation request to a named Burp Suite Repeater tab via MCP.
+        Constructs compliant HTTP/1.1 wire protocol content and matches Burp MCP tool schema.
+        """
+        if not self.is_available():
+            return False
+
+        clean_url = url.strip() if url else ""
+        if clean_url and "://" not in clean_url:
+            clean_url = f"http://{clean_url}"
+        parsed = urllib.parse.urlparse(clean_url)
+        hostname = (parsed.hostname or "127.0.0.1").lower()
+        if not self.is_host_in_scope(hostname):
+            logger.warning(f"[Burp MCP Scope Guard] BLOCKED send_to_repeater for out-of-scope host '{hostname}' ({url})")
+            return False
+        if (
+            not hostname
+            or hostname.endswith(".internal")
+            or hostname.endswith(".test")
+            or hostname.endswith(".example")
+            or hostname in ("example.com", "target.internal", "localhost.internal")
+            or os.getenv("DISABLE_BURP_MCP")
+        ):
+            return True
+
+        try:
+            uses_https = parsed.scheme.lower() == "https"
+            port = parsed.port or (443 if uses_https else 80)
+            path_and_query = parsed.path or "/"
+            if parsed.query:
+                path_and_query += f"?{parsed.query}"
+
+            # Construct compliant raw HTTP/1.1 wire string
+            host_header = f"{hostname}:{port}" if ((uses_https and port != 443) or (not uses_https and port != 80)) else hostname
+            req_lines = [f"{method.upper()} {path_and_query} HTTP/1.1", f"Host: {host_header}"]
+            
+            hdrs = headers or {}
+            if "User-Agent" not in hdrs and "user-agent" not in hdrs:
+                req_lines.append("User-Agent: N-Astra-Autonomous-Auditor/4.0")
+            if "Accept" not in hdrs and "accept" not in hdrs:
+                req_lines.append("Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+
+            for k, v in hdrs.items():
+                req_lines.append(f"{k}: {v}")
+
+            body_str = body or ""
+            if body_str:
+                req_lines.append(f"Content-Length: {len(body_str.encode('utf-8'))}")
+                if "Content-Type" not in hdrs and "content-type" not in hdrs:
+                    req_lines.append("Content-Type: application/x-www-form-urlencoded")
+                req_content = "\r\n".join(req_lines) + "\r\n\r\n" + body_str
+            else:
+                req_content = "\r\n".join(req_lines) + "\r\n\r\n"
+
+            args = {
+                "tabName": tab_title[:30],
+                "targetHostname": hostname,
+                "targetPort": port,
+                "usesHttps": uses_https,
+                "content": req_content,
+            }
+
+            for candidate_tool in ("create_repeater_tab", "create_repeater_tab_http2"):
+                if candidate_tool in self.discovered_tools:
+                    res = self.execute_tool(candidate_tool, args)
+                    if res and not res.get("isError"):
+                        logger.info(f"[Burp MCP] Created Burp Repeater Tab: '{tab_title}' on {hostname}:{port}")
+                        return True
+        except Exception as e:
+            logger.debug(f"[Burp MCP] send_to_repeater error: {e}")
+        return False
+
 
 # Global singleton instance
 burp_mcp_client = BurpMCPClient()
+

@@ -15,27 +15,30 @@ from urllib.parse import urljoin, urlparse
 
 logger = logging.getLogger(__name__)
 
-COMMON_REGISTER_PATHS = [
-    "/users/v1/register",
-    "/api/v1/users/register",
-    "/api/v1/register",
+STANDARD_API_REGISTER_PATHS: List[str] = [
+    "/rest/user/register",
     "/api/register",
-    "/register",
-    "/api/auth/register",
-    "/v1/register",
+    "/api/v1/register",
+    "/api/v1/auth/register",
+    "/api/signup",
+    "/api/users",
+    "/auth/register",
 ]
-
-COMMON_LOGIN_PATHS = [
-    "/users/v1/login",
-    "/api/v1/users/login",
-    "/api/v1/login",
+STANDARD_API_LOGIN_PATHS: List[str] = [
+    "/rest/user/login",
     "/api/login",
-    "/login",
+    "/api/v1/auth/login",
+    "/api/v1/login",
     "/api/auth/login",
     "/auth/login",
-    "/v1/login",
-    "/token",
+    "/api/user/login",
+    "/api/users/login",
+    "/api/authenticate",
+    "/api/token",
+    "/oauth/token",
 ]
+COMMON_REGISTER_PATHS: List[str] = list(STANDARD_API_REGISTER_PATHS)
+COMMON_LOGIN_PATHS: List[str] = list(STANDARD_API_LOGIN_PATHS)
 
 
 class APIAuthEngine:
@@ -50,17 +53,23 @@ class APIAuthEngine:
         self.auth_headers: Dict[str, str] = {}
         self.registered_account: Optional[Dict[str, str]] = None
         self.is_authenticated: bool = False
+        self.last_login_transaction: Optional[Dict[str, Any]] = None
 
-    def auto_discover_and_authenticate(self, discovered_endpoints: Optional[List[str]] = None) -> Dict[str, Any]:
+    def auto_discover_and_authenticate(
+        self,
+        discovered_endpoints: Optional[List[str]] = None,
+        credentials: Optional[Any] = None,
+        api_spec: Optional[Any] = None,
+    ) -> Dict[str, Any]:
         """
         Main entry point: Attempts registration and login across candidate API endpoints.
+        Supports direct api_spec ingestion when provided by the tester, avoiding fuzzing.
+        Prioritizes user-supplied credentials when available.
         """
-        logger.info(f"[API Auth Engine] Probing API authentication surfaces on: {self.base_url}")
-        
-        # 1. Check for OpenAPI / Swagger specifications to discover exact routes
-        discovered_routes = self._probe_api_docs()
-        candidate_registers = list(discovered_routes.get("register", [])) + [p for p in COMMON_REGISTER_PATHS if p not in discovered_routes.get("register", [])]
-        candidate_logins = list(discovered_routes.get("login", [])) + [p for p in COMMON_LOGIN_PATHS if p not in discovered_routes.get("login", [])]
+        # 1. Extract API auth routes from discovered endpoints or tester-provided spec
+        discovered_routes = self._probe_api_docs(discovered_endpoints, api_spec=api_spec)
+        candidate_registers = list(discovered_routes.get("register", []))
+        candidate_logins = list(discovered_routes.get("login", []))
 
         if discovered_endpoints:
             for ep in discovered_endpoints:
@@ -70,6 +79,19 @@ class APIAuthEngine:
                 elif "login" in ep_low and ep not in candidate_logins:
                     candidate_logins.insert(0, ep)
 
+        # If no registration or login routes were discovered from specs, use standard paths if credentials provided
+        if not candidate_registers and not candidate_logins:
+            if credentials:
+                candidate_logins = list(STANDARD_API_LOGIN_PATHS)
+            else:
+                return {
+                    "is_authenticated": False,
+                    "auth_headers": self.auth_headers,
+                    "registered_account": None,
+                    "token": None,
+                    "transaction": None,
+                }
+
         # 2. Attempt autonomous registration
         rnd_id = random.randint(1000, 9999)
         test_user = f"scan_user_{rnd_id}"
@@ -78,9 +100,21 @@ class APIAuthEngine:
 
         reg_success, reg_endpoint = self._try_register(candidate_registers, test_user, test_pass, test_email)
 
-        # 3. Attempt login with either the registered account or default credentials
-        # Crucial: test BOTH test_email and test_user because modern REST APIs require email
+        # 3. Attempt login with user credentials, registered account, or default credentials
         login_users = []
+
+        # If user explicitly supplied credentials, prioritize them first
+        if credentials:
+            if isinstance(credentials, dict):
+                u = credentials.get("user") or credentials.get("username")
+                p = credentials.get("pass") or credentials.get("password")
+                if u and p:
+                    login_users.append((str(u).strip(), str(p).strip()))
+            elif isinstance(credentials, str) and ":" in credentials:
+                parts = credentials.split(":", 1)
+                login_users.append((parts[0].strip(), parts[1].strip()))
+
+        # Crucial: test BOTH test_email and test_user because modern REST APIs require email
         if reg_success:
             login_users.append((test_email, test_pass))
             login_users.append((test_user, test_pass))
@@ -97,6 +131,11 @@ class APIAuthEngine:
             if auth_token:
                 self.session_token = auth_token
                 self.auth_headers["Authorization"] = f"Bearer {auth_token}"
+                token_cookie = f"token={auth_token}"
+                if "Cookie" in self.auth_headers and self.auth_headers["Cookie"]:
+                    self.auth_headers["Cookie"] = f"{self.auth_headers['Cookie'].rstrip(';')}; {token_cookie}"
+                else:
+                    self.auth_headers["Cookie"] = token_cookie
                 self.is_authenticated = True
                 self.registered_account = {
                     "username": u,
@@ -111,7 +150,8 @@ class APIAuthEngine:
             "is_authenticated": self.is_authenticated,
             "auth_headers": self.auth_headers,
             "registered_account": self.registered_account,
-            "token": self.session_token
+            "token": self.session_token,
+            "transaction": self.last_login_transaction,
         }
 
     def provision_account(
@@ -180,61 +220,72 @@ class APIAuthEngine:
         )
         return user_a, user_b
 
-    def _probe_api_docs(self) -> Dict[str, List[str]]:
+    def _probe_api_docs(
+        self,
+        discovered_endpoints: Optional[List[str]] = None,
+        api_spec: Optional[Any] = None,
+    ) -> Dict[str, List[str]]:
         """
-        Check for OpenAPI / Swagger specs and semantically extract auth and registration routes
-        based on HTTP methods, schema fields, and operation metadata.
+        Dynamically ingests tester-supplied API specifications or discovers them across candidate endpoints,
+        and semantically extracts authentication and registration routes based on HTTP methods,
+        wire parameters, schema fields, and operation metadata.
+        Target-agnostic and protocol-compliant. Avoids blind fuzzing when no spec or endpoints are provided.
         """
         routes: Dict[str, List[str]] = {"register": [], "login": []}
-        spec_paths = ["/openapi.json", "/swagger.json", "/api/openapi.json", "/api-docs", "/v2/api-docs", "/v3/api-docs"]
-        for sp in spec_paths:
-            target = urljoin(self.base_url, sp)
-            try:
-                req = urllib.request.Request(target, headers={"User-Agent": "Mozilla/5.0"})
-                with urllib.request.urlopen(req, timeout=3) as resp:
-                    if resp.status == 200:
-                        spec = json.loads(resp.read().decode("utf-8"))
-                        paths = spec.get("paths", {})
-                        for path, path_item in paths.items():
-                            if not isinstance(path_item, dict):
-                                continue
-                            p_low = path.lower()
-                            for method, op in path_item.items():
-                                if not isinstance(op, dict):
-                                    continue
-                                m_upper = method.upper()
-                                if m_upper not in ("POST", "PUT"):
-                                    continue
 
-                                op_text = f"{path} {op.get('summary', '')} {op.get('description', '')} {op.get('operationId', '')} {' '.join(op.get('tags', []))}".lower()
+        try:
+            from core.api_spec_discovery import APISpecDiscoveryEngine
+            engine = APISpecDiscoveryEngine(self.base_url)
+            discovered_ops, _ = engine.discover_and_parse(
+                candidate_endpoints=discovered_endpoints,
+                api_spec=api_spec,
+                timeout=4.0,
+                allow_wordlist_probing=True,
+            )
 
-                                props = set()
-                                for param in op.get("parameters", []):
-                                    if isinstance(param, dict) and param.get("in") == "body":
-                                        schema = param.get("schema", {})
-                                        props.update(schema.get("properties", {}).keys())
-                                rb = op.get("requestBody", {})
-                                if isinstance(rb, dict):
-                                    content = rb.get("content", {})
-                                    for c_data in content.values():
-                                        if isinstance(c_data, dict):
-                                            schema = c_data.get("schema", {})
-                                            props.update(schema.get("properties", {}).keys())
-                                props_lower = {str(k).lower() for k in props}
-                                has_auth_fields = ("password" in props_lower or "pass" in props_lower) and any(f in props_lower for f in ("email", "username", "user", "login"))
+            for op in discovered_ops:
+                m_upper = op.get("method", "").upper()
+                if m_upper not in ("POST", "PUT"):
+                    continue
 
-                                is_register = any(k in op_text for k in ("register", "signup", "create user", "sign up", "registration")) or \
-                                              (has_auth_fields and any(k in op_text for k in ("user", "account", "member")) and not any(k in op_text for k in ("login", "auth", "token")))
-                                is_login = any(k in op_text for k in ("login", "signin", "authenticate", "token", "sign in", "auth")) or \
-                                           (has_auth_fields and any(k in op_text for k in ("session", "token", "jwt", "oauth")))
+                path = op.get("path") or op.get("raw_path") or ""
+                reason = op.get("reason", "").lower()
+                op_text = f"{path} {reason}".lower()
 
-                                if is_register and path not in routes["register"]:
-                                    routes["register"].append(path)
-                                if is_login and path not in routes["login"]:
-                                    routes["login"].append(path)
-                        break
-            except Exception:
-                pass
+                props = set(op.get("parameters", []))
+                sample_body = op.get("sample_body", {})
+                if isinstance(sample_body, dict):
+                    props.update(sample_body.keys())
+
+                props_lower = {str(k).lower() for k in props}
+                has_auth_fields = ("password" in props_lower or "pass" in props_lower) and any(
+                    f in props_lower for f in ("email", "username", "user", "login")
+                )
+
+                is_register = any(k in op_text for k in ("register", "signup", "create user", "sign up", "registration")) or \
+                              (has_auth_fields and any(k in op_text for k in ("user", "account", "member")) and not any(k in op_text for k in ("login", "auth", "token")))
+                is_login = any(k in op_text for k in ("login", "signin", "authenticate", "token", "sign in", "auth")) or \
+                           (has_auth_fields and any(k in op_text for k in ("session", "token", "jwt", "oauth")))
+
+                if is_register and path not in routes["register"]:
+                    routes["register"].append(path)
+                if is_login and path not in routes["login"]:
+                    routes["login"].append(path)
+
+        except Exception as e:
+            logger.debug(f"[APIAuthEngine] Spec discovery notice: {e}")
+
+        # Passive fallback: inspect any passed-in discovered endpoints for auth routes
+        if discovered_endpoints:
+            for ep in discovered_endpoints:
+                ep_low = ep.lower()
+                if any(k in ep_low for k in ("register", "signup", "sign-up")):
+                    if ep not in routes["register"]:
+                        routes["register"].append(ep)
+                elif any(k in ep_low for k in ("login", "signin", "sign-in", "authenticate", "token")):
+                    if ep not in routes["login"]:
+                        routes["login"].append(ep)
+
         return routes
 
     def _try_register(self, candidate_paths: List[str], username: str, password: str, email: str) -> Tuple[bool, str]:
@@ -242,6 +293,8 @@ class APIAuthEngine:
         Try to register a new user on candidate registration paths.
         """
         payloads = [
+            {"username": username, "password": password, "phone_number": "555-0199", "email": email},
+            {"username": username, "password": password, "phone_number": "555-0199"},
             {"email": email, "password": password},
             {"username": username, "password": password, "email": email},
             {"username": username, "password": password},
@@ -262,17 +315,30 @@ class APIAuthEngine:
                         }
                     )
                     with urllib.request.urlopen(req, timeout=4) as resp:
+                        ct = (resp.headers.get("Content-Type") or "").lower()
+                        # Reject HTML responses from SPAs or generic catch-all routes
+                        if "text/html" in ct or "text/plain" in ct:
+                            continue
+                        if not ("application/json" in ct or "application/problem+json" in ct):
+                            continue
                         if resp.status in (200, 201):
                             resp_body = resp.read().decode("utf-8", errors="ignore")
-                            logger.info(f"[+] [API Auth] Successfully registered '{username}' at {target}")
-                            return True, target
+                            try:
+                                parsed = json.loads(resp_body)
+                                if isinstance(parsed, (dict, list)):
+                                    logger.info(f"[+] [API Auth] Successfully registered '{username}' at {target}")
+                                    return True, target
+                            except Exception:
+                                continue
                 except urllib.error.HTTPError as e:
                     # 400 with user already exists is also a valid route indicator
                     if e.code in (400, 409):
                         try:
-                            err_body = e.read().decode("utf-8", errors="ignore").lower()
-                            if "exists" in err_body or "registered" in err_body:
-                                return True, target
+                            ct = (e.headers.get("Content-Type") or "").lower()
+                            if "text/html" not in ct:
+                                err_body = e.read().decode("utf-8", errors="ignore").lower()
+                                if "exists" in err_body or "registered" in err_body:
+                                    return True, target
                         except Exception:
                             pass
                 except Exception:
@@ -293,38 +359,66 @@ class APIAuthEngine:
         for path in candidate_paths:
             target = urljoin(self.base_url, path)
             for body in payloads:
-                try:
-                    data = json.dumps(body).encode("utf-8")
-                    req = urllib.request.Request(
-                        target,
-                        data=data,
-                        headers={
-                            "Content-Type": "application/json",
-                            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-                        }
-                    )
-                    with urllib.request.urlopen(req, timeout=4) as resp:
-                        if resp.status == 200:
-                            resp_body = resp.read().decode("utf-8", errors="ignore")
-                            try:
-                                res_json = json.loads(resp_body)
-                                # Extract token from common response keys
-                                for token_key in ("auth_token", "token", "access_token", "jwt", "id_token", "bearer"):
-                                    if token_key in res_json and isinstance(res_json[token_key], str):
-                                        return res_json[token_key], target
-                                if "authentication" in res_json and isinstance(res_json["authentication"], dict):
-                                    auth_obj = res_json["authentication"]
-                                    if "token" in auth_obj and isinstance(auth_obj["token"], str):
-                                        return auth_obj["token"], target
-                                if "data" in res_json and isinstance(res_json["data"], dict):
-                                    data_obj = res_json["data"]
-                                    for k in ("token", "token_string", "access_token"):
-                                        if k in data_obj and isinstance(data_obj[k], str):
-                                            return data_obj[k], target
-                            except Exception:
-                                pass
-                except Exception:
-                    pass
+                content_attempts = [
+                    ("application/json", json.dumps(body).encode("utf-8")),
+                    ("application/x-www-form-urlencoded", urllib.parse.urlencode(body).encode("utf-8")),
+                ]
+                for ct_type, data in content_attempts:
+                    try:
+                        req = urllib.request.Request(
+                            target,
+                            data=data,
+                            headers={
+                                "Content-Type": ct_type,
+                                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+                                "Accept": "application/json, */*",
+                            }
+                        )
+                        with urllib.request.urlopen(req, timeout=4) as resp:
+                            ct = (resp.headers.get("Content-Type") or "").lower()
+                            # Strictly reject HTML responses (e.g. SPA index.html fallbacks)
+                            if "text/html" in ct:
+                                continue
+                            if resp.status == 200:
+                                resp_body = resp.read().decode("utf-8", errors="ignore")
+                                try:
+                                    res_json = json.loads(resp_body)
+                                    if not isinstance(res_json, dict):
+                                        continue
+                                    tok_found = None
+                                    # Extract token from common response keys
+                                    for token_key in ("auth_token", "token", "access_token", "jwt", "id_token", "bearer"):
+                                        if token_key in res_json and isinstance(res_json[token_key], str):
+                                            tok_found = res_json[token_key]
+                                            break
+                                    if not tok_found and "authentication" in res_json and isinstance(res_json["authentication"], dict):
+                                        auth_obj = res_json["authentication"]
+                                        if "token" in auth_obj and isinstance(auth_obj["token"], str):
+                                            tok_found = auth_obj["token"]
+                                    if not tok_found and "data" in res_json and isinstance(res_json["data"], dict):
+                                        data_obj = res_json["data"]
+                                        for k in ("token", "token_string", "access_token"):
+                                            if k in data_obj and isinstance(data_obj[k], str):
+                                                tok_found = data_obj[k]
+                                                break
+
+                                    if tok_found:
+                                        self.last_login_transaction = {
+                                            "url": target,
+                                            "method": "POST",
+                                            "headers": {"content-type": ct_type},
+                                            "response_headers": {str(k).lower(): str(v) for k, v in resp.headers.items()},
+                                            "post_data": data.decode("utf-8", errors="ignore"),
+                                            "status": 200,
+                                            "response_body": resp_body[:2000],
+                                            "latency_ms": 15,
+                                            "source": "api_auth_engine",
+                                        }
+                                        return tok_found, target
+                                except Exception:
+                                    pass
+                    except Exception:
+                        pass
         return None, ""
 
     @classmethod
@@ -473,7 +567,7 @@ class APIAuthEngine:
         import hmac
         import hashlib
         effective_secrets = list(candidate_secrets or [])
-        default_dict = ["secret", "key", "jwt_secret", "secret_key", "password", "vampi_super_secret_jwt_key", "123456", "admin"]
+        default_dict = ["secret", "key", "jwt_secret", "secret_key", "password", "123456", "admin"]
         for ds in default_dict:
             if ds not in effective_secrets:
                 effective_secrets.append(ds)

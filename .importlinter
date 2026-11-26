@@ -1,0 +1,21 @@
+[importlinter]
+root_package = core
+
+[importlinter:contract:1]
+name = Domain layer must not depend on Browser or Logic Auditor
+type = forbidden
+source_modules =
+    core.domain
+forbidden_modules =
+    core.browser
+    core.logic_auditor
+
+[importlinter:contract:2]
+name = Browser subsystem must not import Investigator or ScalpelEngine
+type = forbidden
+source_modules =
+    core.browser
+forbidden_modules =
+    core.logic_auditor.investigator
+    core.logic_auditor.scalpel_engine
+    core.logic_auditor.auditor

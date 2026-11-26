@@ -11,6 +11,7 @@ Injects unique cloud callback tokens into candidate endpoints across:
 import concurrent.futures
 import json
 import logging
+import re
 import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -29,9 +30,14 @@ class OASTFuzzer:
         self.oast_engine = oast_engine
         self.auth_headers = auth_headers or {}
         self.timeout = timeout
+        self._consecutive_timeouts = 0
+        self._circuit_tripped = False
 
     def _send_probe(self, url: str, method: str = "GET", headers: Optional[Dict[str, str]] = None, body: Optional[bytes] = None):
-        """Sends a single probe safely with timeout."""
+        """Sends a single probe safely with timeout and circuit-breaker."""
+        if self._circuit_tripped:
+            return
+
         req_headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AIAssetDiscovery/1.0",
         }
@@ -44,18 +50,36 @@ class OASTFuzzer:
             req = urllib.request.Request(url, data=body, headers=req_headers, method=method)
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 resp.read(512)
+            self._consecutive_timeouts = 0
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            self._consecutive_timeouts += 1
+            if self._consecutive_timeouts >= 3:
+                self._circuit_tripped = True
+                logger.warning(
+                    f"[OAST Fuzzer] Circuit breaker tripped (3 consecutive connection failures/timeouts: {e}). "
+                    f"Aborting remaining parameter probes for target."
+                )
         except Exception:
-            # Blind injection probes frequently produce errors or timeouts on vulnerable handlers
+            # Blind injection probes frequently produce application-layer errors
             pass
 
     def fuzz_parameterized_url(self, target_url: str):
-        """Fuzzes query parameters on a single URL with target-agnostic OAST payloads."""
-        if not target_url or "?" not in target_url:
+        """Fuzzes query parameters and REST path parameters with target-agnostic OAST payloads."""
+        if not target_url or self._circuit_tripped:
             return
 
         parsed = urllib.parse.urlparse(target_url)
         params = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
         if not params:
+            # Check for REST path parameters like /user/1, /items/42, /orders/uuid
+            path_segments = [s for s in parsed.path.split("/") if s]
+            for idx, seg in enumerate(path_segments):
+                if re.match(r"^(\d+|[0-9a-fA-F-]{8,})$", seg):
+                    nonce, collab_url = self.oast_engine.generate_token(target_url, f"path_seg_{idx}", "ssrf")
+                    mutated_segments = list(path_segments)
+                    mutated_segments[idx] = collab_url
+                    probe_url = urllib.parse.urlunparse(parsed._replace(path="/" + "/".join(mutated_segments)))
+                    self._send_probe(probe_url)
             return
 
         for param_name, vals in params.items():
@@ -93,6 +117,8 @@ class OASTFuzzer:
 
     def fuzz_headers(self, target_url: str):
         """Dispatches Host and X-Forwarded-Host injection probes."""
+        if not target_url or self._circuit_tripped:
+            return
         nonce, collab_url = self.oast_engine.generate_token(target_url, "header", "ssrf")
         collab_host = urllib.parse.urlparse(collab_url).netloc or collab_url.replace("http://", "").split("/")[0]
 
@@ -121,6 +147,9 @@ class OASTFuzzer:
         if not self.oast_engine:
             return
 
+        self._consecutive_timeouts = 0
+        self._circuit_tripped = False
+
         urls_to_fuzz = list(dict.fromkeys(candidate_urls))
         header_targets = [
             u for u in urls_to_fuzz
@@ -133,8 +162,8 @@ class OASTFuzzer:
         logger.info(f"[OAST Fuzzer] Starting out-of-band injection across {len(urls_to_fuzz)} parameter endpoints and {len(header_targets)} header targets...")
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as executor:
-            # Query parameter probes
-            futures = [executor.submit(self.fuzz_parameterized_url, u) for u in urls_to_fuzz if "?" in u]
+            # Parameter & path probes
+            futures = [executor.submit(self.fuzz_parameterized_url, u) for u in urls_to_fuzz]
             # Header injection probes
             futures.extend([executor.submit(self.fuzz_headers, hu) for hu in header_targets])
             concurrent.futures.wait(futures, timeout=60)

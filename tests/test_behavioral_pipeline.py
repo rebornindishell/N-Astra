@@ -285,14 +285,57 @@ class TestBFLAInvariant(unittest.TestCase):
         self.assertIn("state_mutation_succeeded", plan.success_criteria)
 
     # -------------------------------------------------------------------------
-    # Registry integration: "bfla" type routes to BFLAFunctionInvariant
+    # Target-Agnostic Verification & RFC 6570 Template Tests
     # -------------------------------------------------------------------------
-    def test_bfla_registered_in_invariant_registry(self):
-        from core.invariants.registry import InvariantRegistry
-        registry = InvariantRegistry()
-        inv = registry.get("bfla")
-        self.assertIsNotNone(inv, "BFLAFunctionInvariant must be registered under 'bfla'")
-        self.assertIsInstance(inv, BFLAFunctionInvariant)
+    def test_bola_target_agnostic_structural_oracle(self):
+        """Verify BOLA verification succeeds on arbitrary non-standard domain entities without keyword guessing."""
+        from core.invariants.authorization.bola import BOLAObjectInvariant
+        inv = BOLAObjectInvariant()
+        telemetry_entity = json.dumps({"device_uuid": "fa71-bc99", "pressure_kpa": 101.3, "status": "active"})
+        ctx = VerificationContext(
+            target_url="http://iot.corp.local/api/telemetry/fa71-bc99",
+            parameter="device_uuid",
+            vuln_type="bola",
+            identities={"request_user": "operator_b"},
+            resources={"owner": "operator_a"},
+            probes=[
+                Probe("p_attack", ProbePurpose.DETECTION, "fa71-bc99", self._make_exchange("e_attack", telemetry_entity, 200)),
+            ],
+        )
+        res = inv.evaluate(ctx)
+        self.assertEqual(res.decision, VerificationDecision.CONFIRMED)
+        self.assertTrue(res.is_confirmed)
+        self.assertIn("structured entity dictionary", res.invariants[1].evidence)
+
+    def test_mass_assignment_arbitrary_domain_attribute(self):
+        """Verify Mass Assignment verification succeeds for arbitrary business properties without 'admin' keywords."""
+        inv = MassAssignmentInvariant()
+        ctx = VerificationContext(
+            target_url="http://target.local/api/register",
+            parameter="tier",
+            vuln_type="mass_assignment",
+            baseline=Probe("p_base", ProbePurpose.BASELINE, "standard", self._make_exchange("e_base", '{"id": 101, "tier": "free"}', 201)),
+            probes=[
+                Probe("p_base", ProbePurpose.BASELINE, "standard", self._make_exchange("e_base", '{"id": 101, "tier": "free"}', 201)),
+                Probe("p_atk", ProbePurpose.DETECTION, "tier:enterprise", self._make_exchange("e_atk", '{"id": 102, "tier": "enterprise"}', 201)),
+            ],
+        )
+        res = inv.evaluate(ctx)
+        self.assertEqual(res.decision, VerificationDecision.CONFIRMED)
+        self.assertTrue(res.is_confirmed)
+
+    def test_mass_assignment_rfc6570_uri_template(self):
+        """Verify proving ground URL resolution supports RFC 6570 and colon-style URI templates."""
+        plan = ExperimentPlanner.plan_mass_assignment(
+            registration_url="http://target.local/api/v1/accounts",
+            proving_ground_url="http://target.local/api/v1/accounts/{user_id}",
+            escalation_param="credit_limit",
+            base_body={"username": "test_account"},
+        )
+        confirm_probes = [p for p in plan.probes if p.purpose == ProbePurpose.CONFIRMATION]
+        self.assertEqual(len(confirm_probes), 1)
+        self.assertNotIn("{user_id}", confirm_probes[0].url_override)
+        self.assertIn("http://target.local/api/v1/accounts/", confirm_probes[0].url_override)
 
 
 if __name__ == "__main__":

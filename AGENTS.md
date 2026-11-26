@@ -1,159 +1,65 @@
-# Autonomous Engineering & Code Integrity Invariants
+# AGENTS.md — N-Astra Core Rules & Routing Index
 
-### 1. Platform-First Rule (Zero Ad-Hoc / Mock Runners)
-- **NEVER create standalone "runner", "audit", or "demo" scripts** (e.g., in `scratch/`, `test_run.py`, `run_audit.py`) that simulate or bypass the platform's canonical execution pipeline.
-- All end-to-end verifications, audits, and tasks MUST be executed through the platform's canonical entrypoint (`python main.py ...`) or formalized test suites in `tests/`.
-- If a feature or integration (e.g., RAG, decision engine, chaining engine) is newly implemented, integrate it into the core engine modules and run it via the platform CLI. Do not build toy scripts to demonstrate success.
+**Document status:** Authoritative project instruction (modularized to stay under Antigravity's 24 KB rule limit)  
+**Project:** N-Astra — Local AI-Native Autonomous Application Security Assessment Platform
 
-### 2. Black-Box Generalization Invariant (Zero Target Hardcoding)
-- Code and test logic must be 100% target-agnostic.
-- **STRICT BAN on target-specific hardcoding:**
-  - NEVER hardcode target IP addresses, application URLs, or application names in engine logic.
-  - NEVER hardcode specific endpoint paths (e.g., `/rest/basket/1`, `/vulnerabilities/sqli/`, `/users/v1/_debug`) or application credentials (e.g., `admin:password`, `bee:bug`).
-  - Endpoints and parameters MUST be discovered dynamically via crawlers (`Katana`), API spec ingestors (`OpenAPI`/`Swagger`), or systematic fuzzing wordlists.
-  - Payloads must be selected dynamically by decision engines and RAG—never manually scripted for a specific target.
-- Any test or script that relies on hardcoded target paths to guarantee a "successful finding" is considered an invalid hallucination.
+---
 
-### 3. Real Tool Execution vs. Simulation
-- Do not simulate or fabricate tool execution results using raw Python requests:
-  - If a finding claims to be from `Nuclei`, `Nuclei` must have actually run.
-  - If a finding claims to be from `Katana`, `Katana` must have crawled the links.
-  - If a finding claims to be from `SQLMap`, the parameter fuzzing engine must have discovered and tested the parameter.
-- Never write ad-hoc Python HTTP requests that manually send injection payloads and label them with tool names.
+## 1. Mission & Core Operating Model
 
-### 4. Realism & Execution Honesty
-- Do not optimize for artificial speed shortcuts. Real web crawling, parameter extraction, and vulnerability fuzzing against web applications take minutes to hours, not seconds.
-- If an end-to-end run is time-intensive:
-  - State the realistic expected duration honestly.
-  - Provide valid production CLI flags to narrow scope (e.g., `--url <single_app>`, `--profile standard`, or `--rate-limit`).
-  - NEVER write a dummy script to bypass the queue and claim that an audit finished in seconds.
+N-Astra is a **pure AI-native autonomous security investigator**—NOT a deterministic scanner, rule-engine wrapper, or noisy fuzzer.
 
-### 5. Workspace Hygiene & Dead Code Prevention
-- Scratch files are strictly for temporary one-off diagnostics (e.g., checking a local socket or parsing an isolated data format).
-- Never leave behind custom test runners or unmaintainable scripts. Any permanent test must be a formalized `unittest` or `pytest` in `tests/` that mocks external network I/O or uses deterministic local test fixtures.
+**How N-Astra investigates:**
+1. **Observe Benign First:** Study actual benign requests, responses, DOM/UI state, and Application World Model (AWM) relationships before testing.
+2. **Hypothesize Like a Human:** Reason semantically about controllable parameters, business workflows, and trust boundaries; generate targeted, low-noise hypotheses instead of spraying brute-force payloads.
+3. **Ground via RAG:** For each hypothesis, query N-Astra's RAG knowledge bases (`HybridGraphRAG`, `HackTricksVectorRAG`, `PayloadVectorRAG`, `NucleiVectorRAG`) for methodologies, payloads, and verification criteria.
+4. **Adapt & Evade Blocks:** When probes or genuine requests hit WAFs, rate limits, or bot blockers (e.g., Cloudflare, F5 BIG-IP ASM, Akamai, HTTP `403`/`406`/`429`), adapt strategy dynamically (encoding/content-type transforms, backoff, browser-plane fallback) using RAG + LLM feedback rather than giving up or brute-forcing blindly.
+5. **Verify Empirically:** Confirm findings strictly against the **5 Universal Oracles** (Contrastive Differential, Canary Echo, Latency/Timing, State Mutation/Entity Boundary, Protocol Inversion) with reproducible raw evidence.
 
-You are authorized to execute and test the security-testing platform being developed in this project.
+`Application → Observe Benign → World Model → AI Hypothesize → RAG Grounding → Surgical Experiment (Adapt/Evade WAF) → Empirical Oracle Verify → Evidence-Backed Finding`
 
-### 6. Testing authorization
+---
 
-All security testing performed by you is explicitly authorized.
+## 2. Authorized Scope & Safety Boundaries
 
-Testing must be performed **only against intentionally vulnerable applications that are deployed specifically for this development/testing purpose**. These applications are not production systems and do not contain real customer, proprietary, or sensitive data.
+- **Authorized Lab Environment:** Lab VM `192.168.200.129` and explicitly deployed vulnerable targets (Juice Shop, DVWA, WebGoat, crAPI, NodeGoat, bWAPP, GoVWA).
+- **Strictly Prohibited:** Testing production, customer, third-party, or public systems; expanding scope from discovered links; destructive actions on non-synthetic data; bypassing human MFA/CAPTCHA challenges (report them explicitly).
+- **Standing Owner Restrictions:**
+  - **No subagents** (`invoke_subagent` / `swarm` disabled for project tasks unless explicitly authorized).
+  - **Do not execute scripts from `tests/`**; maintain regression/TDD suites in `scripts/test_*_tdd.py` and run direct-module validation.
 
-### Lab environment
+---
 
-Use an isolated VM/lab environment under our control 192.168.200.128 .
+## 3. Non-Negotiable Architecture Invariants
 
-The vulnerable targets may include deliberately vulnerable applications such as:
+1. **Platform-First & Single Source of Truth:** Implement permanent capabilities inside `core/` using the canonical pipeline (`LogicAuditor` $\to$ `HypothesisInvestigator` $\to$ `ScalpelEngine` + `BrowserEngine` + `ApplicationWorldModel`). Zero dormant duplicate architectures and zero standalone PoC runners.
+2. **Zero Security Hardcoding (Boy Scout Invariant):** Never add target-specific routes, selectors, `if vuln_family == ...` ladders, negative regex filters (`uid=\d+`, `Linux`), static attack domains, or English entity wordlists in the reasoning/verification engine. *(Permitted deterministic UI/SSO scaffolding in `core/browser/` is scoped in [.agents/rules/browser-autonomy.md](file:///c:/Users/aditya.upadhya/Downloads/ai-asset-discovery%20-%20Copy/.agents/rules/browser-autonomy.md).)*
+3. **No Heuristic Fallback:** If AI reasoning fails, diagnose missing AWM/RAG context or record `inconclusive`—never fall back to a hardcoded scanner.
+4. **Closed-Loop Autonomy:** Exploration and investigation interleave continuously; backtrack on `401`/`403`/precondition failures instead of discarding operations.
 
-* OWASP Juice Shop
-* DVWA
-* WebGoat
-* OWASP crAPI
-* intentionally vulnerable REST/API applications
-* custom applications created specifically to exercise individual vulnerabilities
+---
 
-The targets exist solely to validate that the platform works correctly.
+## 4. Mandatory Task-to-Skill Routing
 
-### What you are authorized to do
+Activate the matching skill **on demand** (via progressive disclosure) before executing the corresponding work:
 
-You may:
+| Task Type | Required Skills |
+| :--- | :--- |
+| New feature or non-trivial change | `spec-driven-development`, `planning-and-task-breakdown`, `incremental-implementation` |
+| Writing code / fixing bugs | `test-driven-development` (Red $\to$ Green $\to$ Refactor) |
+| Diagnosing test or live-run failures | `debugging-and-error-recovery` |
+| Browser exploration / forms / auth | `.agents/skills/browser-forms-and-dialogs`, `browser-session-continuity`, `cognitive-security-browser` |
+| Codebase architecture lookup | `graphify` (`core/graphify-out/`) before broad file scans |
+| Pre-merge review & quality bar | `code-review-and-quality`, `constraint-driven-development`, `doubt-driven-development` (for auth/oracle changes) |
 
-1. Start, stop, configure, and reset the vulnerable applications.
-2. Run the platform against the lab targets.
-3. Execute automated discovery and security-testing workflows.
-4. Use the platform's integrated tools against those targets.
-5. Generate requests and test cases required to validate platform functionality.
-6. Exploit vulnerabilities in the intentionally vulnerable applications when necessary to verify detection and reporting.
-7. Modify the lab applications or configuration when required to create reproducible test cases.
-8. Inspect logs, requests, responses, tool output, and generated reports.
-9. Debug failures in the platform and modify the implementation as necessary.
-10. Re-run tests after changes to verify that the problem has been resolved.
+---
 
-### Platform validation objective
+## 5. Modular Sub-Documents (`.agents/rules/` & Quality Bar)
 
-The objective is not merely to confirm that individual tools execute successfully.
+Detailed subsystem rules live in `.agents/rules/` and load on demand so this root file never truncates:
 
-Validate the complete workflow:
-
-**Target → Discovery → Crawling → Endpoint identification → Parameter identification → Vulnerability testing → Evidence collection → Validation → Finding generation → Reporting**
-
-Where applicable, test integration between components such as:
-
-* Burp Suite / Burp MCP
-* HTTP crawling
-* HTTPX
-* Katana
-* Nuclei
-* Nuclei DAST
-* Subfinder
-* Naabu
-* Dirsearch
-* DNSX
-* TLSX
-* URL discovery
-* Wappalyzer
-* local LLM/agent
-* MCP tools
-* orchestration logic
-* evidence collection
-* finding deduplication
-* report generation
-
-### Testing methodology
-
-Prefer deterministic test cases.
-
-For each capability, create or use a vulnerable target where the expected result is known.
-
-For example:
-
-* SQL injection → expected detection
-* reflected XSS → expected detection
-* stored XSS → expected detection
-* command injection → expected detection
-* SSRF → expected detection
-* path traversal → expected detection
-* IDOR/BOLA → expected detection
-* authentication bypass → expected detection
-* authorization failure → expected detection
-* mass assignment → expected detection
-* insecure CORS → expected detection
-* exposed secrets → expected detection
-* API parameter manipulation → expected detection
-* rate-limit weaknesses → expected detection
-
-Do not assume a tool is working merely because it returns HTTP 200 responses. Verify whether the platform reaches the intended endpoint, generates the appropriate test, receives the expected response, identifies the vulnerability, and records sufficient evidence.
-
-### Safety boundary
-
-The authorization applies **only to the isolated intentionally vulnerable laboratory environment**.
-
-Do not extend testing to:
-
-* production systems
-* third-party systems
-* public targets
-* customer applications
-* proprietary applications
-* unrelated infrastructure
-* systems discovered accidentally outside the lab
-
-If a discovered hostname, IP, URL, credential, API key, or other resource appears to belong outside the explicitly defined lab environment, do not test it.
-
-### Definition of success
-
-A feature is considered working only when it has been exercised against a reproducible lab test case and the observed result matches the expected behavior.
-
-When something fails:
-
-1. reproduce the failure;
-2. identify the failing component;
-3. inspect logs/output;
-4. determine the root cause;
-5. implement the fix;
-6. rerun the test;
-7. verify that previously working functionality still works;
-8. document the result.
-
-You are therefore authorized to perform **hands-on end-to-end security testing and debugging within the isolated vulnerable lab**, including exploitation of deliberately vulnerable applications when required to validate the platform.
+- **[.agents/rules/browser-autonomy.md](file:///c:/Users/aditya.upadhya/Downloads/ai-asset-discovery%20-%20Copy/.agents/rules/browser-autonomy.md)** — `core/browser/` Playwright runtime, semantic UI/SSO scaffolding, DOM verification boundaries.
+- **[.agents/rules/ai-reasoning-and-waf-evasion.md](file:///c:/Users/aditya.upadhya/Downloads/ai-asset-discovery%20-%20Copy/.agents/rules/ai-reasoning-and-waf-evasion.md)** — Low-noise hypothesis synthesis, RAG grounding, WAF/bot-blocker evasion, prohibited hardcoding, 5 Universal Oracles.
+- **[.agents/rules/world-model-and-identity.md](file:///c:/Users/aditya.upadhya/Downloads/ai-asset-discovery%20-%20Copy/.agents/rules/world-model-and-identity.md)** — AWM single source of truth, closed-loop backtracking, dual-persona BOLA/IDOR orchestration, synthetic cleanup, passive recon isolation.
+- **[.agents/rules/validation-and-quality.md](file:///c:/Users/aditya.upadhya/Downloads/ai-asset-discovery%20-%20Copy/.agents/rules/validation-and-quality.md)** — TDD + `hypothesis` property testing, `import-linter` + `architecture_guard.py`, evidence grounding, local $\le$ 8 GB VRAM compute rules.
+- **[CONSTRAINTS.md](file:///c:/Users/aditya.upadhya/Downloads/ai-asset-discovery%20-%20Copy/CONSTRAINTS.md)** — Enforced production quality bar and verification commands.

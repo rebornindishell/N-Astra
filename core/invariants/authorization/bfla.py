@@ -92,16 +92,41 @@ class BFLAFunctionInvariant(BaseInvariant):
         # ------------------------------------------------------------------
         # CHECK 2: state_mutation_succeeded (Layer 2 -- Differential)
         # Server returned 2xx for the unauthenticated state-mutating request
+        # Must NOT be a static file or informational HTML page ignoring the method
         # ------------------------------------------------------------------
         primary_status = primary.exchange.status_code
-        mutation_succeeded = primary_status in _SUCCESS_CODES
+        primary_url = (primary.exchange.url or "").lower()
+        primary_body = (primary.exchange.body or "").strip()
+
+        # Check if the target is an obvious static document, library file, or informational view
+        is_static_doc = any(
+            primary_url.endswith(ext) or f"{ext}?" in primary_url
+            for ext in (".ini", ".xml", ".txt", ".md", ".json", ".css", ".js", "license", "build.xml")
+        ) or any(
+            seg in primary_url for seg in ("/external/", "/vendor/", "/node_modules/", "/docs/", "/about.", "/instructions.")
+        )
+        is_html_doc = "<!doctype html" in primary_body.lower() or "<html" in primary_body.lower()
+
+        # Disqualify public self-service functions and unauthenticated informational routes
+        is_public_self_service = any(
+            seg in primary_url for seg in (
+                "/login", "/signin", "/register", "/signup", "/reset-password", "/forgot-password",
+                "/health", "/ping", "/status", "/metrics", "/captcha", "/terms", "/privacy", "/contact"
+            )
+        )
+
+        if is_static_doc or is_public_self_service or (is_html_doc and primary_status == 200 and not any(k in primary_body.lower() for k in ("success", "created", "updated", "deleted", "modified"))):
+            mutation_succeeded = False
+        else:
+            mutation_succeeded = primary_status in _SUCCESS_CODES
+
         checks.append(InvariantCheck(
             name="state_mutation_succeeded",
             layer=2,
             passed=mutation_succeeded,
             description=f"Server returned HTTP {primary_status} for unauthenticated state mutation"
                         if mutation_succeeded
-                        else f"Server correctly rejected with HTTP {primary_status}",
+                        else f"Server returned HTTP {primary_status} but target is static/read-only HTML with no state mutation effect",
             evidence=f"HTTP {primary_status}: {primary.exchange.body[:150] if primary.exchange.body else ''}",
         ))
         if mutation_succeeded:

@@ -113,17 +113,24 @@ class SemanticDiffEngine:
         len_diff = abs(len(norm_true) - len(norm_false))
         details["norm_length_diff"] = len_diff
 
-        if len_diff >= 12:
+        import difflib
+        matcher = difflib.SequenceMatcher(None, norm_true, norm_false)
+        sim_ratio = matcher.quick_ratio()
+        details["similarity_ratio"] = round(sim_ratio, 4)
+
+        # Meaningful shift requires substantive divergence rather than minor reflection variance:
+        # Substantial length differential (> 40 bytes) with structural shift or similarity drop below 0.85
+        if (len_diff >= 40 and sim_ratio < 0.95) or (sim_ratio < 0.85 and len_diff >= 15):
             return SemanticDiffResult(
                 has_meaningful_shift=True,
                 shift_type="structural_divergence",
-                summary=f"Content divergence: Normalized response shifted by {len_diff}B between conditions",
+                summary=f"Content divergence: Normalized response shifted (diff={len_diff}B, similarity={sim_ratio:.2f}) between conditions",
                 details=details,
             )
 
         return SemanticDiffResult(
             has_meaningful_shift=False,
             shift_type="none",
-            summary="Marginal or negligible difference between conditions",
+            summary=f"Marginal difference between conditions (diff={len_diff}B, similarity={sim_ratio:.2f})",
             details=details,
         )

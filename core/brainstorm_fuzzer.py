@@ -179,8 +179,44 @@ class BrainstormAIFuzzer:
             if status is None:
                 continue
 
-            # Step 2: Soft-404 / Uniform Redirect / Catch-All False Positive Check
+            # Step 2: Soft-404 / Uniform Redirect / Catch-All & WAF Rejection Check
             is_false_positive = False
+            b_low = body_sample.lower()
+
+            # WAF Block & Request Rejection Detection (e.g. F5 BIG-IP ASM, Cloudflare, Akamai, Imperva)
+            # Enterprise WAFs frequently return HTTP 200 with 'The requested URL was rejected' and support IDs
+            is_waf_rejection = any(sig in b_low for sig in (
+                "the requested url was rejected",
+                "request rejected",
+                "please consult with your administrator",
+                "your support id is:",
+                "your support id is",
+                "attention required! | cloudflare",
+                "access denied (403)",
+                "blocked by web application firewall",
+                "security violation",
+                "incident id:",
+            ))
+            if is_waf_rejection:
+                is_false_positive = True
+
+            # Generic Soft-404 in HTML body text
+            is_soft_404_text = any(sig in b_low for sig in (
+                "<title>page not found",
+                "<title>404 not found",
+                "<title>404 - ",
+                "page not found",
+                "the page you requested could not be found",
+                "the resource you are looking for has been removed",
+            ))
+            if is_soft_404_text:
+                is_false_positive = True
+
+            from core.invariants.negative.frameworks import is_benign_framework_error
+            is_fw_err, _ = is_benign_framework_error(body_sample)
+            if is_fw_err:
+                is_false_positive = True
+
             if baseline_status and status == baseline_status:
                 if baseline_location and location == baseline_location:
                     is_false_positive = True
@@ -241,6 +277,7 @@ class BrainstormAIFuzzer:
                 # DEFAULT / HARDCODED CREDENTIALS VISIBLE IN HTML RESPONSE BODY
                 # Catches: DVWA login hint, debug pages, setup pages, readme files
                 # ---------------------------------------------------------------
+                is_login_route = any(p_low.endswith(lp) for lp in ("/login", "/login.php", "/signin", "/user/login", "/auth/login"))
                 credential_hint_patterns = [
                     ("default username", "default password"),
                     ("default username", "with password"),
@@ -248,14 +285,13 @@ class BrainstormAIFuzzer:
                     ("username:", "password:"),
                     ("default login", "default pass"),
                     ("hint:", "password"),
-                    ("admin", "password"),          # both in body context
-                    ("admin / password", ""),
-                    ("admin:password", ""),
-                    ("admin:admin", ""),
-                    ("admin / admin", ""),
                     ("secret_key", ""),
                     ("secret key", ""),
                 ]
+                # Only use loose 'admin' + 'password' pairing on non-login documentation/config/debug pages
+                if not is_login_route:
+                    credential_hint_patterns.append(("default credentials", ""))
+
                 for hint_a, hint_b in credential_hint_patterns:
                     if hint_a in b_low and (not hint_b or hint_b in b_low):
                         # Confirm it's near a login/credential context, not just a generic mention
@@ -298,8 +334,8 @@ class BrainstormAIFuzzer:
                 # ---------------------------------------------------------------
                 if not is_sensitive_exposure and status == 200 and length > 20:
                     import re as _re
-                    # These keywords trigger a finding when they appear in an assignment/declaration context
-                    SECRET_KEYWORDS = [
+                    # These field names trigger a finding when they appear in an assignment/declaration context
+                    SENSITIVE_KEY_NAMES = [
                         "api_key", "apikey", "api-key",
                         "secret_key", "secret-key", "secret",
                         "access_key", "access_token",
@@ -321,7 +357,7 @@ class BrainstormAIFuzzer:
                         "password",
                     ]
                     # Match pattern: keyword followed by =, :, or whitespace and a non-empty value
-                    for kw in SECRET_KEYWORDS:
+                    for kw in SENSITIVE_KEY_NAMES:
                         # Look for: api_key = "xyz", api_key: xyz, api_key=xyz123
                         pattern = _re.compile(
                             r'(?i)' + _re.escape(kw) + r'\s*[=:]\s*["\']?([A-Za-z0-9+/\-_\.@]{6,})["\']?'

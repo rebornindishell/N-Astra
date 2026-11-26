@@ -13,6 +13,7 @@ def probe_live_urls_raw(
     root_domain: str = "",
     scan_id: str = "",
     timeout: int = 300,
+    proxy: Optional[str] = None,
 ) -> LiveURLResult:
     """
     Run ProjectDiscovery httpx against subdomains list and return typed LiveURLResult.
@@ -39,6 +40,11 @@ def probe_live_urls_raw(
         "-threads", "100",
         "-timeout", "5",
     ]
+
+    effective_proxy = proxy or getattr(config, "proxy", None)
+    if effective_proxy:
+        p_url = effective_proxy if effective_proxy.startswith("http") else f"http://{effective_proxy}"
+        cmd.extend(["-http-proxy", p_url])
 
     effective_timeout = max(timeout, int(len(subdomains) / 50) + 60)
     result = run_command_safe(cmd, timeout=effective_timeout, stdin_input=stdin_data)

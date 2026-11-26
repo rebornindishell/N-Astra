@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -36,6 +37,7 @@ def run_ffuf_content_discovery(
     target_url: str,
     headers: Optional[Dict[str, str]] = None,
     timeout: int = 30,
+    proxy: Optional[str] = None,
 ) -> List[str]:
     """
     Run ffuf for high-speed unlinked endpoint and backup file discovery.
@@ -77,14 +79,28 @@ def run_ffuf_content_discovery(
         "-timeout", "3",
     ]
 
+    effective_proxy = proxy or getattr(config, "proxy", None)
+    if effective_proxy:
+        p_url = effective_proxy if effective_proxy.startswith("http") else f"http://{effective_proxy}"
+        cmd.extend(["-x", p_url])
+
     if headers:
         for k, v in headers.items():
             cmd.extend(["-H", f"{k}: {v}"])
 
+    sub_env = dict(os.environ)
+    if effective_proxy:
+        p_url = effective_proxy if effective_proxy.startswith("http") else f"http://{effective_proxy}"
+        sub_env["HTTP_PROXY"] = p_url
+        sub_env["HTTPS_PROXY"] = p_url
+        sub_env["ALL_PROXY"] = p_url
+        if "NO_PROXY" in sub_env:
+            del sub_env["NO_PROXY"]
+
     discovered_urls: List[str] = []
 
     try:
-        logger.info(f"[*] Running ffuf content discovery on {clean_base}...")
+        logger.info(f"[*] Running ffuf content discovery on {clean_base} (proxy: {effective_proxy or 'direct'})...")
         proc = subprocess.run(
             cmd,
             stdout=subprocess.PIPE,
@@ -92,6 +108,7 @@ def run_ffuf_content_discovery(
             text=True,
             timeout=timeout,
             shell=False,
+            env=sub_env,
         )
 
         out_path = Path(output_json)

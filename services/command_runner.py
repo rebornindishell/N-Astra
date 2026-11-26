@@ -1,3 +1,4 @@
+import json
 import logging
 import subprocess
 import time
@@ -197,12 +198,35 @@ def run_command_safe(
                     if global_log_fh:
                         global_log_fh.write(line)
                         global_log_fh.flush()
-                    if stream_output:
+                    # Smart console formatting: suppress massive JSON response bodies from cluttering terminal
+                    clean_display_line: Optional[str] = None
+                    stripped = line.strip()
+                    if stripped.startswith("{") and stripped.endswith("}"):
                         try:
-                            sys.stdout.write(line)
+                            j_obj = json.loads(stripped)
+                            if "template-id" in j_obj or "template_id" in j_obj:
+                                t_id = j_obj.get("template-id") or j_obj.get("template_id")
+                                info = j_obj.get("info", {})
+                                name = info.get("name") if isinstance(info, dict) else t_id
+                                sev = (info.get("severity") if isinstance(info, dict) else "INFO") or "INFO"
+                                m_url = j_obj.get("matched-at") or j_obj.get("matched_at") or j_obj.get("url") or ""
+                                clean_display_line = f"    [+] [{tool_bin}] {name} [{sev.upper()}] -> {m_url}\n"
+                            elif "response" in j_obj or "body" in j_obj or "endpoint" in j_obj or len(stripped) > 200:
+                                # Crawled URLs, raw responses, or verbose tool JSON objects are suppressed from terminal
+                                clean_display_line = None
+                            else:
+                                clean_display_line = line
+                        except Exception:
+                            clean_display_line = line
+                    else:
+                        clean_display_line = line
+
+                    if stream_output and clean_display_line:
+                        try:
+                            sys.stdout.write(clean_display_line)
                             sys.stdout.flush()
                         except UnicodeEncodeError:
-                            safe_line = line.encode(sys.stdout.encoding or "utf-8", errors="replace").decode(sys.stdout.encoding or "utf-8", errors="replace")
+                            safe_line = clean_display_line.encode(sys.stdout.encoding or "utf-8", errors="replace").decode(sys.stdout.encoding or "utf-8", errors="replace")
                             sys.stdout.write(safe_line)
                             sys.stdout.flush()
                         except Exception:
@@ -211,11 +235,11 @@ def run_command_safe(
                     # Stream live output to web dashboard terminal!
                     try:
                         from server.events import event_bus
-                        clean_line = line.rstrip("\r\n")
-                        if clean_line:
+                        msg_line = (clean_display_line or "").rstrip("\r\n")
+                        if msg_line:
                             event_bus.emit(
                                 "terminal_log",
-                                {"message": f"[{tool_bin}] {clean_line}", "level": "info", "tool": tool_bin},
+                                {"message": f"[{tool_bin}] {msg_line}", "level": "info", "tool": tool_bin},
                                 agent_name=tool_bin,
                             )
                     except Exception:

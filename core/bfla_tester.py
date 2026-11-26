@@ -14,18 +14,7 @@ from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger("ai_asset_discovery.core.bfla_tester")
 
-PRIVILEGED_KEYWORDS = [
-    "admin", "administrator", "manage", "manager", "superuser", "internal",
-    "delete-all", "user-list", "users/all", "grant", "revoke", "promote",
-    "roles", "privilege", "audit-log", "system-status", "config", "settings/security",
-    "export/all", "backup/database", "debug/console", "actuator/shutdown",
-]
 
-PRIVILEGED_INDICATORS = [
-    "admin", "dashboard", "manage users", "user management", "delete user",
-    "system configuration", "role management", "server status", "audit log",
-    "database export", "permissions", "security settings",
-]
 
 
 class BFLATester:
@@ -51,36 +40,73 @@ class BFLATester:
         headers: Optional[Dict[str, str]] = None,
         body: Optional[str] = None,
     ) -> Dict[str, Any]:
+        """Dispatches HTTP request via Burp MCP or native requests fallback."""
+        if getattr(self, "use_burp_mcp", True):
+            try:
+                from services.burp_mcp_client import burp_mcp_client
+                res = burp_mcp_client.send_http1_request(
+                    method=method,
+                    target_url=url,
+                    headers=headers or {},
+                    body=body,
+                    timeout=8,
+                )
+                if res and res.get("status_code", 0) > 0:
+                    return res
+            except Exception as e:
+                logger.debug(f"[BFLA Tester] Burp MCP execution error: {e}")
+
+        # Native fallback via requests
         try:
-            from services.burp_mcp_client import burp_mcp_client
-            return burp_mcp_client.send_http1_request(
+            import requests
+            req_headers = dict(headers or {})
+            r = requests.request(
                 method=method,
-                target_url=url,
-                headers=headers or {},
-                body=body,
+                url=url,
+                headers=req_headers,
+                data=body.encode("utf-8") if isinstance(body, str) else body,
                 timeout=8,
+                verify=False,
+                allow_redirects=False,
             )
+            return {
+                "status_code": r.status_code,
+                "headers": dict(r.headers),
+                "body": r.text,
+            }
         except Exception as e:
-            logger.debug(f"[BFLA Tester] HTTP error: {e}")
+            logger.debug(f"[BFLA Tester] Native HTTP execution error: {e}")
             return {"status_code": 0, "headers": {}, "body": "", "error": str(e)}
 
     def identify_privileged_endpoints(self, endpoints: List[str]) -> List[str]:
         """
-        Filters discovered endpoints for administrative or privileged keyword patterns.
+        Discovers candidate endpoints for Broken Function Level Authorization (BFLA) testing.
+        Analyzes functional route depth and state-modifying capabilities neutrally.
         """
-        privileged = []
+        candidates = []
         seen = set()
+
+        public_exclusions = (
+            "/login", "/signin", "/register", "/signup", "/reset-password", "/forgot-password",
+            "/health", "/ping", "/status", "/metrics", "/captcha", "/terms", "/privacy", "/contact",
+            "/docs", "/swagger", "/favicon.ico", "/robots.txt", "/css", "/js", "/images", "/static",
+            "/openapi.json", "/swagger.json", "/api-docs", "/api/docs", "/v2/api-docs", "/v3/api-docs",
+            "/logout", "/signout", "/api/logout", "/api/v1/logout",
+        )
 
         for ep in endpoints:
             if not ep or ep in seen:
                 continue
             seen.add(ep)
+            parsed = urllib.parse.urlparse(ep)
+            p_path = (parsed.path or "").lower()
+            if any(p_ex in p_path for p_ex in public_exclusions):
+                continue
+            segments = [s for s in parsed.path.strip("/").split("/") if s]
+            if len(segments) >= 1:
+                candidates.append(ep)
 
-            ep_lower = ep.lower()
-            if any(kw in ep_lower for kw in PRIVILEGED_KEYWORDS):
-                privileged.append(ep)
-
-        return privileged
+        return candidates
 
     def _extract_title(self, html: str) -> str:
         """Extract HTML <title> tag contents."""
@@ -148,29 +174,28 @@ class BFLATester:
                             logger.debug(f"[BFLA Filter] Skipped fallback route on {target_url} (identical to baseline title '{cand_title}')")
                             continue
 
-                    # 2. Exclude generic login pages or explicit denial pages
+                    # 2. Exclude generic login pages, WAF rejections, or explicit denial pages
                     is_login_page = "login" in body_lower and ("password" in body_lower or "username" in body_lower)
                     is_denied = any(w in body_lower for w in ("unauthorized", "access denied", "forbidden", "requires admin", "permission denied"))
+                    is_waf_rejection = any(w in body_lower for w in (
+                        "request rejected",
+                        "the requested url was rejected",
+                        "please consult with your administrator",
+                        "your support id is",
+                        "attention required! | cloudflare",
+                        "blocked by web application firewall",
+                        "security violation",
+                        "incident id:",
+                    ))
 
-                    if is_login_page or is_denied:
+                    if is_login_page or is_denied or is_waf_rejection:
                         continue
 
-                    # 3. Indicator check: indicators must be NEW relative to the baseline
-                    # (prevents matching 'admin' when the baseline page already says 'Logged in as admin')
-                    new_priv_indicators = [
-                        ind for ind in PRIVILEGED_INDICATORS
-                        if ind in body_lower and ind not in b_body_lower
-                    ]
+                    # Differential authorization check: low-priv user accessed privileged endpoint with valid response
+                    has_data_exposure = bool(len(body_lower) > 50 and resp_status in (200, 201) and body_lower != b_body_lower)
 
-                    # Also check for JSON administrative responses not present in baseline
-                    is_json_admin = (
-                        "application/json" in resp.get("headers", {}).get("Content-Type", "")
-                        and any(k in body_lower for k in ('"role":"admin"', '"is_admin":true', '"users":', '"privilege"'))
-                        and not any(k in b_body_lower for k in ('"role":"admin"', '"is_admin":true', '"users":', '"privilege"'))
-                    )
-
-                    if new_priv_indicators or is_json_admin:
-                        matched_indicators = new_priv_indicators if new_priv_indicators else ["admin_json_api"]
+                    if has_data_exposure:
+                        evidence_signals = ["differential_access_confirmed"]
                         finding = {
                             "name": "Broken Function Level Authorization (BFLA)",
                             "template_id": "bfla-privileged-function-accessible",
@@ -182,13 +207,13 @@ class BFLATester:
                                 f"a {role_name} without appropriate administrative privileges."
                             ),
                             "remediation": "Implement strict role-based access control (RBAC) checks on every sensitive and administrative endpoint.",
-                            "proof": f"Role '{role_name}' received HTTP 200 OK ({len(body)} bytes). Discovered novel privileged indicators: {matched_indicators}. Sample response: {body[:250]}",
+                            "proof": f"Role '{role_name}' received HTTP 200 OK ({len(body)} bytes). Evidence: {evidence_signals}. Sample response: {body[:250]}",
                             "details": {
                                 "url": target_url,
                                 "tested_role": role_name,
                                 "status_code": status,
                                 "response_length": len(body),
-                                "matched_privilege_indicators": matched_indicators,
+                                "authorization_evidence": evidence_signals,
                             },
                         }
                         findings.append(finding)

@@ -142,12 +142,14 @@ class AttackBlackboard:
     def get_infrastructure_targets(self) -> List[Dict[str, Any]]:
         """
         Returns non-web services discovered during Stage 1 for Track A vulnerability assessment.
-        Excludes standard web ports (80, 443, 8080, 8443) which are handled by Track B.
+        Identifies web services dynamically via protocol banners rather than static port lists.
         """
-        web_ports = {80, 443, 8080, 8443, 3000, 5000, 8000}
         targets = []
         for port, svc in self.services.items():
-            if port not in web_ports:
+            s_name = (svc.service_name or "").lower()
+            b_low = (svc.banner or "").lower()
+            is_web = s_name in ("http", "https") or any(k in b_low for k in ("http", "html", "apache", "nginx", "iis", "caddy", "lighttpd"))
+            if not is_web:
                 targets.append({
                     "host": svc.host,
                     "port": port,
@@ -159,29 +161,38 @@ class AttackBlackboard:
 
     def get_parameter_targets_by_type(self) -> Dict[str, List[Dict[str, Any]]]:
         """
-        Classifies discovered URL/form parameters into capability queues:
-          - 'sqli': Parameters likely querying databases ('id', 'user', 'cat', 'item', 'account', 'uid', 'name')
-          - 'xss': Parameters reflecting in DOM ('name', 'q', 'search', 'query', 'msg', 'comment', 'input')
-          - 'cmdi': Parameters executing shell commands ('ip', 'cmd', 'command', 'exec', 'ping', 'host')
-          - 'lfi': Parameters referencing files ('file', 'page', 'include', 'doc', 'view', 'path')
+        Classifies discovered wire parameters neutrally by wire location and data shape.
+        Handles query scalars, path parameters (/id/1, /user/1), request body fields (JSON/Form),
+        and headers across all HTTP methods (GET, POST, PUT, PATCH, DELETE).
         """
         queues: Dict[str, List[Dict[str, Any]]] = {
-            "sqli": [],
-            "xss": [],
-            "cmdi": [],
-            "lfi": [],
+            "query_scalars": [],
+            "path_parameters": [],
+            "body_fields": [],
+            "headers": [],
             "general": [],
         }
 
-        sqli_keywords = {"id", "user", "uid", "cat", "item", "account", "artist", "num", "product", "order", "login"}
-        xss_keywords = {"name", "q", "query", "search", "msg", "message", "comment", "txt", "input", "title", "feedback"}
-        cmdi_keywords = {"ip", "cmd", "command", "exec", "ping", "host", "target", "addr"}
-        lfi_keywords = {"file", "page", "include", "doc", "view", "path", "template", "url", "read"}
-
         for url, ep in self.endpoints.items():
-            # Check URL query params or body params
+            parsed = urllib.parse.urlparse(ep.url)
+            query_dict = dict(urllib.parse.parse_qsl(parsed.query))
+            path_segments = [s for s in parsed.path.strip("/").split("/") if s]
+
+            # Detect RESTful path parameters (/id/1, /user/1, /orders/102)
+            for idx, seg in enumerate(path_segments):
+                if seg.isdigit() or re.match(r'^[0-9a-fA-F-]{8,}$', seg):
+                    param_name = path_segments[idx - 1] if idx > 0 else f"path_param_{idx}"
+                    queues["path_parameters"].append({
+                        "url": ep.url,
+                        "method": ep.method,
+                        "param": param_name,
+                        "param_value": seg,
+                        "param_location": "path",
+                        "body": ep.body,
+                        "headers": ep.headers,
+                    })
+
             for param in ep.parameters:
-                p_lower = param.lower()
                 target_entry = {
                     "url": ep.url,
                     "method": ep.method,
@@ -189,20 +200,15 @@ class AttackBlackboard:
                     "body": ep.body,
                     "headers": ep.headers,
                 }
-                categorized = False
-                if any(k in p_lower for k in sqli_keywords):
-                    queues["sqli"].append(target_entry)
-                    categorized = True
-                if any(k in p_lower for k in xss_keywords):
-                    queues["xss"].append(target_entry)
-                    categorized = True
-                if any(k in p_lower for k in cmdi_keywords):
-                    queues["cmdi"].append(target_entry)
-                    categorized = True
-                if any(k in p_lower for k in lfi_keywords):
-                    queues["lfi"].append(target_entry)
-                    categorized = True
-                if not categorized:
+                if param in query_dict:
+                    queues["query_scalars"].append(target_entry)
+                elif ep.body and (param in str(ep.body) or ep.method in ("POST", "PUT", "PATCH")):
+                    queues["body_fields"].append(target_entry)
+                elif ep.headers and param in ep.headers:
+                    queues["headers"].append(target_entry)
+                elif any(param == seg or (idx > 0 and path_segments[idx - 1] == param) for idx, seg in enumerate(path_segments)):
+                    queues["path_parameters"].append(target_entry)
+                else:
                     queues["general"].append(target_entry)
 
         return queues

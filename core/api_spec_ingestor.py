@@ -6,6 +6,7 @@ fully parameterized, typed endpoints for deep DAST fuzzing and BOLA/BFLA matrix 
 """
 
 import json
+import hashlib
 import logging
 import re
 import urllib.parse
@@ -21,6 +22,266 @@ class APISpecIngestor:
     Ingests OpenAPI, Swagger, and Postman specs from files or live endpoints.
     Synthesizes executable REST endpoints and parameterized attack targets.
     """
+
+    @staticmethod
+    def document_hash(spec: Dict[str, Any]) -> str:
+        return hashlib.sha256(json.dumps(spec, sort_keys=True, separators=(",", ":"),
+                                        ensure_ascii=False).encode("utf-8")).hexdigest()
+
+    @staticmethod
+    def local_reference(spec: Dict[str, Any], value: Any) -> Any:
+        """Resolve reference objects locally; never retrieve a linked document."""
+        from referencing import Registry, Resource
+        from referencing.jsonschema import DRAFT202012
+        resource = Resource.from_contents(spec, default_specification=DRAFT202012)
+        resolver = Registry().with_resource("urn:n-astra:openapi", resource).resolver("urn:n-astra:openapi")
+        visited = set()
+        while isinstance(value, dict) and "$ref" in value:
+            ref = value["$ref"]
+            if not isinstance(ref, str) or not ref.startswith("#") or ref in visited:
+                raise ValueError("Unresolved, external or cyclic contract reference")
+            visited.add(ref)
+            value = resolver.lookup(ref).contents
+        return value
+
+    @classmethod
+    def documented_operations(cls, spec: Dict[str, Any], base_url: str,
+                              source_url: str = "", server_url: Optional[str] = None) -> List[Any]:
+        """One OpenAPI/Swagger normalizer. Preserve requirements, not sample values.
+
+        Legacy endpoint/envelope views are derived from these same Operations.
+        Request validation is delegated to the maintained OAS schema validator.
+        """
+        from core.domain.models import Operation, InputVector, InputLocation, StructuralType
+        version = str(spec.get("openapi") or spec.get("swagger") or "")
+        if not version.startswith(("2.0", "3.0", "3.1", "3.2")) or not isinstance(spec.get("paths"), dict):
+            raise ValueError("An OpenAPI/Swagger document with paths is required")
+        target = urllib.parse.urlparse(base_url)
+        if target.scheme not in {"http", "https"} or not target.netloc:
+            raise ValueError("Contract normalization requires an explicit HTTP(S) base URL")
+        origin = f"{target.scheme}://{target.netloc}"
+        digest = cls.document_hash(spec)
+        schemes = spec.get("securityDefinitions", {}) if version.startswith("2.") else spec.get("components", {}).get("securitySchemes", {})
+        result = []
+        structural = {"integer": StructuralType.INTEGER, "boolean": StructuralType.BOOLEAN,
+                      "array": StructuralType.ARRAY, "object": StructuralType.OBJECT}
+        def structural_type(schema):
+            schema = cls.local_reference(spec, schema)
+            declared = schema.get("type") if isinstance(schema, dict) else None
+            if isinstance(declared, list):
+                declared = next((kind for kind in declared if kind != "null"), None)
+            return structural.get(declared, StructuralType.STRING_TEXT)
+        locations = {"path": InputLocation.PATH_SEGMENT, "query": InputLocation.QUERY,
+                     "header": InputLocation.HEADER, "cookie": InputLocation.COOKIE}
+        for route, path_item in spec["paths"].items():
+            if not isinstance(route, str) or not route.startswith("/") or not isinstance(path_item, dict):
+                raise ValueError("Invalid documented path item")
+            path_item = cls.local_reference(spec, path_item)
+            for verb, definition in path_item.items():
+                method = verb.upper()
+                if method not in {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE"}:
+                    continue
+                if not isinstance(definition, dict):
+                    raise ValueError("Invalid documented operation")
+                if version.startswith("2."):
+                    base_path = spec.get('basePath', '')
+                    if base_path and not base_path.startswith("/"):
+                        base_path = f"/{base_path}"
+                    base = f"{origin}{base_path}".rstrip("/")
+                else:
+                    servers = definition.get("servers", path_item.get("servers", spec.get("servers", []))) or [{"url": "/"}]
+                    raw_server_url = servers[0].get("url", "/")
+                    if "://" in raw_server_url:
+                        server_path = urllib.parse.urlparse(raw_server_url).path
+                    else:
+                        server_path = raw_server_url
+                    base = urllib.parse.urljoin(f"{origin}/", server_path.lstrip("/")).rstrip("/")
+                declared_server = base
+                if server_url is not None:
+                    override = urllib.parse.urlparse(server_url)
+                    if override.scheme not in {"http", "https"} or not override.netloc or override.query or override.fragment or override.username or override.password:
+                        raise ValueError("Server override must be an explicit HTTP(S) base URL")
+                    base = server_url.rstrip("/")
+                url = base + route
+                # Strict Scope Invariant: Ensure normalized operation URL never leaves target origin
+                p_norm = urllib.parse.urlparse(url)
+                if p_norm.netloc != target.netloc:
+                    url = f"{origin}{p_norm.path}"
+                    if p_norm.query:
+                        url += f"?{p_norm.query}"
+                parameters = {}
+                body_content = {}
+                body_required = False
+                form_properties, form_required = {}, []
+                for raw in [*path_item.get("parameters", []), *definition.get("parameters", [])]:
+                    parameter = cls.local_reference(spec, raw)
+                    if not isinstance(parameter, dict) or not parameter.get("name") or not parameter.get("in"):
+                        raise ValueError("Invalid documented parameter")
+                    name, location = parameter["name"], parameter["in"]
+                    schema = parameter["schema"] if "schema" in parameter else {k:v for k,v in parameter.items() if k in {"type","format","items","enum","minimum","maximum","pattern","minLength","maxLength"}}
+                    if location == "body":
+                        for media in definition.get("consumes", spec.get("consumes", ["application/json"])):
+                            body_content[media] = {"schema": schema}
+                        body_required = bool(parameter.get("required"))
+                    elif location == "formData":
+                        form_properties[name] = schema
+                        if parameter.get("required"):
+                            form_required.append(name)
+                    elif location in locations:
+                        if version.startswith("2.") and isinstance(schema, dict) and schema.get("type") == "array":
+                            # Swagger defaults to CSV, unlike OAS form/explode.
+                            style = "form" if location == "query" and parameter.get("collectionFormat") == "multi" else "unsupported_swagger_array"
+                        else:
+                            style = parameter.get("style", "form" if location in {"query","cookie"} else "simple")
+                        parameters[(location, name)] = {"name":name, "in":location, "schema":schema,
+                            "required":location == "path" or bool(parameter.get("required")),
+                            "style":style,
+                            "explode":parameter.get("explode", location in {"query","cookie"})}
+                    else:
+                        raise ValueError("Unsupported documented parameter location")
+                if form_properties:
+                    for media in definition.get("consumes", spec.get("consumes", ["application/x-www-form-urlencoded"])):
+                        body_content[media] = {"schema":{"type":"object","properties":form_properties,"required":form_required}}
+                    body_required = bool(form_required)
+                if "requestBody" in definition:
+                    request_body = cls.local_reference(spec, definition["requestBody"])
+                    body_content = request_body.get("content", {})
+                    body_required = bool(request_body.get("required"))
+                vectors = [InputVector(name=p["name"], location=locations[p["in"]], key_path=[p["name"]],
+                    structural_type=structural_type(p["schema"]),
+                    baseline_value=None, is_required=p["required"]) for p in parameters.values()]
+                for media, data in body_content.items():
+                    try:
+                        body_schema = cls.local_reference(spec, data.get("schema", {}))
+                    except ValueError:
+                        continue
+                    for name, child in (body_schema.get("properties", {}) if isinstance(body_schema, dict) else {}).items():
+                        vectors.append(InputVector(name=name, location=InputLocation.FORM_BODY if media == "application/x-www-form-urlencoded" else InputLocation.JSON_BODY,
+                            key_path=[name], structural_type=structural_type(child),
+                            baseline_value=None, is_required=name in body_schema.get("required", [])))
+                security = definition.get("security", spec.get("security", []))
+                used_schemes = {name:cls.local_reference(spec, schemes[name]) for requirement in security for name in requirement if name in schemes}
+                contract = {"kind":"openapi", "document_sha256":digest, "source_url":source_url or base_url,
+                    "version":version, "operation_path":["paths",route,verb],
+                    "declared_server":declared_server, "server_override":server_url,
+                    "summary":definition.get("summary", ""), "description":definition.get("description", ""),
+                    "parameters":list(parameters.values()), "body_required":body_required,
+                    "content":body_content, "security":security, "security_schemes":used_schemes}
+                media = "application/json" if "application/json" in body_content else next(iter(body_content), None)
+                result.append(Operation(id="contract:"+hashlib.sha256(f"{digest}:{method}:{url}".encode()).hexdigest()[:20],
+                    method=method, url=url, path_template=urllib.parse.urlparse(base).path.rstrip("/")+route,
+                    headers={"content-type":media} if media else {}, input_vectors=vectors,
+                    request_contract=contract, is_state_mutating=method in {"POST","PUT","PATCH","DELETE"}))
+        return result
+
+    @classmethod
+    def prepare_documented_request(cls, operation, spec, *, body=None,
+                                   headers=None, path_params=None, query_params=None,
+                                   media_type=None):
+        """Validate explicit values locally before the browser sends any bytes.
+
+        Scalar path/header and scalar or repeated query parameters are supported.
+        Other serialization contracts fail explicitly rather than being guessed.
+        """
+        from openapi_schema_validator import OAS30WriteValidator, OAS31Validator, OAS32Validator
+        from referencing import Registry
+        contract = operation.request_contract
+        if cls.document_hash(spec) != contract["document_sha256"]:
+            raise ValueError("Contract document integrity check failed")
+        version = contract["version"]
+        validator_class = OAS32Validator if version.startswith("3.2") else OAS31Validator if version.startswith("3.1") else OAS30WriteValidator
+        validator = validator_class(spec, registry=Registry(), format_checker=validator_class.FORMAT_CHECKER)
+        def validate(value, schema):
+            try:
+                validator.evolve(schema=schema).validate(value)
+            except Exception:
+                # Validation errors may embed credentials; keep public errors value-free.
+                raise ValueError("Supplied value does not satisfy the local documented schema") from None
+        supplied = {"path": dict(path_params or {}), "query": dict(query_params or {}),
+                    "header": {k.lower():v for k,v in (headers or {}).items()}}
+        declared = {location:{} for location in supplied}
+        for parameter in contract["parameters"]:
+            location = parameter["in"]
+            if location == "cookie":
+                if parameter["required"]:
+                    raise ValueError("Required documented cookie parameters are not supported")
+                continue
+            name = parameter["name"].lower() if location == "header" else parameter["name"]
+            declared[location][name] = parameter
+        allowed_headers = set(declared["header"])
+        for scheme in contract["security_schemes"].values():
+            if scheme.get("type") in {"http", "oauth2", "openIdConnect", "basic"}:
+                allowed_headers.add("authorization")
+            elif scheme.get("type") == "apiKey" and scheme.get("in") == "header":
+                allowed_headers.add(scheme["name"].lower())
+        if any(set(supplied[loc]) - set(declared[loc]) for loc in ("path", "query")):
+            raise ValueError("Undocumented path or query parameter")
+        if set(supplied["header"]) - allowed_headers:
+            raise ValueError("Undocumented API header")
+        request_headers = dict(operation.headers)
+        for name, value in supplied["header"].items():
+            if name in {"cookie", "host", "content-length", "connection", "transfer-encoding"} or name.startswith(":") or not isinstance(value, str) or "\r" in value or "\n" in value:
+                raise ValueError("Invalid or transport-managed API header")
+            request_headers[name] = value
+        url = operation.url
+        query = []
+        def scalar(value):
+            if value is None or isinstance(value, (dict,list)):
+                raise ValueError("Unsupported non-scalar parameter serialization")
+            return str(value).lower() if isinstance(value, bool) else str(value)
+        for location, parameters in declared.items():
+            for name, parameter in parameters.items():
+                if name not in supplied[location]:
+                    if parameter["required"]:
+                        raise ValueError("Required documented parameter is missing")
+                    continue
+                value = supplied[location][name]
+                validate(value, parameter["schema"])
+                style = parameter["style"]
+                if location == "path":
+                    if style != "simple":
+                        raise ValueError("Unsupported path parameter style")
+                    text = scalar(value)
+                    if text in {".", ".."}:
+                        raise ValueError("Dot-segment path values cannot be serialized safely")
+                    url = url.replace("{"+name+"}", urllib.parse.quote(text, safe=""))
+                elif location == "query":
+                    if style != "form":
+                        raise ValueError("Unsupported query parameter style")
+                    if isinstance(value, list):
+                        if not parameter["explode"]:
+                            raise ValueError("Non-exploded query arrays are unsupported")
+                        query.extend((name,scalar(item)) for item in value)
+                    else:
+                        query.append((name,scalar(value)))
+                elif style != "simple" or isinstance(value, (dict,list)):
+                    raise ValueError("Unsupported header parameter serialization")
+        if "{" in url or "}" in url:
+            raise ValueError("Unresolved documented path parameter or server variable")
+        if query:
+            url += ("&" if "?" in url else "?") + urllib.parse.urlencode(query)
+        content = contract["content"]
+        if body is None:
+            if contract["body_required"]:
+                raise ValueError("Required documented request body is missing")
+            if media_type is not None:
+                raise ValueError("Media type supplied without a request body")
+            request_headers.pop("content-type", None)
+        else:
+            media_type = media_type or request_headers.get("content-type")
+            if media_type not in content:
+                raise ValueError("Undocumented request media type")
+            definition = content[media_type]
+            if definition.get("encoding"):
+                raise ValueError("Custom request-body encoding is unsupported")
+            validate(body, definition.get("schema", {}))
+            if media_type == "application/x-www-form-urlencoded":
+                if not isinstance(body, dict) or any(isinstance(v,(dict,list)) or v is None for v in body.values()):
+                    raise ValueError("Only scalar form body properties are supported")
+            elif media_type != "application/json" and not media_type.endswith("+json"):
+                raise ValueError("Documented request media type is unsupported")
+            request_headers["content-type"] = media_type
+        return url, request_headers
 
     COMMON_SPEC_PATHS = [
         "/openapi.json",
@@ -42,8 +303,61 @@ class APISpecIngestor:
     ]
 
     @classmethod
+    @classmethod
+    def _parse_embedded_js_spec(cls, js_code: str) -> Optional[Dict[str, Any]]:
+        """
+        Extracts embedded OpenAPI/Swagger JSON specifications from client-side JS bundles
+        (e.g., swagger-ui-init.js used by swagger-ui-express).
+        """
+        if not js_code or ("swaggerDoc" not in js_code and "openapi" not in js_code and "swagger" not in js_code):
+            return None
+
+        patterns = [
+            r'let\s+swaggerDoc\s*=\s*(\{)',
+            r'var\s+swaggerDoc\s*=\s*(\{)',
+            r'const\s+swaggerDoc\s*=\s*(\{)',
+            r'["\']swaggerDoc["\']\s*:\s*(\{)',
+            r'swaggerDoc\s*=\s*(\{)',
+            r'options\s*=\s*(\{)',
+            r'SwaggerUIBundle\(\{\s*spec:\s*(\{)',
+        ]
+        for pat in patterns:
+            m = re.search(pat, js_code)
+            if m:
+                start_idx = m.start(1)
+                depth = 0
+                end_idx = -1
+                for i in range(start_idx, len(js_code)):
+                    c = js_code[i]
+                    if c == '{':
+                        depth += 1
+                    elif c == '}':
+                        depth -= 1
+                        if depth == 0:
+                            end_idx = i + 1
+                            break
+                if end_idx != -1:
+                    json_str = js_code[start_idx:end_idx]
+                    try:
+                        spec = json.loads(json_str)
+                        if isinstance(spec, dict) and ("paths" in spec or "openapi" in spec or "swagger" in spec):
+                            return spec
+                    except Exception:
+                        pass
+        return None
+
+    @classmethod
     def _extract_spec_url_from_html(cls, html_content: str, source_url: str) -> Optional[str]:
         """Inspect HTML/JS documentation pages for client-side OpenAPI/Swagger specification URLs."""
+        # 1. Check for scripts specifically loading swagger-ui-init or embedded specs
+        script_matches = re.findall(
+            r'<script[^>]+src=["\']([^"\']*(?:swagger-ui-init|swaggerDoc|openapi|api-docs)[^"\']*\.js)["\']',
+            html_content,
+            re.IGNORECASE,
+        )
+        for sm in script_matches:
+            return urllib.parse.urljoin(source_url, sm.strip())
+
         spec_patterns = [
             r'url\s*[:=]\s*["\']([^"\']+\.(?:json|yaml|yml))["\']',
             r'url\s*[:=]\s*["\']([^"\']+)["\']',
@@ -73,8 +387,16 @@ class APISpecIngestor:
         """
         p = urllib.parse.urlparse(base_url)
         clean_base = f"{p.scheme}://{p.netloc}"
+        base_path = p.path.rstrip("/")
 
-        probe_targets = [f"{clean_base}{path}" for path in cls.COMMON_SPEC_PATHS]
+        probe_targets = []
+        if base_path and base_path != "/":
+            probe_targets.extend([f"{clean_base}{base_path}{path}" for path in cls.COMMON_SPEC_PATHS])
+            probe_targets.extend([f"{clean_base}{base_path}/{path.lstrip('/')}" for path in cls.COMMON_SPEC_PATHS])
+            probe_targets.append(f"{clean_base}{base_path}.json")
+            probe_targets.append(f"{clean_base}{base_path}/swagger-ui-init.js")
+
+        probe_targets.extend([f"{clean_base}{path}" for path in cls.COMMON_SPEC_PATHS])
         if candidate_urls:
             for cu in candidate_urls:
                 if cu and cu not in probe_targets:
@@ -109,7 +431,13 @@ class APISpecIngestor:
                             except Exception:
                                 pass
 
-                        # Case B: HTML/JS Documentation Page (e.g. Swagger UI client loading properties.json)
+                            # Check if embedded in JavaScript bundle
+                            js_spec = cls._parse_embedded_js_spec(body)
+                            if js_spec:
+                                logger.info(f"[API Ingestor] Discovered embedded JS API specification at: {target_url}")
+                                return {"url": target_url, "spec": js_spec, "type": "openapi"}
+
+                        # Case B: HTML/JS Documentation Page (e.g. Swagger UI client loading properties.json or swagger-ui-init.js)
                         if "<html" in body.lower() or "swagger" in body.lower() or "swaggeruibundle" in body.lower():
                             spec_url = cls._extract_spec_url_from_html(body, target_url)
                             if spec_url and spec_url not in seen_probes:
@@ -117,15 +445,22 @@ class APISpecIngestor:
                                 try:
                                     s_req = urllib.request.Request(
                                         spec_url,
-                                        headers={"Accept": "application/json, */*", "User-Agent": "Mozilla/5.0"}
+                                        headers={"Accept": "application/json, application/javascript, */*", "User-Agent": "Mozilla/5.0"}
                                     )
                                     with urllib.request.urlopen(s_req, timeout=timeout) as s_resp:
                                         if s_resp.status == 200:
                                             s_body = s_resp.read().decode("utf-8", errors="ignore")
-                                            s_data = json.loads(s_body)
-                                            if isinstance(s_data, dict) and ("paths" in s_data or "openapi" in s_data or "swagger" in s_data):
-                                                logger.info(f"[API Ingestor] Discovered client-side resolved API spec: {spec_url} (via {target_url})")
-                                                return {"url": spec_url, "spec": s_data, "type": "openapi"}
+                                            try:
+                                                s_data = json.loads(s_body)
+                                                if isinstance(s_data, dict) and ("paths" in s_data or "openapi" in s_data or "swagger" in s_data):
+                                                    logger.info(f"[API Ingestor] Discovered client-side resolved API spec: {spec_url} (via {target_url})")
+                                                    return {"url": spec_url, "spec": s_data, "type": "openapi"}
+                                            except Exception:
+                                                pass
+                                            js_spec = cls._parse_embedded_js_spec(s_body)
+                                            if js_spec:
+                                                logger.info(f"[API Ingestor] Discovered embedded JS API spec: {spec_url} (via {target_url})")
+                                                return {"url": spec_url, "spec": js_spec, "type": "openapi"}
                                 except Exception as s_err:
                                     logger.debug(f"[API Ingestor] Error fetching resolved spec {spec_url}: {s_err}")
 
@@ -165,108 +500,24 @@ class APISpecIngestor:
         spec: Dict[str, Any],
         base_url: str,
     ) -> List[Dict[str, Any]]:
-        """
-        Parse OpenAPI/Swagger object and synthesize fully parameterized target endpoints.
-        Returns list of structured endpoints: method, url, query_params, body, headers.
-        """
-        p = urllib.parse.urlparse(base_url)
-        clean_base = f"{p.scheme}://{p.netloc}"
-
-        # Resolve basePath if OpenAPI 2.0 Swagger
-        base_path = spec.get("basePath", "").rstrip("/")
-        paths = spec.get("paths", {})
-        synthesized_targets = []
-
-        for route_path, path_item in paths.items():
-            if not isinstance(path_item, dict):
-                continue
-
-            for method_str, op in path_item.items():
-                method = method_str.upper()
-                if method not in ("GET", "POST", "PUT", "DELETE", "PATCH"):
-                    continue
-
-                # 1. Resolve path parameters (e.g. /users/{username} -> /users/admin or /users/1)
-                resolved_path = route_path
-                raw_path_params = [
-                    param.get("name") for param in (op.get("parameters", []) + path_item.get("parameters", []))
-                    if isinstance(param, dict) and param.get("in") == "path" and param.get("name")
-                ]
-                path_params: List[str] = list(dict.fromkeys(raw_path_params))
-
-                # Also inspect route_path for unlisted {id} templates
-                path_templates = re.findall(r"\{([a-zA-Z0-9_\-]+)\}", route_path)
-                for t_name in path_templates:
-                    if t_name not in path_params:
-                        path_params.append(t_name)
-                    sample_val = cls._synthesize_sample_value(t_name)
-                    resolved_path = resolved_path.replace(f"{{{t_name}}}", sample_val)
-
-                # Construct full URL
-                full_endpoint_url = f"{clean_base}{base_path}{resolved_path}"
-
-                # 2. Extract query parameters
-                query_params: List[Tuple[str, str]] = []
-                for param in (op.get("parameters", []) + path_item.get("parameters", [])):
-                    if isinstance(param, dict) and param.get("in") == "query":
-                        q_name = param.get("name", "param")
-                        q_val = cls._synthesize_sample_value(q_name, param.get("schema") or param)
-                        query_params.append((q_name, q_val))
-
-                # 3. Extract request body schema (OpenAPI 3.0 requestBody or Swagger 2.0 body param)
-                req_body = None
-                req_headers: Dict[str, str] = {}
-
-                # Swagger 2.0
-                body_params = [
-                    p for p in (op.get("parameters", []) + path_item.get("parameters", []))
-                    if isinstance(p, dict) and p.get("in") == "body"
-                ]
-                if body_params:
-                    schema = body_params[0].get("schema", {})
-                    req_body = cls._synthesize_json_body(schema, spec)
-                    req_headers["Content-Type"] = "application/json"
-
-                # OpenAPI 3.0
-                if not req_body and "requestBody" in op:
-                    rb = op["requestBody"]
-                    content = rb.get("content", {})
-                    if "application/json" in content:
-                        schema = content["application/json"].get("schema", {})
-                        req_body = cls._synthesize_json_body(schema, spec)
-                        req_headers["Content-Type"] = "application/json"
-                    elif "application/x-www-form-urlencoded" in content:
-                        schema = content["application/x-www-form-urlencoded"].get("schema", {})
-                        form_data = cls._synthesize_json_body(schema, spec)
-                        if isinstance(form_data, dict):
-                            req_body = urllib.parse.urlencode([(k, str(v)) for k, v in form_data.items()])
-                        req_headers["Content-Type"] = "application/x-www-form-urlencoded"
-
-                final_url = full_endpoint_url
-                if method == "GET" and query_params:
-                    final_url = f"{full_endpoint_url}?{urllib.parse.urlencode(query_params)}"
-
-                all_extracted_param_names = list(dict.fromkeys(
-                    path_params + [qp[0] for qp in query_params] + (list(req_body.keys()) if isinstance(req_body, dict) else [])
-                ))
-
-                synthesized_targets.append({
-                    "method": method,
-                    "url": final_url,
-                    "raw_url": full_endpoint_url,
-                    "path_template": route_path,
-                    "path_params": path_params,
-                    "query_params": query_params,
-                    "parameters": all_extracted_param_names,
-                    "body": req_body,
-                    "body_schema": req_body,
-                    "headers": req_headers,
-                    "summary": op.get("summary", ""),
-                    "description": op.get("description", ""),
-                    "tags": op.get("tags", []),
-                })
-
-        return synthesized_targets
+        """Compatibility view of canonical contracts; never fabricate values."""
+        result = []
+        for operation in cls.documented_operations(spec, base_url):
+            contract = operation.request_contract
+            content = contract["content"]
+            media = operation.headers.get("content-type")
+            result.append({
+                "method": operation.method, "url": operation.url, "raw_url": operation.url,
+                "path_template": operation.path_template,
+                "path_params": [p["name"] for p in contract["parameters"] if p["in"] == "path"],
+                "query_params": [(p["name"], None) for p in contract["parameters"] if p["in"] == "query"],
+                "parameters": list(dict.fromkeys(v.name for v in operation.input_vectors)),
+                "body": None, "body_schema": content.get(media, {}).get("schema"),
+                "headers": dict(operation.headers), "summary": contract["summary"],
+                "description": contract["description"], "tags": [],
+                "request_contract": contract,
+            })
+        return result
 
     @classmethod
     def extract_endpoints_from_postman(

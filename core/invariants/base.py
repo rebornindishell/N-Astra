@@ -28,6 +28,8 @@ class VerificationContext:
     vuln_type: str
     baseline: Optional[Probe] = None
     control: Optional[Probe] = None
+    true_condition: Optional[Probe] = None
+    false_condition: Optional[Probe] = None
     probes: List[Probe] = field(default_factory=list)
     identities: Dict[str, Any] = field(default_factory=dict)
     resources: Dict[str, Any] = field(default_factory=dict)

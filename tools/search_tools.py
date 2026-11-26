@@ -281,64 +281,183 @@ def search_cve_advisories(technology: str, version: Optional[str] = None) -> str
             if len(items) >= 4:
                 break
 
-    # 2. NIST NVD 2.0 REST API (with strict rate-limit protection)
-    now = time.time()
-    nvd_api_key = getattr(config, "nvd_api_key", None) or os.getenv("NVD_API_KEY")
-    min_cooldown = 0.6 if nvd_api_key else 6.0
-
-    if now >= _NVD_BACKOFF_UNTIL:
-        elapsed = now - _NVD_LAST_REQUEST_TIME
-        if elapsed < min_cooldown:
-            wait_time = min_cooldown - elapsed
-            if wait_time <= 2.5:
-                time.sleep(wait_time)
-
+    # 1b. If Air-Gapped Offline Mode is enforced, query local cve-bin-tool / cache and avoid external network
+    if os.getenv("CVE_OFFLINE_MODE", "0").lower() in ("1", "true", "yes"):
         try:
-            _NVD_LAST_REQUEST_TIME = time.time()
-            nvd_query = urllib.parse.quote(query)
-            url = f"https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch={nvd_query}&resultsPerPage=6"
-            headers = {"User-Agent": "SecAssessmentAgent/1.0"}
-            if nvd_api_key:
-                headers["apiKey"] = nvd_api_key.strip()
-
-            req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=6) as response:
-                data = json.loads(response.read().decode("utf-8"))
-                vulns = data.get("vulnerabilities", [])
-                for v_entry in vulns:
-                    cve_obj = v_entry.get("cve", {})
-                    cve_id = cve_obj.get("id")
-                    if not cve_id or any(x.get("id") == cve_id for x in items):
-                        continue
-
-                    descriptions = cve_obj.get("descriptions", [])
-                    desc_text = "No summary"
-                    for d in descriptions:
-                        if d.get("lang") == "en":
-                            desc_text = d.get("value", "No summary")
-                            break
-                    metrics = cve_obj.get("metrics", {})
-                    cvss = "N/A"
-                    for m_key in ("cvssMetricV31", "cvssMetricV30", "cvssMetricV2"):
-                        m_list = metrics.get(m_key, [])
-                        if m_list:
-                            cvss = m_list[0].get("cvssData", {}).get("baseScore", "N/A")
-                            break
-
+            from core.logic_auditor.cve_detector import SoftwareVersionCVEDetector
+            detector = SoftwareVersionCVEDetector(offline_mode=True)
+            off_cves = detector.query_cves(technology, ver_clean or "")
+            for oc in off_cves:
+                c_id = oc.get("cve_id")
+                if c_id and not any(x.get("id") == c_id for x in items):
                     items.append({
-                        "id": cve_id,
-                        "cvss": cvss,
-                        "summary": desc_text[:250] + ("..." if len(desc_text) > 250 else ""),
-                        "is_cisa_kev": False,
+                        "id": c_id,
+                        "cvss": oc.get("cvss", "N/A"),
+                        "summary": oc.get("summary", ""),
+                        "is_cisa_kev": oc.get("is_cisa_kev", False),
                     })
-        except urllib.error.HTTPError as he:
-            if he.code in (403, 429):
-                logger.warning(f"NIST NVD rate limit reached (HTTP {he.code}). Activating 30s cooldown and using fallback sources.")
-                _NVD_BACKOFF_UNTIL = time.time() + 30.0
-            else:
-                logger.debug(f"NIST NVD HTTP {he.code}: {he}")
         except Exception as e:
-            logger.debug(f"NIST NVD lookup note: {e}")
+            logger.debug(f"[Offline CVE Lookup Notice] {e}")
+
+        result = {
+            "status": "success",
+            "technology": technology,
+            "version": ver_clean,
+            "cve_count": len(items),
+            "cves": items,
+            "source": "Offline Local CVE Cache / cve-bin-tool",
+        }
+        _CVE_MEMORY_CACHE[cache_key] = result
+        return json.dumps(result, indent=2)
+
+    # 2. NIST NVD 2.0 API via nvdlib with exact version applicability mapping
+    nvd_api_key = getattr(config, "nvd_api_key", None) or os.getenv("NVD_API_KEY")
+    nvdlib_success = False
+
+    try:
+        import nvdlib
+        from packaging.version import parse as parse_ver
+
+        logger.info(f"Querying NVD via nvdlib for {query} (API Key: {'configured' if nvd_api_key else 'none'})")
+        nvd_results = nvdlib.searchCVE(
+            keywordSearch=f"{technology} {version}" if version else technology,
+            limit=8,
+            key=nvd_api_key,
+            delay=0.6 if nvd_api_key else 6.0,
+        )
+
+        for r in nvd_results:
+            cve_id = getattr(r, "id", None)
+            if not cve_id or any(x.get("id") == cve_id for x in items):
+                continue
+
+            # Extract CVSS score
+            cvss = "N/A"
+            for attr in ("v31score", "v30score", "v2score"):
+                val = getattr(r, attr, None)
+                if val is not None:
+                    cvss = val
+                    break
+
+            # Extract summary
+            desc_text = "No summary"
+            if hasattr(r, "descriptions") and r.descriptions:
+                for d in r.descriptions:
+                    if getattr(d, "lang", "") == "en":
+                        desc_text = getattr(d, "value", "No summary")
+                        break
+
+            # Exact Version Mapping: If target version is known, verify against CPE configurations
+            is_applicable = True
+            if ver_clean:
+                try:
+                    target_v = parse_ver(ver_clean)
+                    cpe_matches_found = False
+                    version_matched = False
+
+                    if hasattr(r, "configurations") and r.configurations:
+                        for config_node in r.configurations:
+                            nodes = getattr(config_node, "nodes", []) or []
+                            for node in nodes:
+                                cpe_matches = getattr(node, "cpeMatch", []) or []
+                                for cpe in cpe_matches:
+                                    if getattr(cpe, "vulnerable", False):
+                                        cpe_matches_found = True
+                                        v_start_inc = getattr(cpe, "versionStartIncluding", None)
+                                        v_start_exc = getattr(cpe, "versionStartExcluding", None)
+                                        v_end_inc = getattr(cpe, "versionEndIncluding", None)
+                                        v_end_exc = getattr(cpe, "versionEndExcluding", None)
+
+                                        in_range = True
+                                        if v_start_inc and target_v < parse_ver(v_start_inc):
+                                            in_range = False
+                                        if v_start_exc and target_v <= parse_ver(v_start_exc):
+                                            in_range = False
+                                        if v_end_inc and target_v > parse_ver(v_end_inc):
+                                            in_range = False
+                                        if v_end_exc and target_v >= parse_ver(v_end_exc):
+                                            in_range = False
+
+                                        if in_range:
+                                            version_matched = True
+                                            break
+                                if version_matched:
+                                    break
+                            if version_matched:
+                                break
+
+                    if cpe_matches_found and not version_matched:
+                        is_applicable = False
+                except Exception:
+                    pass
+
+            if is_applicable:
+                items.append({
+                    "id": cve_id,
+                    "cvss": cvss,
+                    "summary": desc_text[:250] + ("..." if len(desc_text) > 250 else ""),
+                    "is_cisa_kev": False,
+                })
+
+        nvdlib_success = True
+    except Exception as nvd_err:
+        logger.debug(f"nvdlib query note: {nvd_err}")
+
+    # Fallback: direct urllib REST request if nvdlib query failed or encountered network error
+    if not nvdlib_success:
+        now = time.time()
+        min_cooldown = 0.6 if nvd_api_key else 6.0
+        if now >= _NVD_BACKOFF_UNTIL:
+            elapsed = now - _NVD_LAST_REQUEST_TIME
+            if elapsed < min_cooldown:
+                wait_time = min_cooldown - elapsed
+                if wait_time <= 2.5:
+                    time.sleep(wait_time)
+
+            try:
+                _NVD_LAST_REQUEST_TIME = time.time()
+                nvd_query = urllib.parse.quote(query)
+                url = f"https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch={nvd_query}&resultsPerPage=6"
+                headers = {"User-Agent": "SecAssessmentAgent/1.0"}
+                if nvd_api_key:
+                    headers["apiKey"] = nvd_api_key.strip()
+
+                req = urllib.request.Request(url, headers=headers)
+                with urllib.request.urlopen(req, timeout=6) as response:
+                    data = json.loads(response.read().decode("utf-8"))
+                    vulns = data.get("vulnerabilities", [])
+                    for v_entry in vulns:
+                        cve_obj = v_entry.get("cve", {})
+                        cve_id = cve_obj.get("id")
+                        if not cve_id or any(x.get("id") == cve_id for x in items):
+                            continue
+
+                        descriptions = cve_obj.get("descriptions", [])
+                        desc_text = "No summary"
+                        for d in descriptions:
+                            if d.get("lang") == "en":
+                                desc_text = d.get("value", "No summary")
+                                break
+                        metrics = cve_obj.get("metrics", {})
+                        cvss = "N/A"
+                        for m_key in ("cvssMetricV31", "cvssMetricV30", "cvssMetricV2"):
+                            m_list = metrics.get(m_key, [])
+                            if m_list:
+                                cvss = m_list[0].get("cvssData", {}).get("baseScore", "N/A")
+                                break
+
+                        items.append({
+                            "id": cve_id,
+                            "cvss": cvss,
+                            "summary": desc_text[:250] + ("..." if len(desc_text) > 250 else ""),
+                            "is_cisa_kev": False,
+                        })
+            except urllib.error.HTTPError as he:
+                if he.code in (403, 429):
+                    logger.warning(f"NIST NVD rate limit reached (HTTP {he.code}). Activating 30s cooldown.")
+                    _NVD_BACKOFF_UNTIL = time.time() + 30.0
+            except Exception as e:
+                logger.debug(f"NIST NVD fallback lookup note: {e}")
 
     # 3. Fallback to advisory search if no items found
     if not items:

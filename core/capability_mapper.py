@@ -23,33 +23,27 @@ class CapabilityMapper:
     for discovered application endpoints.
     """
 
-    # Generic parameter semantic patterns (target-agnostic)
-    _CREDENTIAL_FIELDS = {"password", "pass", "pwd", "secret", "token", "auth"}
-    _IDENTITY_FIELDS = {"username", "user", "email", "login", "account"}
-    _PRIVILEGE_FIELDS = {"role", "admin", "is_admin", "isadmin", "group", "permissions", "access_level", "privilege"}
-    _SEARCH_FIELDS = {"q", "query", "search", "keyword", "term", "filter", "find", "s"}
-    _ID_FIELDS = {"id", "uuid", "uid", "user_id", "item_id", "order_id", "basket_id", "account_id"}
-
+    # Neutral technical wire data types (AGENTS.md Invariant #8: Zero English Parameter Guessing)
     @staticmethod
     def classify_parameter_type(param_name: str, sample_value: Any = None) -> str:
         """
-        Classifies a parameter into its structural data type for target-agnostic fuzzing:
-        - INTEGER: SQLi, IDOR, Integer overflow, BOLA
-        - URL_PATH: SSRF, Path Traversal / LFI, Open Redirect
-        - STRING_TEXT: XSS, SSTI, Command Injection
-        - STRUCTURED_OBJECT: JSON mutations, Mass Assignment, NoSQL
+        Classifies a parameter into its structural wire data type for target-agnostic fuzzing:
+        - INTEGER: numeric scalars
+        - UUID_SCALAR: UUID, GUID, or hex hashes
+        - URL_PATH: URLs, file paths, and URI references
+        - STRUCTURED_OBJECT: JSON objects, lists, and serialized technical payloads
+        - STRING_TEXT: neutral text strings
         """
-        p_low = param_name.lower()
         val_str = str(sample_value) if sample_value is not None else ""
 
         if sample_value is not None and isinstance(sample_value, (int, float)):
             return "INTEGER"
         if val_str and val_str.isdigit():
             return "INTEGER"
-        if any(k in p_low for k in ("id", "page", "limit", "offset", "count", "num", "year", "month", "day", "size", "sort")):
-            return "INTEGER"
+        if re.match(r"^[0-9a-fA-F-]{32,36}$", val_str):
+            return "UUID_SCALAR"
 
-        if val_str.startswith(("http://", "https://", "/", "./", "../")) or any(k in p_low for k in ("url", "link", "file", "path", "dest", "redirect", "src", "uri", "domain", "host")):
+        if val_str.startswith(("http://", "https://", "/", "./", "../")) or ("/" in val_str or "\\" in val_str):
             return "URL_PATH"
 
         if isinstance(sample_value, (dict, list)) or val_str.startswith(("{", "[")):
@@ -80,7 +74,7 @@ class CapabilityMapper:
         method_upper = method.upper()
         parsed = urlparse(url)
         path = parsed.path.rstrip("/")
-        query_params = list(parse_qs(parsed.query).keys())
+        query_params = list(parse_qs(parsed.query, keep_blank_values=True).keys())
         
         all_params = list(parameters or [])
         for qp in query_params:
@@ -119,70 +113,47 @@ class CapabilityMapper:
         all_param_keys_lower = {p.lower() for p in (all_params + body_keys + param_locations["path"])}
         text_context = f"{path} {spec_summary} {spec_description}".lower()
 
-        # 2. Semantic Role Classification
+        # 2. Semantic Role Classification via Wire Protocol & Intent
         role = SemanticRole.UNKNOWN
-        has_cred = bool(all_param_keys_lower & cls._CREDENTIAL_FIELDS)
-        has_ident = bool(all_param_keys_lower & cls._IDENTITY_FIELDS)
-        has_priv = bool(all_param_keys_lower & cls._PRIVILEGE_FIELDS)
-        has_search = bool(all_param_keys_lower & cls._SEARCH_FIELDS)
-
-        # Disambiguate account subresources vs registration/login
-        is_subresource_mutation = any(k in path.lower() for k in ("/password", "/email", "/reset", "/token", "/avatar", "/status", "/role"))
+        has_path_scalar = bool(param_locations["path"])
         is_auth_intent = any(k in text_context for k in ("login", "signin", "authenticate", "token", "session", "auth"))
         is_reg_intent = any(k in text_context for k in ("register", "signup", "create user", "sign up", "registration"))
 
         if method_upper in ("POST", "PUT"):
             if is_auth_intent and not is_reg_intent:
                 role = SemanticRole.AUTHENTICATION
-            elif is_subresource_mutation or method_upper == "PUT" and ("{" in (path_template or "") or param_locations["path"]):
-                role = SemanticRole.STATE_MUTATING
             elif is_reg_intent:
                 role = SemanticRole.REGISTRATION
-            elif has_cred:
-                if (has_priv or any(k in text_context for k in ("user", "account", "member"))) and method_upper == "POST":
-                    role = SemanticRole.REGISTRATION
-                else:
-                    role = SemanticRole.AUTHENTICATION
-            elif method_upper == "POST" and any(k in path.lower() for k in ("/register", "/signup")):
-                role = SemanticRole.REGISTRATION
+            elif method_upper == "PUT" and (has_path_scalar or "{" in (path_template or "")):
+                role = SemanticRole.STATE_MUTATING
+            else:
+                role = SemanticRole.STATE_MUTATING
 
-        # C. Profile / Current Identity (use word boundary to avoid 'Customer' matching 'me')
+        # Profile / Current Identity
         if role == SemanticRole.UNKNOWN and method_upper == "GET":
-            if re.search(r"\b(whoami|me|profile|current|self)\b", text_context) or "account/user" in text_context:
+            if re.search(r"\b(whoami|me|profile|current|self)\b", text_context):
                 role = SemanticRole.PROFILE_SELF
 
-        # D. Search / Filter
-        if role == SemanticRole.UNKNOWN and (has_search or any(k in text_context for k in ("search", "filter", "find", "query"))):
-            role = SemanticRole.SEARCH
-
-        # E. Entity Singleton vs Collection
+        # Entity Singleton vs Collection
         if role == SemanticRole.UNKNOWN:
             if method_upper == "DELETE":
-                role = SemanticRole.SUBRESOURCE_MUTATION if is_subresource_mutation else SemanticRole.STATE_MUTATING
-            elif param_locations["path"] or any(k in all_param_keys_lower for k in cls._ID_FIELDS):
-                # Check if this is a subresource mutation endpoint (nested path with path params)
-                if method_upper in ("PUT", "PATCH") and is_subresource_mutation:
-                    role = SemanticRole.SUBRESOURCE_MUTATION
-                else:
-                    role = SemanticRole.ENTITY_SINGLETON
-            elif method_upper == "GET" and any(k in text_context for k in ("users", "accounts", "members", "identities")):
-                # Identity/user list — high priority for entity exposure testing
-                role = SemanticRole.USER_COLLECTION
-            elif method_upper == "GET" and any(k in text_context for k in ("products", "items", "orders", "baskets", "feedbacks", "list", "all", "books")):
+                role = SemanticRole.STATE_MUTATING
+            elif has_path_scalar or "{" in (path_template or ""):
+                role = SemanticRole.ENTITY_SINGLETON
+            elif method_upper == "GET" and any(k in text_context for k in ("search", "filter", "find", "query")):
+                role = SemanticRole.SEARCH
+            elif method_upper == "GET":
                 role = SemanticRole.ENTITY_COLLECTION
 
         # Fallback state mutating
         if role == SemanticRole.UNKNOWN and method_upper in ("POST", "PUT", "PATCH", "DELETE"):
-            if is_subresource_mutation and method_upper in ("PUT", "PATCH", "DELETE"):
-                role = SemanticRole.SUBRESOURCE_MUTATION
-            else:
-                role = SemanticRole.STATE_MUTATING
+            role = SemanticRole.STATE_MUTATING
 
         # 3. State Effect Classification
         state_effect = StateEffect.READ_ONLY
-        if method_upper in ("POST", "PUT") and role == SemanticRole.REGISTRATION:
+        if method_upper == "POST" and (not has_path_scalar or role == SemanticRole.REGISTRATION):
             state_effect = StateEffect.STATE_CREATING
-        elif method_upper in ("PUT", "PATCH", "DELETE") or (method_upper == "POST" and role == SemanticRole.STATE_MUTATING):
+        elif method_upper in ("PUT", "PATCH", "DELETE") or (method_upper == "POST" and has_path_scalar):
             state_effect = StateEffect.STATE_MUTATING
 
         # 4. Auth Profile Classification
@@ -271,11 +242,15 @@ class CapabilityMapper:
         into a unified, deduplicated list of EndpointItem capability objects.
         """
         items: Dict[str, EndpointItem] = {}
+        from services.burp_mcp_client import burp_mcp_client
 
         # 1. Ingest OpenAPI structured endpoints (highest fidelity metadata)
         for api_ep in (api_structured_endpoints or []):
             url = api_ep.get("url")
             if not url:
+                continue
+            p_host = urlparse(url).hostname
+            if not burp_mcp_client.is_host_in_scope(p_host):
                 continue
             meth = api_ep.get("method", "GET").upper()
             key = f"{meth} {url}"
@@ -314,6 +289,9 @@ class CapabilityMapper:
             url = cr.get("url")
             if not url:
                 continue
+            p_host = urlparse(url).hostname
+            if not burp_mcp_client.is_host_in_scope(p_host):
+                continue
             meth = cr.get("method", "GET").upper()
             key = f"{meth} {url}"
             if key not in items:
@@ -328,6 +306,11 @@ class CapabilityMapper:
 
         # 3. Ingest bare discovered URLs
         for u in discovered_urls:
+            if not u:
+                continue
+            p_host = urlparse(u).hostname
+            if not burp_mcp_client.is_host_in_scope(p_host):
+                continue
             key = f"GET {u}"
             if key not in items:
                 items[key] = cls.classify_endpoint(url=u, method="GET")

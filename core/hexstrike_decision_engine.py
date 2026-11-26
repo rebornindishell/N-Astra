@@ -1,6 +1,7 @@
 import json
 import logging
 import re
+import urllib.parse
 from typing import Dict, List, Any, Optional, Set
 
 logger = logging.getLogger("ai_asset_discovery.core.hexstrike_decision_engine")
@@ -95,23 +96,39 @@ class HexStrikeDecisionEngine:
         for tech in tech_lower:
             custom_nuclei_tags.add(tech.replace(" ", "-"))
 
-        # 2. Dynamic Tool Selection based on Technology Semantics & Endpoints
-        db_indicators = {"sql", "mysql", "postgres", "sqlite", "oracle", "mssql", "mariadb", "db"}
-        xss_indicators = {"php", "asp", "jsp", "html", "react", "angular", "vue", "frontend", "wordpress"}
-        api_indicators = {"rest", "api", "json", "graphql", "swagger", "openapi", "fastapi", "spring", "express"}
+        # 2. Dynamic Tool Selection based on RAG Graph Traversal & Endpoint Topology
+        # Evaluate endpoints for structured APIs, dynamic parameters, and wire interfaces
+        has_dynamic_inputs = False
+        has_api_surface = False
 
-        has_db = any(any(db in t for db in db_indicators) for t in tech_lower)
-        has_web_input = any(any(xss in t for xss in xss_indicators) for t in tech_lower)
-        has_api = any(any(api in t for api in api_indicators) for t in tech_lower)
-
-        # Inspect endpoints for parameters or REST routes
         if endpoints:
             for ep in endpoints:
-                if "?" in ep or any(p in ep.lower() for p in ("id=", "q=", "search=", "user=", "cat=")):
-                    has_db = True
-                    has_web_input = True
-                if any(k in ep.lower() for k in ("/api/", "/rest/", "/v1/", "/v2/", "/graphql", "swagger")):
-                    has_api = True
+                ep_low = ep.lower()
+                parsed = urllib.parse.urlparse(ep)
+                if parsed.query or any(c in ep for c in ("?", "&", "=")):
+                    has_dynamic_inputs = True
+                path_segments = [s for s in parsed.path.strip("/").split("/") if s]
+                if any(s.isdigit() or len(s) > 16 for s in path_segments):
+                    has_dynamic_inputs = True
+                    has_api_surface = True
+                if any(seg in ("api", "rest", "v1", "v2", "v3", "graphql", "swagger", "openapi") for seg in path_segments):
+                    has_api_surface = True
+
+        # Check if RAG attack graph for detected technologies indicates database, web input, or API vulnerabilities
+        rag_suggested_classes = set()
+        hybrid_rag = cls._get_hybrid_graph_rag()
+        if hybrid_rag and hybrid_rag.is_indexed():
+            for tech in tech_list[:3]:
+                try:
+                    g_res = hybrid_rag.get_attack_graph(tech=tech)
+                    for v in g_res.get("suggested_vulnerabilities", []):
+                        rag_suggested_classes.add(v.lower())
+                except Exception:
+                    pass
+
+        has_db = has_dynamic_inputs or any("sql" in v or "database" in v for v in rag_suggested_classes)
+        has_web_input = has_dynamic_inputs or any("xss" in v or "injection" in v for v in rag_suggested_classes)
+        has_api = has_api_surface or any("api" in v or "bola" in v or "idor" in v for v in rag_suggested_classes)
 
         if has_db:
             recommended_tools.add("sqlmap")

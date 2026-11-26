@@ -136,6 +136,24 @@ class SQLiBooleanDifferentialInvariant(BaseInvariant):
             return result
 
         request_ids.extend([true_probe.id, false_probe.id])
+
+        # Status code gate: Boolean SQL injection differential requires valid application status codes.
+        # Routing errors or client error codes (e.g. 404 Not Found, 400 Bad Request, 405 Method Not Allowed)
+        # must not be accepted as valid Boolean condition state transitions.
+        valid_boolean_statuses = {200, 201, 202, 301, 302, 303, 307, 308}
+        if true_probe.exchange.status_code not in valid_boolean_statuses or false_probe.exchange.status_code not in valid_boolean_statuses:
+            checks.append(InvariantCheck(
+                "true_false_differential",
+                2,
+                False,
+                f"Probes returned error status codes (True: {true_probe.exchange.status_code}, False: {false_probe.exchange.status_code})",
+            ))
+            result.failed_invariants.append(f"Invalid probe status code for Boolean differential (True: {true_probe.exchange.status_code}, False: {false_probe.exchange.status_code})")
+            result.invariants = checks
+            result.request_ids = request_ids
+            result.decision = VerificationDecision.REJECTED
+            return result
+
         shift = SemanticDiffEngine.evaluate_shift(
             true_probe.exchange.body,
             false_probe.exchange.body,

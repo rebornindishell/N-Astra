@@ -9,7 +9,7 @@ server-side privileges or elevate identity authorization state.
 
 import json
 import logging
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 from core.evidence.models import CausalEvidence, ProbePurpose
 from core.invariants.base import (
     BaseInvariant,
@@ -36,18 +36,20 @@ class MassAssignmentInvariant(BaseInvariant):
         "privilege_consequence",
     ]
 
-    @staticmethod
-    def _extract_role_or_privilege(body: str) -> Dict[str, Any]:
-        """Extracts privilege claims from JSON responses."""
+    @classmethod
+    def _extract_attributes(cls, body: str, target_param: Optional[str] = None) -> Dict[str, Any]:
+        """Extracts model attributes and privilege claims from JSON responses."""
         found = {}
         try:
             data = json.loads(body)
-            # Flatten inspection
+            target_low = target_param.lower() if target_param else None
+
             def _scan(d):
                 if isinstance(d, dict):
                     for k, v in d.items():
                         k_low = k.lower()
-                        if k_low in ("role", "admin", "is_admin", "isadmin", "group", "access_level"):
+                        # Match injected target parameter or domain attribute keys
+                        if (target_low and k_low == target_low) or any(s in k_low for s in ("role", "admin", "privilege", "group", "tier", "level", "verified")):
                             found[k_low] = v
                         _scan(v)
                 elif isinstance(d, list):
@@ -79,17 +81,19 @@ class MassAssignmentInvariant(BaseInvariant):
 
         request_ids.extend([baseline_probe.id, attack_probe.id])
 
-        # 1. Baseline Standard Privilege Check: Normal registration has default privileges
-        base_privs = self._extract_role_or_privilege(baseline_probe.exchange.body)
-        base_is_admin = any(str(v).lower() in ("admin", "root", "true", "1") for v in base_privs.values())
+        injected_param = (ctx.parameter or "role").lower()
 
-        if base_is_admin:
+        # 1. Baseline Standard Privilege Check: Normal registration has default privileges
+        base_privs = self._extract_attributes(baseline_probe.exchange.body, target_param=injected_param)
+        base_has_priv = (injected_param in base_privs and str(base_privs[injected_param]).lower() in ("true", "1", "admin")) or any(str(v).lower() in ("admin", "root") for v in base_privs.values())
+
+        if base_has_priv:
             checks.append(
                 InvariantCheck(
                     "baseline_standard_privilege",
                     4,
                     False,
-                    "Baseline user registration already receives admin privileges unconditionally",
+                    "Baseline user registration already receives elevated privileges unconditionally",
                 )
             )
             result.failed_invariants.append("Baseline user registration unconditionally administrative")
@@ -109,9 +113,9 @@ class MassAssignmentInvariant(BaseInvariant):
 
         # 2. Stage 1: Attribute Acceptance Check
         atk_status = attack_probe.exchange.status_code
-        atk_privs = self._extract_role_or_privilege(attack_probe.exchange.body)
+        atk_privs = self._extract_attributes(attack_probe.exchange.body, target_param=injected_param)
         
-        if atk_status not in (200, 201) or "error" in attack_probe.exchange.body.lower() and "success" not in attack_probe.exchange.body.lower():
+        if atk_status not in (200, 201) or ("error" in attack_probe.exchange.body.lower() and "success" not in attack_probe.exchange.body.lower()):
             checks.append(
                 InvariantCheck(
                     "attribute_accepted",
@@ -137,16 +141,24 @@ class MassAssignmentInvariant(BaseInvariant):
         )
 
         # 3. Stage 2: Authorization Consequence Check
-        # Check if the escalated probe or verification context demonstrates elevated privileges
-        has_elevated_claim = any(str(v).lower() in ("admin", "root", "true", "1") for v in atk_privs.values())
-        
-        # Also check confirmation probe (e.g. profile lookup or token claim)
+        # Check if the escalated probe or confirmation probe demonstrates attribute persistence
+        has_elevated_claim = False
+        if injected_param in atk_privs:
+            has_elevated_claim = True
+        elif any(str(v).lower() in ("admin", "root", "true", "1") for v in atk_privs.values()):
+            has_elevated_claim = True
+
+        # Also check confirmation probe (proving ground entity query)
         confirm_probe = ctx.get_first_probe(ProbePurpose.CONFIRMATION)
         if confirm_probe:
             request_ids.append(confirm_probe.id)
-            conf_privs = self._extract_role_or_privilege(confirm_probe.exchange.body)
-            if any(str(v).lower() in ("admin", "root", "true", "1") for v in conf_privs.values()):
+            conf_privs = self._extract_attributes(confirm_probe.exchange.body, target_param=injected_param)
+            if injected_param in conf_privs:
                 has_elevated_claim = True
+                atk_privs.update(conf_privs)
+            elif any(str(v).lower() in ("admin", "root", "true", "1") for v in conf_privs.values()):
+                has_elevated_claim = True
+                atk_privs.update(conf_privs)
 
         if not has_elevated_claim:
             checks.append(

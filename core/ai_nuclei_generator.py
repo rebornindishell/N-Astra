@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from typing import Dict, List, Any, Optional, Tuple
 
-from services.llm_factory import get_llm_client
+from services.llm_factory import get_code_client, get_llm_client
 from services.command_runner import run_command_safe
 from config import resolve_binary
 
@@ -40,7 +40,7 @@ class AINucleiTemplateEngine:
         Generate a Nuclei YAML template using the active LLM.
         """
         logger.info(f"Generating Nuclei template for: {prompt_or_cve}")
-        client = get_llm_client()
+        client = get_code_client()
 
         user_prompt = f"Generate a valid Nuclei v3 YAML template to detect:\n{prompt_or_cve}\nInclude robust HTTP request paths and matchers."
         

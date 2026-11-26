@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import time
+import uuid
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple
 
@@ -19,7 +20,6 @@ from services.html_reporter import HTMLReporter
 
 # Integrated AI Engines (Brainstorm, Nuclei-API, HexStrike)
 from core.brainstorm_fuzzer import BrainstormAIFuzzer
-from core.ai_nuclei_generator import AINucleiTemplateEngine
 from core.hexstrike_decision_engine import HexStrikeDecisionEngine
 
 from core.attack_blackboard import AttackBlackboard
@@ -101,6 +101,7 @@ class AutonomousSecurityOrchestrator:
         enable_vuln_scan: bool = True,
         enable_cve_scan: bool = True,
         enable_dast: bool = True,
+        enable_api: Optional[bool] = None,
         rate_limit: Optional[int] = None,
         concurrency: Optional[int] = None,
         enable_burp_dast: bool = False,
@@ -108,7 +109,7 @@ class AutonomousSecurityOrchestrator:
         secondary_credentials: Optional[Dict[str, str]] = None,
         enable_browser_spa: bool = True,
         enable_brainstorm_fuzzing: bool = True,
-        enable_ai_nuclei_synthesis: bool = True,
+        enable_ai_nuclei_synthesis: bool = False,
         enable_hexstrike: bool = False,
         target_subdomains: Optional[List[str]] = None,
         credentials: Optional[Dict[str, str]] = None,
@@ -130,6 +131,9 @@ class AutonomousSecurityOrchestrator:
         """
         clean_domain = validate_domain(target_domain)
         self.harness.add_scope(clean_domain)
+        target_host = clean_domain.split(":")[0].lower()
+        from services.burp_mcp_client import burp_mcp_client
+        burp_mcp_client.set_authorized_scope([target_host, clean_domain, "192.168.200.129"])
 
         # Normalize UI playbook profile IDs to internal orchestrator profile modes
         profile_clean = (profile or "standard").lower().strip()
@@ -138,6 +142,8 @@ class AutonomousSecurityOrchestrator:
             enable_vuln_scan = True
             enable_cve_scan = True
             enable_dast = True
+            if enable_api is None:
+                enable_api = True
         elif profile_clean == "dast_deep":
             profile = "standard"
             enable_dast = True
@@ -146,6 +152,8 @@ class AutonomousSecurityOrchestrator:
             profile = "standard"
             enable_dast = True
             enable_vuln_scan = True
+            if enable_api is None:
+                enable_api = True
         elif profile_clean in ("easm_recon", "passive"):
             profile = "passive"
             enable_dast = False
@@ -170,6 +178,8 @@ class AutonomousSecurityOrchestrator:
 
         if enable_dast:
             enable_dast_server = True
+            if enable_api is None:
+                enable_api = True
 
         if target_subdomains:
             import urllib.parse
@@ -205,6 +215,9 @@ class AutonomousSecurityOrchestrator:
             if clean_domain.lower() in ("localhost", "127.0.0.1"):
                 is_private_target = True
 
+        default_scheme = "http" if is_private_target else "https"
+        canonical_fallback = f"{default_scheme}://{clean_domain}"
+
         if is_private_target:
             if concurrency is None:
                 concurrency = 8
@@ -215,22 +228,53 @@ class AutonomousSecurityOrchestrator:
         # Determine application scope prefix if user provided a specific path URL (e.g. /dvwa/)
         app_scope_prefix = None
         app_tag = ""
-        if not seed_url and "/" in target_domain:
+        if not seed_url and ("/" in target_domain or "." in target_domain):
             raw_t = target_domain.strip()
             if not raw_t.startswith("http://") and not raw_t.startswith("https://"):
-                seed_url = f"http://{raw_t}"
+                seed_url = f"http://{raw_t}" if is_private_target else f"https://{raw_t}"
             else:
                 seed_url = raw_t
 
         if seed_url:
             from urllib.parse import urlparse
             p_seed = urlparse(seed_url)
+            # Normalize trailing slash for directory paths (e.g. /VulnerableApp -> /VulnerableApp/)
+            if p_seed.path and not p_seed.path.endswith("/"):
+                last_seg = p_seed.path.split("/")[-1]
+                if "." not in last_seg:
+                    seed_url = seed_url + "/"
+                    p_seed = urlparse(seed_url)
+
+            # Pre-flight Terminal Redirect & Soft-404 verification for user-supplied seed URL
+            seed_is_valid = True
+            try:
+                from core.redirect_resolver import RedirectResolver
+                seed_term = await asyncio.to_thread(
+                    RedirectResolver.resolve_terminal_response,
+                    seed_url,
+                    proxy=proxy,
+                    headers=active_auth_headers,
+                )
+                if seed_term.is_404_redirect or seed_term.terminal_status == 404 or seed_term.is_soft_404:
+                    seed_is_valid = False
+                    event_bus.emit("terminal_log", {
+                        "line": f"\x1b[33m[!] [Target Redirection Warning] Seed URL '{seed_url}' redirected to 404 Not Found inside proxy ({seed_term.reason}). Marking path as invalid.\x1b[0m"
+                    })
+                    logger.warning(f"[Orchestrator] Seed URL {seed_url} redirected to 404 inside proxy: {seed_term.reason}")
+                elif seed_term.is_valid and seed_term.terminal_url and seed_term.terminal_url != seed_url:
+                    # Upstream redirected to canonical in-app path (e.g. trailing slash or dashboard)
+                    logger.info(f"[Orchestrator] Promoting seed_url to canonical terminal path: {seed_term.terminal_url}")
+                    seed_url = seed_term.terminal_url
+                    p_seed = urlparse(seed_url)
+            except Exception as st_err:
+                logger.debug(f"[Orchestrator] Seed redirect resolution notice: {st_err}")
             if p_seed.hostname:
                 self.harness.add_scope(p_seed.hostname)
+                burp_mcp_client.set_authorized_scope([p_seed.hostname])
             if p_seed.netloc:
                 self.harness.add_scope(p_seed.netloc)
-            from urllib.parse import urlparse
-            p = urlparse(seed_url)
+                burp_mcp_client.set_authorized_scope([p_seed.netloc])
+            p = p_seed
             if p.path and p.path not in ("/", ""):
                 last_seg = p.path.split("/")[-1] if "/" in p.path else p.path
                 if "." in last_seg and not last_seg.startswith("."):
@@ -243,7 +287,7 @@ class AutonomousSecurityOrchestrator:
                     app_scope_prefix = f"{p.scheme}://{p.netloc}{dir_part}/"
                     clean_tag = dir_part.strip("/").split("/")[0]
                     if clean_tag:
-                        app_tag = clean_tag
+                        app_tag = f"port_{p.port}_{clean_tag}" if p.port else clean_tag
                     logger.info(f"Target scoped strictly to application directory path: {app_scope_prefix}")
                 else:
                     app_scope_prefix = f"{p.scheme}://{p.netloc}/"
@@ -255,6 +299,17 @@ class AutonomousSecurityOrchestrator:
                 logger.info(f"Target scoped to host root: {app_scope_prefix}")
 
         target_output_dir = f"{clean_domain}/{app_tag}" if app_tag else clean_domain
+
+        # Auto-attach Burp Proxy History Synchronizer if proxy or Burp integration is active
+        proxy_sync_daemon = None
+        if proxy or enable_burp_mcp or enable_burp_dast:
+            try:
+                from core.proxy_sync import BurpProxySyncDaemon
+                proxy_sync_daemon = BurpProxySyncDaemon(poll_interval=8.0)
+                proxy_sync_daemon.start()
+                logger.info("[Orchestrator] Active Burp Proxy History Sync Daemon attached.")
+            except Exception as pe:
+                logger.debug(f"[Orchestrator] Proxy sync daemon attachment notice: {pe}")
 
         # =========================================================================
         # AUTONOMOUS CREDENTIAL HARVESTING & API REGISTRATION ENGINE
@@ -268,7 +323,7 @@ class AutonomousSecurityOrchestrator:
                     break
         if not login_target:
             if "." in clean_domain or clean_domain in ("localhost", "127.0.0.1"):
-                login_target = f"http://{clean_domain}"
+                login_target = canonical_fallback
 
         # Guard against invalid dummy hostnames (e.g. "http://urls", "http://assessment_project")
         is_valid_probe_target = False
@@ -284,13 +339,49 @@ class AutonomousSecurityOrchestrator:
             except Exception:
                 is_valid_probe_target = False
 
+        # =========================================================================
+        # PHASE 4: PRE-AUTHENTICATION CONTENT & API SPEC DISCOVERY (DIRSEARCH)
+        # =========================================================================
+        # For domain-level reconnaissance without specific app path, defer dirsearch to post-HTTPX
+        from urllib.parse import urlparse
+        is_domain_recon_mode = target_subdomains is None and (not seed_url or urlparse(seed_url).path in ("", "/"))
+        if profile not in ("easm", "passive") and is_valid_probe_target and not is_domain_recon_mode:
+            try:
+                from tools.dirsearch_tool import dirsearch_tool
+                event_bus.emit("terminal_log", {"line": f"\x1b[35m[*] [Pre-Auth Discovery] Probing sensitive paths & API specs via dirsearch on {login_target}...\x1b[0m"})
+                preauth_res = await asyncio.to_thread(
+                    dirsearch_tool.run_preauth_discovery,
+                    target_url=login_target,
+                    max_rate=20,
+                    threads=8,
+                    timeout=90,
+                    proxy=proxy,
+                )
+                if preauth_res:
+                    if preauth_res.get("discovered_endpoints"):
+                        discovered_endpoints.extend(preauth_res["discovered_endpoints"])
+                    if preauth_res.get("api_specs"):
+                        if not api_spec:
+                            api_spec = preauth_res["api_specs"][0]
+                            event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [Pre-Auth Discovery] Discovered API Spec: {api_spec}\x1b[0m"})
+                    if preauth_res.get("sensitive_hits"):
+                        for sh in preauth_res["sensitive_hits"]:
+                            findings.append(sh)
+                            graph.add_finding(f"target:{clean_domain}", sh.get("name", "info_disc"), f"[EXPOSURE] {sh.get('name')}", sh.get("severity", "HIGH"), details=sh)
+                            event_bus.emit("terminal_log", {"line": f"\x1b[31m[🚨 PRE-AUTH EXPOSURE CONFIRMED] {sh.get('name')} | URL: {sh.get('matched_at')}\x1b[0m"})
+            except Exception as preauth_err:
+                logger.debug(f"Pre-auth dirsearch notice: {preauth_err}")
+
         # 1. Autonomous REST API Auth & Self-Registration (e.g. VAmPI, JWT APIs)
-        # Skip API registration probe if user explicitly supplied authentication credentials or if running EASM/passive recon
-        if profile not in ("easm", "passive") and is_valid_probe_target and not credentials and not active_auth_headers.get("Authorization"):
+        # Probe candidate API login/register endpoints when API mode is active, credentials are provided, or hinted by target/spec
+        preliminary_api_mode = enable_api if enable_api is not None else bool(
+            credentials or api_spec or (seed_url and any(pfx in urlparse(seed_url).path.lower() for pfx in ("/api", "/rest", "/graphql", "/v1", "/v2", "/v3", "/swagger", "/openapi")))
+        )
+        if profile not in ("easm", "passive") and is_valid_probe_target and not active_auth_headers.get("Authorization") and preliminary_api_mode:
             try:
                 from core.api_auth_engine import APIAuthEngine
                 api_engine = APIAuthEngine(login_target)
-                api_res = await asyncio.to_thread(api_engine.auto_discover_and_authenticate)
+                api_res = await asyncio.to_thread(api_engine.auto_discover_and_authenticate, credentials=credentials)
                 if api_res.get("is_authenticated") and api_res.get("auth_headers"):
                     active_auth_headers.update(api_res["auth_headers"])
                     token_snippet = (api_res.get("token") or "")[:25]
@@ -350,8 +441,18 @@ class AutonomousSecurityOrchestrator:
                     event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [Auth Handoff] Captured verified active session ({cookie_count} cookies). Injecting across all scanners!\x1b[0m"})
                 else:
                     event_bus.emit("terminal_log", {"line": f"\x1b[33m[!] [Auth Handoff] Login completed but authentication verification was ambiguous ({cookie_count} cookies).\x1b[0m"})
-            elif credentials:
-                event_bus.emit("terminal_log", {"line": f"\x1b[31m[-] [Auth Handoff] Automated programmatic login failed to authenticate with provided credentials.\x1b[0m"})
+            elif credentials and not active_auth_headers.get("Authorization"):
+                event_bus.emit("terminal_log", {"line": f"\x1b[31m[-] [Auth Handoff] Programmatic HTML login found no forms. Attempting REST API authentication...\x1b[0m"})
+                try:
+                    from core.api_auth_engine import APIAuthEngine
+                    api_engine = APIAuthEngine(login_target)
+                    api_res = await asyncio.to_thread(api_engine.auto_discover_and_authenticate, credentials=credentials)
+                    if api_res.get("is_authenticated") and api_res.get("auth_headers"):
+                        active_auth_headers.update(api_res["auth_headers"])
+                        token_snippet = (api_res.get("token") or "")[:25]
+                        event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [Auth Handoff] Captured verified JWT token ({token_snippet}...). Injecting across all scanners!\x1b[0m"})
+                except Exception as api_fb_err:
+                    logger.debug(f"API auth fallback notice: {api_fb_err}")
             if session_data.get("landing_url") and session_data["landing_url"] != login_target:
                 seed_url = session_data["landing_url"]
 
@@ -453,6 +554,23 @@ class AutonomousSecurityOrchestrator:
                 return False
 
         # =========================================================================
+        # PHASE 5 & 6: INITIALIZE CENTRALIZED SESSION AUTHORITY & TARGET LIMITER
+        # =========================================================================
+        try:
+            from core.session_manager import session_manager
+            session_manager.initialize_credentials(
+                credentials=credentials,
+                seed_url=login_target or seed_url,
+                initial_headers=active_auth_headers,
+            )
+            from core.target_limiter import target_limiter
+            if rate_limit and rate_limit > 0:
+                target_limiter.base_rps = float(min(rate_limit, 25.0))
+                target_limiter.current_rps = target_limiter.base_rps
+        except Exception as sm_init_err:
+            logger.debug(f"SessionManager init notice: {sm_init_err}")
+
+        # =========================================================================
         # PILLAR 1: EASM, SUBDOMAIN DISCOVERY & DNS TOPOLOGY
         # =========================================================================
         dag_state["executor"]["status"] = "running"
@@ -545,53 +663,65 @@ class AutonomousSecurityOrchestrator:
         # =========================================================================
         # PILLAR 2: NETWORK PORT & SERVICE AUDITING (Naabu - BEFORE HTTPX)
         # =========================================================================
-        httpx_targets = list(in_scope_hosts)
+        httpx_targets: List[str] = []
         discovered_open_ports: List[int] = []
 
-        # If seed_url has a custom port, make sure it is prioritized in both ports and httpx_targets
-        if seed_url:
+        if seed_url and not is_domain_recon_mode:
+            # Specific URL mode: skip port scan entirely because a specific URL/endpoint is targeted
             from urllib.parse import urlparse
             p_seed = urlparse(seed_url)
-            if p_seed.port:
-                discovered_open_ports.append(p_seed.port)
-                sp_cand = f"{p_seed.hostname or clean_domain}:{p_seed.port}"
-                if sp_cand not in httpx_targets:
-                    httpx_targets.insert(0, sp_cand)
+            port_val = p_seed.port or (443 if p_seed.scheme == "https" else 80)
+            discovered_open_ports.append(port_val)
+            target_host = p_seed.hostname or clean_domain
+            target_hp = f"{target_host}:{p_seed.port}" if p_seed.port else target_host
+            httpx_targets = [target_hp]
+            graph.add_service(target_host, port_val, scheme=p_seed.scheme or "http")
+            event_bus.emit("terminal_log", {
+                "line": f"\x1b[36m[*] [PortAssessor] Specific URL mode ({seed_url}). Skipping port scan; targeting {target_hp}.\x1b[0m"
+            })
+        else:
+            httpx_targets = list(in_scope_hosts)
+            if seed_url:
+                from urllib.parse import urlparse
+                p_seed = urlparse(seed_url)
+                target_host = p_seed.hostname or clean_domain
+                target_hp = f"{target_host}:{p_seed.port}" if p_seed.port else target_host
+                if target_hp not in httpx_targets:
+                    httpx_targets.insert(0, target_hp)
+            if target_subdomains:
+                for item in target_subdomains:
+                    clean_item = item.strip()
+                    if not clean_item or clean_item.startswith("#"):
+                        continue
+                    if clean_item not in httpx_targets:
+                        httpx_targets.append(clean_item)
 
-        if target_subdomains:
-            for item in target_subdomains:
-                clean_item = item.strip()
-                if not clean_item or clean_item.startswith("#"):
-                    continue
-                if clean_item not in httpx_targets:
-                    httpx_targets.append(clean_item)
-
-        if profile in ("standard", "full", "exposure", "easm"):
-            port_spec = "top-1000" if profile == "full" else "top-100"
-            dag_state["executor"]["task"] = f"Port Auditing on {len(in_scope_hosts)} Hosts (Naabu {port_spec})"
-            event_bus.emit("dag_update", {"dag": dag_state, "target": clean_domain}, agent_name="PortAssessor")
-            event_bus.emit(
-                "agent_thought",
-                {"thought": f"Pillar 2: Scanning network perimeter service ports across {len(in_scope_hosts)} hosts with Naabu ({port_spec})."},
-                agent_name="PortAssessor",
-            )
-            event_bus.emit("terminal_log", {"line": f"\x1b[36m[*] [Naabu] Fast SYN port scan on {len(in_scope_hosts)} active network hosts ({port_spec})...\x1b[0m"})
-            from tools.port_tools import discover_ports_raw
-            port_obs = await asyncio.to_thread(discover_ports_raw, in_scope_hosts, ports=port_spec, root_domain=clean_domain, proxy=proxy)
-            correlator.add_port_observations(port_obs)
-            if hasattr(port_obs, "open_ports") and port_obs.open_ports:
-                for p_item in port_obs.open_ports:
-                    target_host = p_item.host or clean_domain
-                    p_num = int(p_item.port)
-                    if p_num not in discovered_open_ports:
-                        discovered_open_ports.append(p_num)
-                    graph.add_service(target_host, p_num, scheme="tcp")
-                    event_bus.emit("terminal_log", {"line": f"[+] [Naabu] Open port detected: {target_host}:{p_num} ({p_item.protocol})"})
-                    # If non-standard port, add subdomain:port to HTTPX probing queue
-                    if p_num not in (80, 443):
-                        hp_str = f"{target_host}:{p_num}"
-                        if hp_str not in httpx_targets:
-                            httpx_targets.append(hp_str)
+            if profile in ("standard", "full", "exposure", "easm"):
+                port_spec = "top-1000" if profile == "full" else "top-100"
+                dag_state["executor"]["task"] = f"Port Auditing on {len(in_scope_hosts)} Hosts (Naabu {port_spec})"
+                event_bus.emit("dag_update", {"dag": dag_state, "target": clean_domain}, agent_name="PortAssessor")
+                event_bus.emit(
+                    "agent_thought",
+                    {"thought": f"Pillar 2: Scanning network perimeter service ports across {len(in_scope_hosts)} hosts with Naabu ({port_spec})."},
+                    agent_name="PortAssessor",
+                )
+                event_bus.emit("terminal_log", {"line": f"\x1b[36m[*] [Naabu] Fast SYN port scan on {len(in_scope_hosts)} active network hosts ({port_spec})...\x1b[0m"})
+                from tools.port_tools import discover_ports_raw
+                port_obs = await asyncio.to_thread(discover_ports_raw, in_scope_hosts, ports=port_spec, root_domain=clean_domain, proxy=proxy)
+                correlator.add_port_observations(port_obs)
+                if hasattr(port_obs, "open_ports") and port_obs.open_ports:
+                    for p_item in port_obs.open_ports:
+                        target_host = p_item.host or clean_domain
+                        p_num = int(p_item.port)
+                        if p_num not in discovered_open_ports:
+                            discovered_open_ports.append(p_num)
+                        graph.add_service(target_host, p_num, scheme="tcp")
+                        event_bus.emit("terminal_log", {"line": f"[+] [Naabu] Open port detected: {target_host}:{p_num} ({p_item.protocol})"})
+                        # If non-standard port, add subdomain:port to HTTPX probing queue
+                        if p_num not in (80, 443):
+                            hp_str = f"{target_host}:{p_num}"
+                            if hp_str not in httpx_targets:
+                                httpx_targets.append(hp_str)
 
         # =========================================================================
         # PILLAR 3: LIVE HTTP PROBING & SERVICE MAPPING (HTTPX)
@@ -669,11 +799,21 @@ class AutonomousSecurityOrchestrator:
         if seed_url:
             from urllib.parse import urlparse
             p = urlparse(seed_url)
+            # Protocol Auto-Negotiation: If HTTPX verified HTTPS is live for this host, upgrade seed_url
+            if p.scheme == "http":
+                https_alive = next((u for u in live_urls if u.startswith("https://") and (urlparse(u).hostname == p.hostname or urlparse(u).netloc == p.netloc)), None)
+                if https_alive:
+                    seed_url = seed_url.replace("http://", "https://", 1)
+                    p = urlparse(seed_url)
+                    logger.info(f"[Orchestrator] Protocol Promotion: Upgraded seed_url from HTTP to verified HTTPS: {seed_url}")
+            if p.path and not p.path.endswith("/") and "." not in p.path.split("/")[-1]:
+                seed_url = seed_url + "/"
+                p = urlparse(seed_url)
+
             root_origin = f"{p.scheme}://{p.netloc}/"
-            if root_origin not in live_urls:
-                live_urls.insert(0, root_origin)
-            if seed_url not in live_urls:
-                live_urls.insert(0, seed_url)
+            if seed_is_valid:
+                if seed_url not in live_urls:
+                    live_urls.insert(0, seed_url)
 
             if p.path and p.path not in ("/", ""):
                 last_seg = p.path.split("/")[-1] if "/" in p.path else p.path
@@ -684,9 +824,14 @@ class AutonomousSecurityOrchestrator:
                 if dir_part and dir_part not in ("/", ""):
                     base_dir = f"{p.scheme}://{p.netloc}{dir_part}/"
                     index_url = f"{p.scheme}://{p.netloc}{dir_part}/index.php"
-                    for u_cand in (index_url, base_dir):
+                    for u_cand in (base_dir, index_url):
                         if u_cand not in live_urls:
-                            live_urls.append(u_cand)
+                            live_urls.insert(0, u_cand)
+
+            # Only append root_origin if not strictly scoped to a sub-application path
+            if not app_scope_prefix or app_scope_prefix.rstrip("/") == root_origin.rstrip("/"):
+                if root_origin not in live_urls:
+                    live_urls.append(root_origin)
 
             event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [Seed URLs Injected] Priority app endpoints seeded for crawling: {seed_url}\x1b[0m"})
 
@@ -822,9 +967,40 @@ class AutonomousSecurityOrchestrator:
                 logger.debug(f"Pre-auth sensitive page audit notice: {preauth_err}")
 
         # =========================================================================
-        # PILLAR 3: WEB ENDPOINT CRAWLING & URL SPIDERING (Katana)
+        # PILLAR 2.6: POST-HTTPX CONTENT & API SPEC DISCOVERY (DIRSEARCH)
+        # In domain reconnaissance mode, probes verified live HTTPS/HTTP endpoints
         # =========================================================================
         discovered_endpoints: List[str] = []
+        if profile not in ("easm", "passive") and live_urls and is_domain_recon_mode:
+            try:
+                from tools.dirsearch_tool import dirsearch_tool
+                primary_live = seed_url if (seed_url and seed_url in live_urls) else live_urls[0]
+                event_bus.emit("terminal_log", {"line": f"\x1b[35m[*] [Content Discovery] Probing sensitive paths & API specs via dirsearch on {primary_live}...\x1b[0m"})
+                preauth_res = await asyncio.to_thread(
+                    dirsearch_tool.run_preauth_discovery,
+                    target_url=primary_live,
+                    max_rate=20,
+                    threads=8,
+                    timeout=90,
+                    proxy=proxy,
+                )
+                if preauth_res:
+                    if preauth_res.get("discovered_endpoints"):
+                        discovered_endpoints.extend(preauth_res["discovered_endpoints"])
+                    if preauth_res.get("api_specs") and not api_spec:
+                        api_spec = preauth_res["api_specs"][0]
+                        event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [Content Discovery] Discovered API Spec: {api_spec}\x1b[0m"})
+                    if preauth_res.get("sensitive_hits"):
+                        for sh in preauth_res["sensitive_hits"]:
+                            findings.append(sh)
+                            graph.add_finding(f"target:{clean_domain}", sh.get("name", "info_disc"), f"[EXPOSURE] {sh.get('name')}", sh.get("severity", "HIGH"), details=sh)
+                            event_bus.emit("terminal_log", {"line": f"\x1b[31m[🚨 SENSITIVE EXPOSURE CONFIRMED] {sh.get('name')} | URL: {sh.get('matched_at')}\x1b[0m"})
+            except Exception as ds_err:
+                logger.debug(f"Post-HTTPX dirsearch notice: {ds_err}")
+
+        # =========================================================================
+        # PILLAR 3: WEB ENDPOINT CRAWLING & URL SPIDERING (Katana)
+        # =========================================================================
         if live_urls:
             dag_state["executor"]["task"] = "Executing Katana Web Endpoint Spider"
             event_bus.emit("dag_update", {"dag": dag_state, "target": clean_domain}, agent_name="WebDASTSwarm")
@@ -845,7 +1021,21 @@ class AutonomousSecurityOrchestrator:
             if active_auth_headers and seed_url and is_login_or_unauth_path(seed_url):
                 parsed_s = urlparse(seed_url)
                 dir_p = parsed_s.path.rsplit("/", 1)[0] or ""
-                clean_seed_url = f"{parsed_s.scheme}://{parsed_s.netloc}{dir_p}/index.php"
+                clean_seed_url = f"{parsed_s.scheme}://{parsed_s.netloc}{dir_p}/"
+
+            # Pre-flight redirect follower for seed URLs (e.g. /VulnerableApp -> /VulnerableApp/)
+            if clean_seed_url and not credentials:
+                try:
+                    import urllib.request
+                    pf_req = urllib.request.Request(
+                        clean_seed_url,
+                        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36", **active_auth_headers}
+                    )
+                    with urllib.request.urlopen(pf_req, timeout=5) as pf_resp:
+                        if pf_resp.geturl() and pf_resp.geturl() != clean_seed_url:
+                            clean_seed_url = pf_resp.geturl()
+                except Exception:
+                    pass
 
             # Pre-Crawl Session Verifier: Ensure active authentication before Katana runs
             crawl_probe_url = clean_seed_url or seed_url
@@ -881,9 +1071,30 @@ class AutonomousSecurityOrchestrator:
                 except Exception as p_err:
                     logger.debug(f"Pre-crawl session verification notice: {p_err}")
 
+            # Fast Unlinked Content Discovery via ffuf prior to Katana crawling
+            ffuf_discovered_routes: List[str] = []
+            if profile not in ("easm", "passive"):
+                try:
+                    from tools.ffuf_tools import run_ffuf_content_discovery
+                    ffuf_target = clean_seed_url or seed_url or live_urls[0]
+                    event_bus.emit("terminal_log", {"line": f"\x1b[35m[*] [ffuf] Running high-speed unlinked route & sensitive asset discovery on {ffuf_target}...\x1b[0m"})
+                    ffuf_hits = await asyncio.to_thread(run_ffuf_content_discovery, ffuf_target, active_auth_headers, 30, proxy)
+                    if ffuf_hits:
+                        for u in ffuf_hits:
+                            if u not in discovered_endpoints and u not in live_urls:
+                                discovered_endpoints.append(u)
+                                ffuf_discovered_routes.append(u)
+                                graph.add_endpoint(clean_domain, u)
+                        event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [ffuf] Discovered {len(ffuf_discovered_routes)} unlinked live routes/files prior to crawl!\x1b[0m"})
+                except Exception as ffuf_err:
+                    logger.debug(f"Pre-crawl ffuf discovery notice: {ffuf_err}")
+
             crawl_seeds = []
             if clean_seed_url:
                 crawl_seeds.append(clean_seed_url)
+            for f_u in ffuf_discovered_routes:
+                if f_u not in crawl_seeds and not (active_auth_headers and is_login_or_unauth_path(f_u)):
+                    crawl_seeds.append(f_u)
             if app_scope_prefix and app_scope_prefix not in crawl_seeds:
                 if not (active_auth_headers and is_login_or_unauth_path(app_scope_prefix)):
                     crawl_seeds.append(app_scope_prefix)
@@ -905,8 +1116,8 @@ class AutonomousSecurityOrchestrator:
             if not target_scoped_techs:
                 target_scoped_techs = discovered_technologies
 
-            spa_indicators = ("angular", "react", "vue", "single page application", "spa", "svelte", "next.js", "nuxt", "express")
-            is_spa_detected = any(any(ind in str(t).lower() for ind in spa_indicators) for t in target_scoped_techs)
+            spa_framework_names = ("angular", "react", "vue", "single page application", "spa", "svelte", "next.js", "nuxt", "express")
+            is_spa_detected = any(any(ind in str(t).lower() for ind in spa_framework_names) for t in target_scoped_techs)
 
             has_cookie_auth = bool(active_auth_headers and any("cookie" in k.lower() for k in active_auth_headers.keys()))
             if profile == "full":
@@ -951,6 +1162,12 @@ class AutonomousSecurityOrchestrator:
                         unique_eps.append(ep_url)
 
                 discovered_endpoints.extend(unique_eps)
+                if unique_eps:
+                    from models.observation import EndpointObservation
+                    correlator.add_endpoint_observations([
+                        EndpointObservation(target=clean_domain, source_tool="katana", source_url=u, url=u, method="GET")
+                        for u in unique_eps
+                    ])
                 for ep_url in unique_eps[:50]:
                     graph.add_endpoint(clean_domain, ep_url)
 
@@ -982,6 +1199,12 @@ class AutonomousSecurityOrchestrator:
                                     unique_eps.append(ep_url)
                                     discovered_endpoints.append(ep_url)
                                     graph.add_endpoint(clean_domain, ep_url)
+                            if unique_eps:
+                                from models.observation import EndpointObservation
+                                correlator.add_endpoint_observations([
+                                    EndpointObservation(target=clean_domain, source_tool="katana", source_url=u, url=u, method="GET")
+                                    for u in unique_eps
+                                ])
                     except Exception as fb_err:
                         logger.debug(f"Katana headless fallback error: {fb_err}")
 
@@ -992,6 +1215,92 @@ class AutonomousSecurityOrchestrator:
                     {"tool": "katana", "endpoint_count": len(discovered_endpoints), "endpoints": discovered_endpoints[:25]},
                     agent_name="WebDASTSwarm",
                 )
+
+            # Dynamic SPA Route Manifest Discovery
+            # When active authentication or SPA frameworks are detected, probe candidate client route manifests
+            # and harvest nested client routes from JSON responses and bundled scripts.
+            if active_auth_headers or is_spa_detected:
+                try:
+                    import urllib.request
+                    from urllib.parse import urlparse, urljoin
+                    candidate_manifest_paths = [
+                        "service/lessonmenu.mvc", "service/menu", "api/routes", "api/menu", "routes.json", "manifest.json"
+                    ]
+                    manifest_targets = []
+                    for s in crawl_seeds:
+                        p_s = urlparse(s)
+                        base_p = p_s.path.rstrip("/")
+                        for mp in candidate_manifest_paths:
+                            manifest_targets.append(urljoin(s, mp))
+                            if base_p:
+                                manifest_targets.append(f"{p_s.scheme}://{p_s.netloc}{base_p}/{mp}")
+
+                    # Extract candidate service/route strings from discovered JS files
+                    for ep_u in list(discovered_endpoints)[:30]:
+                        if ep_u.lower().endswith(".js"):
+                            try:
+                                js_req = urllib.request.Request(ep_u, headers=active_auth_headers or {})
+                                with urllib.request.urlopen(js_req, timeout=3) as js_resp:
+                                    if js_resp.status == 200:
+                                        js_txt = js_resp.read().decode("utf-8", errors="ignore")
+                                        for m_route in re.findall(r'["\']([a-zA-Z0-9_\-\./]*(?:service|api|routes)/[a-zA-Z0-9_\-\./]+)["\']', js_txt):
+                                            manifest_targets.append(urljoin(ep_u, m_route))
+                            except Exception:
+                                pass
+
+                    seen_mf = set()
+                    for mf_url in manifest_targets:
+                        if mf_url in seen_mf:
+                            continue
+                        seen_mf.add(mf_url)
+                        try:
+                            mf_req = urllib.request.Request(
+                                mf_url,
+                                headers={**(active_auth_headers or {}), "Accept": "application/json"}
+                            )
+                            with urllib.request.urlopen(mf_req, timeout=3) as mf_resp:
+                                if mf_resp.status == 200:
+                                    ct = mf_resp.headers.get("Content-Type", "").lower()
+                                    if "json" in ct or "text" in ct:
+                                        raw_txt = mf_resp.read().decode("utf-8", errors="ignore")
+                                        mf_data = json.loads(raw_txt)
+
+                                        def _extract_nested_links(data: Any, origin_url: str) -> List[str]:
+                                            found_l = []
+                                            if isinstance(data, dict):
+                                                for k, v in data.items():
+                                                    if k.lower() in ("link", "url", "href", "path", "route", "target") and isinstance(v, str) and v:
+                                                        clean_v = v.strip()
+                                                        if clean_v.startswith("#lesson/"):
+                                                            clean_v = clean_v.replace("#lesson/", "")
+                                                        if clean_v and not clean_v.startswith("#"):
+                                                            resolved = urljoin(origin_url, clean_v)
+                                                            found_l.append(resolved)
+                                                    else:
+                                                        found_l.extend(_extract_nested_links(v, origin_url))
+                                            elif isinstance(data, list):
+                                                for it in data:
+                                                    found_l.extend(_extract_nested_links(it, origin_url))
+                                            return found_l
+
+                                        extracted = _extract_nested_links(mf_data, mf_url)
+                                        new_routes = [
+                                            r for r in extracted
+                                            if r not in discovered_endpoints and is_host_in_target_scope(urlparse(r).hostname or "")
+                                        ]
+                                        if new_routes:
+                                            logger.info(f"[SPA Route Manifest] Discovered {len(new_routes)} routes via dynamic manifest: {mf_url}")
+                                            event_bus.emit("terminal_log", {"line": f"[+] [SPA Route Manifest] Discovered {len(new_routes)} routes via dynamic manifest: {mf_url}"})
+                                            discovered_endpoints.extend(new_routes)
+                                            from models.observation import EndpointObservation
+                                            correlator.add_endpoint_observations([
+                                                EndpointObservation(target=clean_domain, source_tool="spa_manifest", source_url=nr, url=nr, method="GET")
+                                                for nr in new_routes
+                                            ])
+                        except Exception:
+                            pass
+                except Exception as spa_err:
+                    logger.debug(f"Dynamic route manifest discovery notice: {spa_err}")
 
             # =========================================================================
             # EASM ROUTE-BOUNDARY FINGERPRINTING & PER-ROUTE SOFTWARE DETECTION (HTTPX)
@@ -1105,14 +1414,17 @@ class AutonomousSecurityOrchestrator:
                 if (not app_scope_prefix or u.startswith(app_scope_prefix)) and u not in spa_targets:
                     spa_targets.append(u)
             spa_targets = spa_targets[:5] or live_urls[:5]
+            logger.info(f"[*] [Playwright SPA Engine] Crawling dynamic DOM across {len(spa_targets)} targets...")
             for target_url in spa_targets:
                 try:
+                    logger.info(f"[*] [Playwright SPA Engine] Launching headless browser crawl on {target_url}...")
                     crawler = SPACrawler(
                         base_url=target_url,
                         timeout_seconds=12,
                         max_interactions=15,
                         headers=active_auth_headers,
                         credentials=credentials,
+                        proxy=proxy,
                     )
                     spa_res = await crawler.crawl_async()
 
@@ -1313,24 +1625,8 @@ class AutonomousSecurityOrchestrator:
 
         # =========================================================================
         # FFUF: HIGH-SPEED UNLINKED DIRECTORY & SENSITIVE FILE DISCOVERY
+        # (Executed in Pillar 3 prior to Katana crawl to seed crawl frontier)
         # =========================================================================
-        if live_urls and profile not in ("easm", "passive"):
-            from tools.ffuf_tools import run_ffuf_content_discovery
-            ffuf_target = seed_url or live_urls[0]
-            event_bus.emit("terminal_log", {"line": f"\x1b[35m[*] [ffuf] Running high-speed unlinked route & sensitive asset discovery on {ffuf_target}...\x1b[0m"})
-            try:
-                ffuf_hits = await asyncio.to_thread(run_ffuf_content_discovery, ffuf_target, active_auth_headers)
-                if ffuf_hits:
-                    new_ffuf_count = 0
-                    for u in ffuf_hits:
-                        if u not in discovered_endpoints and u not in live_urls:
-                            discovered_endpoints.append(u)
-                            new_ffuf_count += 1
-                            graph.add_endpoint(clean_domain, u)
-                    if new_ffuf_count > 0:
-                        event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [ffuf] Discovered {new_ffuf_count} unlinked live routes/files on {ffuf_target}!\x1b[0m"})
-            except Exception as ffuf_err:
-                logger.debug(f"ffuf discovery notice: {ffuf_err}")
 
         # =========================================================================
         # PILLAR 5: NVD CVE INTELLIGENCE & DYNAMIC TEMPLATE SYNTHESIZER
@@ -1354,6 +1650,16 @@ class AutonomousSecurityOrchestrator:
             for obs in http_obs:
                 obs_url = obs.url or (f"https://{obs.host}" if obs.host else f"https://{clean_domain}")
                 status_code = getattr(obs, "status_code", 200) or 200
+
+                # If scanning a specific seed_url, restrict tech mapping strictly to that target's host and port
+                if seed_url:
+                    from urllib.parse import urlparse
+                    p_obs = urlparse(obs_url)
+                    p_seed = urlparse(seed_url)
+                    seed_port = p_seed.port or (443 if p_seed.scheme == "https" else 80)
+                    obs_port = p_obs.port or (443 if p_obs.scheme == "https" else (80 if p_obs.scheme == "http" else None))
+                    if (p_obs.hostname or "").lower() != (p_seed.hostname or "").lower() or (obs_port is not None and obs_port != seed_port):
+                        continue
 
                 # 1. From Webserver banner (e.g. Apache/2.4.41, nginx/1.18.0, Microsoft-IIS/8.5)
                 if obs.webserver:
@@ -1523,18 +1829,6 @@ class AutonomousSecurityOrchestrator:
                         event_bus.emit("terminal_log", {
                             "line": f"\x1b[31m[🚨 EASM CVE Mapped] {cve_id} (CVSS {cvss_raw}) on {tech_name} {tech_ver} at {target_url}\x1b[0m"
                         })
-
-                        # Optional AI Nuclei template synthesis if enabled
-                        if enable_ai_nuclei_synthesis and len(custom_synthesized_templates) < 2 and cve_summary:
-                            try:
-                                synth_res = await AINucleiTemplateEngine.generate_template(f"{cve_id}: {cve_summary}")
-                                if synth_res.get("status") == "success":
-                                    custom_synthesized_templates.append(synth_res)
-                                    scan_test = await asyncio.to_thread(AINucleiTemplateEngine.validate_and_scan, synth_res.get("yaml_content"), target_url)
-                                    if scan_test.get("is_match"):
-                                        findings.extend(scan_test.get("findings", []))
-                            except Exception as syn_err:
-                                logger.debug(f"Template synth error for {cve_id}: {syn_err}")
                 except Exception as e:
                     logger.debug(f"Research lookup error on {tech_name} {tech_ver}: {e}")
 
@@ -1624,7 +1918,7 @@ class AutonomousSecurityOrchestrator:
                     return True
                 p_u = urlparse(url_str)
                 p_sc = urlparse(app_scope_prefix)
-                return p_u.netloc == p_sc.netloc and any(p_u.path.startswith(pfx) for pfx in ("/api", "/rest", "/graphql", "/v1", "/v2", "/auth"))
+                return p_u.netloc == p_sc.netloc and any(p_u.path.startswith(pfx) for pfx in ("/api", "/rest", "/graphql", "/v1", "/v2", "/auth", "/graphiql", "/playground", "/altair", "/query"))
 
             clean_dynamic_endpoints = [
                 u for u in discovered_endpoints
@@ -1642,18 +1936,27 @@ class AutonomousSecurityOrchestrator:
             if not primary_app_roots:
                 primary_app_roots = [seed_url] if seed_url else live_urls
 
-            # Build strictly targeted tag filter based on discovered tech stack
-            tech_tags = []
-            known_tech_keywords = ("apache", "nginx", "iis", "tomcat", "php", "python", "node", "django", "flask", "express", "spring", "laravel", "rails", "asp", "wordpress", "drupal", "joomla", "linux")
+            known_tech_tokens = (
+                "apache", "nginx", "iis", "tomcat", "jetty", "nexus", "activemq", "geoserver",
+                "argocd", "keycloak", "grafana", "jenkins", "php", "python", "node", "django",
+                "flask", "express", "spring", "laravel", "rails", "asp", "wordpress", "drupal",
+                "joomla", "linux",
+            )
+            tech_tags: List[str] = []
             all_tech_candidates = list(discovered_technologies)
             for obs in http_obs:
                 if obs.webserver:
                     all_tech_candidates.append(obs.webserver)
             for t in all_tech_candidates:
                 t_lower = t.lower()
-                for kw in known_tech_keywords:
+                for kw in known_tech_tokens:
                     if kw in t_lower and kw not in tech_tags:
                         tech_tags.append(kw)
+
+            # Autonomous dynamic script surface detection
+            if any(any(ext in u.lower() for ext in (".cgi", ".sh", "/cgi-bin/", "/cgi/")) for u in (live_urls + discovered_endpoints)):
+                if "cgi" not in tech_tags:
+                    tech_tags.append("cgi")
 
             if tech_tags:
                 stage1_tags = tech_tags
@@ -1698,11 +2001,7 @@ class AutonomousSecurityOrchestrator:
                     p_dir.mkdir(parents=True, exist_ok=True)
                     with open(p_dir / "findings.json", "w", encoding="utf-8") as pf:
                         json.dump(findings, pf, indent=2)
-                    if target_output_dir != clean_domain:
-                        c_dir = config.output_dir / clean_domain
-                        c_dir.mkdir(parents=True, exist_ok=True)
-                        with open(c_dir / "findings.json", "w", encoding="utf-8") as pf:
-                            json.dump(findings, pf, indent=2)
+                    pass
                 except Exception:
                     pass
 
@@ -1803,6 +2102,7 @@ class AutonomousSecurityOrchestrator:
                                     if c_raw:
                                         from tools.http_tools import merge_authenticated_cookies
                                         active_auth_headers["Cookie"] = merge_authenticated_cookies(active_auth_headers["Cookie"], c_raw)
+                                        session_manager.update_headers(active_auth_headers)
                                         event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [Session Heartbeat] Refreshed session cookie: {active_auth_headers['Cookie'][:35]}...\x1b[0m"})
                     except Exception as hb_err:
                         logger.debug(f"Session heartbeat check: {hb_err}")
@@ -1825,8 +2125,6 @@ class AutonomousSecurityOrchestrator:
                 synthesized_form_urls = [u for u in synthesized_form_urls if is_in_app_scope(u)]
                 if synthesized_form_urls:
                     event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [Form Synthesizer] Extracted & synthesized {len(synthesized_form_urls)} parameterized form endpoints for DAST fuzzing!\x1b[0m"})
-                    for s_url in synthesized_form_urls[:8]:
-                        event_bus.emit("terminal_log", {"line": f"    -> {s_url}"})
 
                 # 1. Discovered parameterized query endpoints (excluding Apache directory index sorting queries)
                 param_endpoints = [
@@ -1842,89 +2140,236 @@ class AutonomousSecurityOrchestrator:
                 ]
                 
                 # =========================================================================
+                # API MODE DECISION ENGINE (Explicit flag or Adaptive Auto-Detection)
+                # =========================================================================
+                api_route_prefixes = ("/api/", "/rest/", "/graphql", "/v1/", "/v2/", "/v3/", "/swagger", "/openapi", "/api-docs")
+                observed_api_endpoints = [
+                    u for u in (clean_dynamic_endpoints + discovered_endpoints + live_urls)
+                    if any(pfx in urlparse(u).path.lower() for pfx in api_route_prefixes)
+                ]
+
+                has_dynamic_api_spec = bool(api_spec)
+                has_spa_api_transactions = False
+                if "spa_res" in locals() and hasattr(spa_res, "api_endpoints") and spa_res.api_endpoints:
+                    has_spa_api_transactions = True
+
+                has_observed_api_surface = bool(observed_api_endpoints or has_dynamic_api_spec or has_spa_api_transactions)
+
+                if enable_api is True:
+                    should_run_api = True
+                    event_bus.emit("terminal_log", {"line": "\x1b[36m[*] [DAST] API testing explicitly enabled (--api). Running API parameter mining and contract audits.\x1b[0m"})
+                elif enable_api is False:
+                    should_run_api = False
+                    event_bus.emit("terminal_log", {"line": "\x1b[33m[*] [DAST] API testing disabled (--no-api). Confining DAST strictly to standard web application attack surface.\x1b[0m"})
+                else:
+                    # Adaptive Auto-Detection (Default)
+                    if has_observed_api_surface:
+                        should_run_api = True
+                        event_bus.emit("terminal_log", {"line": f"\x1b[36m[*] [DAST Auto-Detect] Active API surface detected ({len(observed_api_endpoints)} API endpoints / transactions). Activating API components.\x1b[0m"})
+                    else:
+                        should_run_api = False
+                        event_bus.emit("terminal_log", {"line": "\x1b[33m[*] [DAST Auto-Detect] Target identified as standard web application (0 API routes detected). Skipping API fuzzing and parameter mining.\x1b[0m"})
+
+                # =========================================================================
                 # ARJUN: DYNAMIC PARAMETER MINING ON BARE UNPARAMETERIZED ENDPOINTS
                 # =========================================================================
                 from tools.arjun_tools import run_arjun_parameter_discovery
-                bare_candidate_endpoints = [
-                    u for u in clean_dynamic_endpoints
-                    if "?" not in u
-                    and not any(u.rstrip("/") in fu for fu in synthesized_form_urls)
-                    and any(k in u.lower() for k in ("api", "search", "user", "item", "view", "edit", "detail"))
-                ][:3]
+                ignorable_static_mining_exts = (
+                    ".css", ".js", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".webp",
+                    ".woff", ".woff2", ".ttf", ".eot", ".map", ".txt", ".xml", ".pdf", ".zip",
+                    ".json", ".yaml", ".yml", ".wsdl", ".xsd", ".sql", ".log", ".bak", ".swp",
+                    ".php", ".asp", ".aspx", ".jsp", ".html", ".htm"
+                )
                 arjun_parameterized_urls: List[str] = []
-                if bare_candidate_endpoints:
-                    event_bus.emit("terminal_log", {"line": f"\x1b[35m[*] [Arjun] Mining hidden parameters on {len(bare_candidate_endpoints)} bare application endpoints...\x1b[0m"})
-                    for bare_url in bare_candidate_endpoints:
-                        try:
-                            p_urls = await asyncio.to_thread(run_arjun_parameter_discovery, bare_url, active_auth_headers)
+                if should_run_api:
+                    bare_candidate_endpoints = [
+                        u for u in clean_dynamic_endpoints
+                        if is_in_app_scope(u)
+                        and "?" not in u
+                        and not any(seg.startswith(".") for seg in urlparse(u).path.split("/") if seg)
+                        and not any(u.lower().split("?")[0].endswith(ext) for ext in ignorable_static_mining_exts)
+                        and not any(u.rstrip("/") in fu for fu in synthesized_form_urls)
+                    ]
+                    # If target has observed API routes, scope Arjun strictly to them
+                    if observed_api_endpoints:
+                        scoped_api_candidates = [u for u in bare_candidate_endpoints if any(pfx in urlparse(u).path.lower() for pfx in api_route_prefixes)]
+                        if scoped_api_candidates:
+                            bare_candidate_endpoints = scoped_api_candidates
+                    bare_candidate_endpoints = bare_candidate_endpoints[:25]
+
+                    if bare_candidate_endpoints:
+                        event_bus.emit("terminal_log", {"line": f"\x1b[35m[*] [Arjun] Mining hidden parameters on {len(bare_candidate_endpoints)} API endpoints in parallel (4 concurrent workers)...\x1b[0m"})
+                        arjun_sem = asyncio.Semaphore(4)
+
+                        async def _mine_single_endpoint(target_u: str) -> List[str]:
+                            async with arjun_sem:
+                                try:
+                                    return await asyncio.to_thread(
+                                        run_arjun_parameter_discovery,
+                                        target_u,
+                                        active_auth_headers,
+                                        35,
+                                        None,
+                                        None,
+                                        False,
+                                        proxy,
+                                    )
+                                except Exception as arjun_err:
+                                    logger.debug(f"Arjun mining error on {target_u}: {arjun_err}")
+                                    return []
+
+                        mining_results = await asyncio.gather(*[_mine_single_endpoint(u) for u in bare_candidate_endpoints])
+                        for p_urls in mining_results:
                             for pu in p_urls:
                                 if pu not in arjun_parameterized_urls:
                                     arjun_parameterized_urls.append(pu)
-                                    event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [Arjun Hit] Parameterized: {pu}\x1b[0m"})
-                        except Exception as arjun_err:
-                            logger.debug(f"Arjun mining error on {bare_url}: {arjun_err}")
+                                    logger.debug(f"[Arjun Hit] Parameterized: {pu}")
+                        if arjun_parameterized_urls:
+                            event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [Arjun] Parameter mining complete: discovered {len(arjun_parameterized_urls)} parameterized endpoints across {len(bare_candidate_endpoints)} targets.\x1b[0m"})
 
                 # =========================================================================
                 # OPENAPI / SWAGGER & POSTMAN SPECIFICATION INGESTION ENGINE
                 # =========================================================================
                 spec_synthesized_urls: List[str] = []
                 api_structured_endpoints: List[Dict[str, Any]] = []
-                try:
-                    from core.api_spec_ingestor import APISpecIngestor
-                    target_api_base = seed_url or (live_urls[0] if live_urls else f"http://{clean_domain}")
-                    if api_spec:
-                        event_bus.emit("terminal_log", {"line": f"\x1b[36m[*] [API Spec Ingestor] Loading specification: {api_spec}...\x1b[0m"})
-                        # Support both file paths and live URLs for --spec argument
-                        api_spec_str = str(api_spec)
-                        if api_spec_str.startswith("http://") or api_spec_str.startswith("https://"):
-                            import urllib.request as _ureq
-                            with _ureq.urlopen(api_spec_str, timeout=10) as _sr:
-                                _spec_data = json.loads(_sr.read().decode("utf-8", errors="ignore"))
-                            parsed_file = {"type": "openapi", "data": _spec_data}
-                            if not ("paths" in _spec_data or "openapi" in _spec_data or "swagger" in _spec_data):
-                                if "item" in _spec_data or "_postman_id" in _spec_data.get("info", {}):
-                                    parsed_file["type"] = "postman"
-                                else:
-                                    parsed_file["type"] = "unknown"
-                        else:
-                            parsed_file = APISpecIngestor.parse_spec_file(api_spec)
-                        if parsed_file["type"] == "openapi":
-                            endpoints = APISpecIngestor.extract_endpoints_from_openapi(parsed_file["data"], target_api_base)
-                        elif parsed_file["type"] == "postman":
-                            endpoints = APISpecIngestor.extract_endpoints_from_postman(parsed_file["data"], target_api_base)
-                        else:
-                            endpoints = []
-                        api_structured_endpoints = endpoints
-                        logger.info(f"[API Spec Ingestor] Loaded {len(endpoints)} structured endpoints from {api_spec_str}")
-                        spec_synthesized_urls = [e["url"] for e in endpoints]
-
-                    else:
-                        candidate_probe_urls = list(dict.fromkeys(clean_dynamic_endpoints + live_urls))
-                        live_spec = APISpecIngestor.auto_discover_spec(target_api_base, candidate_urls=candidate_probe_urls)
-                        if live_spec and live_spec.get("spec"):
-                            endpoints = APISpecIngestor.extract_endpoints_from_openapi(live_spec["spec"], target_api_base)
+                if should_run_api:
+                    try:
+                        from core.api_spec_ingestor import APISpecIngestor
+                        target_api_base = seed_url or (live_urls[0] if live_urls else canonical_fallback)
+                        if api_spec:
+                            event_bus.emit("terminal_log", {"line": f"\x1b[36m[*] [API Spec Ingestor] Loading specification: {api_spec}...\x1b[0m"})
+                            # Support both file paths and live URLs for --spec argument
+                            api_spec_str = str(api_spec)
+                            if api_spec_str.startswith("http://") or api_spec_str.startswith("https://"):
+                                import urllib.request as _ureq
+                                with _ureq.urlopen(api_spec_str, timeout=10) as _sr:
+                                    _spec_data = json.loads(_sr.read().decode("utf-8", errors="ignore"))
+                                parsed_file = {"type": "openapi", "data": _spec_data}
+                                if not ("paths" in _spec_data or "openapi" in _spec_data or "swagger" in _spec_data):
+                                    if "item" in _spec_data or "_postman_id" in _spec_data.get("info", {}):
+                                        parsed_file["type"] = "postman"
+                                    else:
+                                        parsed_file["type"] = "unknown"
+                            else:
+                                parsed_file = APISpecIngestor.parse_spec_file(api_spec)
+                            if parsed_file["type"] == "openapi":
+                                endpoints = APISpecIngestor.extract_endpoints_from_openapi(parsed_file["data"], target_api_base)
+                            elif parsed_file["type"] == "postman":
+                                endpoints = APISpecIngestor.extract_endpoints_from_postman(parsed_file["data"], target_api_base)
+                            else:
+                                endpoints = []
                             api_structured_endpoints = endpoints
+                            logger.info(f"[API Spec Ingestor] Loaded {len(endpoints)} structured endpoints from {api_spec_str}")
                             spec_synthesized_urls = [e["url"] for e in endpoints]
-                            event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [API Spec Ingestor] Autonomously discovered OpenAPI spec! Synthesized {len(endpoints)} typed REST endpoints.\x1b[0m"})
-                        else:
-                            try:
-                                from tools.vespasian_tools import run_vespasian_spec_discovery
-                                event_bus.emit("terminal_log", {"line": f"\x1b[36m[*] [Vespasian] Attempting dynamic SPA exploration & OpenAPI contract discovery on {target_api_base}...\x1b[0m"})
-                                v_spec = run_vespasian_spec_discovery(target_api_base, output_dir=raw_dir)
-                                if v_spec:
-                                    endpoints = APISpecIngestor.extract_endpoints_from_openapi(v_spec, target_api_base)
-                                    api_structured_endpoints = endpoints
-                                    spec_synthesized_urls = [e["url"] for e in endpoints]
-                                    event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [Vespasian] Successfully reconstructed dynamic OpenAPI specification! Synthesized {len(endpoints)} typed REST endpoints.\x1b[0m"})
-                            except Exception as v_err:
-                                logger.debug(f"Vespasian SPA discovery notice: {v_err}")
 
-                    if spec_synthesized_urls:
-                        for s_url in spec_synthesized_urls:
-                            if s_url not in clean_dynamic_endpoints:
-                                clean_dynamic_endpoints.append(s_url)
-                except Exception as spec_err:
-                    logger.debug(f"API spec ingestion notice: {spec_err}")
+                        else:
+                            candidate_probe_urls = list(dict.fromkeys(clean_dynamic_endpoints + live_urls))
+                            live_spec = APISpecIngestor.auto_discover_spec(target_api_base, candidate_urls=candidate_probe_urls)
+                            if live_spec and live_spec.get("spec"):
+                                endpoints = APISpecIngestor.extract_endpoints_from_openapi(live_spec["spec"], target_api_base)
+                                api_structured_endpoints = endpoints
+                                spec_synthesized_urls = [e["url"] for e in endpoints]
+                                for su in spec_synthesized_urls:
+                                    if su not in discovered_endpoints:
+                                        discovered_endpoints.append(su)
+                                    if su not in clean_dynamic_endpoints:
+                                        clean_dynamic_endpoints.append(su)
+                                event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [API Spec Ingestor] Autonomously discovered OpenAPI spec! Synthesized {len(endpoints)} typed REST endpoints.\x1b[0m"})
+                            else:
+                                try:
+                                    from tools.vespasian_tools import run_vespasian_spec_discovery, reconstruct_all_api_schemas
+                                    v_spec = None
+                                    v_schemas = {}
+                                    # 1. Try instant multi-protocol reconstruction from SPA crawler network transactions (REST, GraphQL, SOAP)
+                                    if "spa_res" in locals() and hasattr(spa_res, "captured_transactions") and spa_res.captured_transactions:
+                                        event_bus.emit("terminal_log", {"line": f"\x1b[36m[*] [Vespasian] Reconstructing API specifications (REST, GraphQL, SOAP) directly from {len(spa_res.captured_transactions)} captured SPA transactions...\x1b[0m"})
+                                        v_schemas = reconstruct_all_api_schemas(spa_res.captured_transactions, raw_dir)
+                                        v_spec = v_schemas.get("openapi")
+                                        if v_schemas.get("graphql"):
+                                            event_bus.emit("terminal_log", {"line": "\x1b[32m[+] [Vespasian] Reconstructed GraphQL SDL schema from observed queries!\x1b[0m"})
+                                        if v_schemas.get("soap"):
+                                            event_bus.emit("terminal_log", {"line": "\x1b[32m[+] [Vespasian] Reconstructed SOAP WSDL service definition from observed envelopes!\x1b[0m"})
+
+                                    # 2. Fallback to authenticated headless browser crawl
+                                    if not v_spec and observed_api_endpoints:
+                                        event_bus.emit("terminal_log", {"line": f"\x1b[36m[*] [Vespasian] Attempting dynamic SPA exploration & OpenAPI contract discovery on {target_api_base}...\x1b[0m"})
+                                        v_spec = run_vespasian_spec_discovery(target_api_base, output_dir=raw_dir, headers=active_auth_headers)
+
+                                    if v_spec:
+                                        endpoints = APISpecIngestor.extract_endpoints_from_openapi(v_spec, target_api_base)
+                                        api_structured_endpoints = endpoints
+                                        spec_synthesized_urls = [e["url"] for e in endpoints]
+                                        event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [Vespasian] Successfully reconstructed dynamic OpenAPI specification! Synthesized {len(endpoints)} typed REST endpoints.\x1b[0m"})
+                                except Exception as v_err:
+                                    logger.debug(f"Vespasian SPA discovery notice: {v_err}")
+
+
+                            # If no vendor or dynamic spec was found, synthesize one only from observed REST routes
+                            rest_candidates = [
+                                u for u in (clean_dynamic_endpoints + discovered_endpoints)
+                                if any(pfx in urlparse(u).path.lower() for pfx in api_route_prefixes)
+                            ]
+                            if not spec_synthesized_urls and rest_candidates:
+                                try:
+                                    from core.openapi_synthesizer import OpenAPISynthesizer
+                                    synth = OpenAPISynthesizer()
+                                    synth_spec = synth.build_spec(rest_candidates, target_title=clean_domain, base_url=target_api_base)
+                                    if synth_spec.get("paths"):
+                                        synth_file = raw_dir / "discovered_openapi.json"
+                                        synth.export_json(rest_candidates, synth_file, target_title=clean_domain, base_url=target_api_base)
+                                        endpoints = APISpecIngestor.extract_endpoints_from_openapi(synth_spec, target_api_base)
+                                        api_structured_endpoints = endpoints
+                                        spec_synthesized_urls = [e["url"] for e in endpoints]
+                                        event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [API-Hunter Synthesizer] Reconstructed OpenAPI 3.0 specification from {len(rest_candidates)} discovered REST routes! Synthesized {len(endpoints)} typed REST endpoints.\x1b[0m"})
+                                except Exception as synth_err:
+                                    logger.debug(f"OpenAPI synthesizer notice: {synth_err}")
+
+                        # Run Schemathesis property-based resilience auditing on discovered spec
+                        try:
+                            active_spec = parsed_file.get("data") if "parsed_file" in locals() and parsed_file.get("type") == "openapi" else (live_spec.get("spec") if "live_spec" in locals() and live_spec else None)
+                            if not active_spec and "synth_spec" in locals() and synth_spec and synth_spec.get("paths"):
+                                active_spec = synth_spec
+                            if not active_spec and "v_spec" in locals() and v_spec and isinstance(v_spec, dict) and v_spec.get("paths"):
+                                active_spec = v_spec
+
+                            if active_spec:
+                                from core.schemathesis_auditor import SchemathesisAuditor
+                                event_bus.emit("terminal_log", {"line": f"\x1b[36m[*] [Schemathesis] Executing autonomous property-based API contract fuzzing...\x1b[0m"})
+                                schema_hits = SchemathesisAuditor.audit_api_spec(active_spec, base_url=target_api_base, auth_headers=active_auth_headers)
+                                if schema_hits:
+                                    findings.extend(schema_hits)
+                                    for sh in schema_hits:
+                                        graph.add_finding(f"target:{clean_domain}", sh.get("template_id", "schemathesis"), f"[API DEFECT] {sh.get('name')}", sh.get("severity", "MEDIUM"), details=sh)
+                                        event_bus.emit("terminal_log", {"line": f"\x1b[33m[⚠️ API CRASH DETECTED] {sh.get('name')} | URL: {sh.get('matched_at')}\x1b[0m"})
+                        except Exception as st_err:
+                            logger.debug(f"Schemathesis audit notice: {st_err}")
+
+                        # Proactively discover & ingest GraphQL schema operations if present
+                        try:
+                            from core.graphql_auditor import GraphQLAuditor
+                            for p in GraphQLAuditor.COMMON_GRAPHQL_PATHS:
+                                gql_cand = urllib.parse.urljoin(target_api_base, p)
+                                if is_in_app_scope(gql_cand):
+                                    gql_hits = GraphQLAuditor.audit_endpoint(gql_cand, auth_headers=active_auth_headers)
+                                    if gql_hits:
+                                        findings.extend(gql_hits)
+                                        for gh in gql_hits:
+                                            graph.add_finding(f"target:{clean_domain}", gh.get("template_id", "graphql"), f"[GRAPHQL] {gh.get('name')}", gh.get("severity", "LOW"), details=gh)
+                                            event_bus.emit("terminal_log", {"line": f"\x1b[33m[⚡ GRAPHQL AUDIT HIT] {gh.get('name')} | URL: {gh.get('matched_at')}\x1b[0m"})
+                            if GraphQLAuditor.last_extracted_operations:
+                                for g_op in GraphQLAuditor.last_extracted_operations:
+                                    if g_op not in api_structured_endpoints:
+                                        api_structured_endpoints.append(g_op)
+                                event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [GraphQL Spec Ingestor] Extracted {len(GraphQLAuditor.last_extracted_operations)} query/mutation operations for DAST fuzzing!\x1b[0m"})
+                        except Exception as early_gql_err:
+                            logger.debug(f"Early GraphQL discovery notice: {early_gql_err}")
+
+                        if spec_synthesized_urls:
+                            for s_url in spec_synthesized_urls:
+                                if s_url not in clean_dynamic_endpoints:
+                                    clean_dynamic_endpoints.append(s_url)
+                    except Exception as spec_err:
+                        logger.debug(f"API spec ingestion notice: {spec_err}")
 
                 # Combine all candidate attack targets:
                 # 1. Synthesized forms (highest fidelity - real form inputs)
@@ -1952,12 +2397,13 @@ class AutonomousSecurityOrchestrator:
                 if not dast_targets:
                     dast_targets = [u for u in clean_dynamic_endpoints[:50] if is_in_app_scope(u)]
 
-                if seed_url and seed_url not in dast_targets and is_in_app_scope(seed_url):
+                if seed_is_valid and seed_url and seed_url not in dast_targets and is_in_app_scope(seed_url):
                     dast_targets.insert(0, seed_url)
 
                 # Strict perimeter enforcement & filtering: Ensure all DAST targets are strictly in-scope and ignore static assets / error handler pages
+                from core.redirect_resolver import NOT_FOUND_REDIRECT_PATTERNS
                 ignorable_exts = (".css", ".scss", ".sass", ".less", ".js", ".ts", ".map", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".webp", ".woff", ".woff2", ".ttf", ".eot", ".otf", ".pdf", ".zip")
-                ignorable_err_patterns = ("/error-pages/", "/errorpages/", "/error_pages/", "/errors/", "/404", "/403", "/500", "/default404", "error.aspx", "error.jsp", "error.html", "/notfound")
+                ignorable_err_patterns = tuple(set(NOT_FOUND_REDIRECT_PATTERNS + ("/error-pages/", "/errorpages/", "/error_pages/", "/errors/", "/500")))
                 session_term_patterns = ("logout", "logoff", "signout", "destroy", "invalidate", "exit")
 
                 def _is_valid_dast_candidate(url_str: str) -> bool:
@@ -1988,6 +2434,22 @@ class AutonomousSecurityOrchestrator:
                     event_bus.emit("terminal_log", {"line": f"\x1b[36m[*] [Capability Mapper] Mapped {len(endpoint_capabilities)} endpoints ({len(proving_grounds)} identity proving grounds identified).\x1b[0m"})
                 except Exception as cap_err:
                     logger.debug(f"Capability mapping notice: {cap_err}")
+
+                # =========================================================================
+                # AUTH GATE TRIAGE (API-Hunter Pattern)
+                # =========================================================================
+                try:
+                    from core.auth_gate_prober import AuthGateProber
+                    prober = AuthGateProber()
+                    probe_targets = dast_targets[:60]
+                    auth_findings = prober.probe_all(probe_targets, concurrency=8)
+                    auth_summary = prober.generate_summary(auth_findings)
+                    if auth_summary["exposed_endpoints_count"] > 0:
+                        event_bus.emit("terminal_log", {"line": f"\x1b[31m[!] [AuthGate Prober] Detected {auth_summary['exposed_endpoints_count']} unauthenticated exposed endpoints returning 2xx data!\x1b[0m"})
+                    elif auth_summary["reached_noauth_count"] > 0:
+                        event_bus.emit("terminal_log", {"line": f"\x1b[33m[*] [AuthGate Prober] {auth_summary['reached_noauth_count']} endpoints reached application validation without authentication.\x1b[0m"})
+                except Exception as p_err:
+                    logger.debug(f"AuthGate prober notice: {p_err}")
 
                 # =========================================================================
                 # BEHAVIORAL PIPELINE: Discover → Classify → Hypothesize → Probe → Verify
@@ -2025,7 +2487,7 @@ class AutonomousSecurityOrchestrator:
 
                             plans_to_run: List[Tuple[Any, bool]] = []
 
-                            logger.info(f"[Behavioral Pipeline] Routing: {ep_method} {ep_url} | role={role} | path_params={path_params}")
+                            logger.debug(f"[Behavioral Pipeline] Routing: {ep_method} {ep_url} | role={role} | path_params={path_params}")
 
                             # ---- ENTITY EXPOSURE: unauthenticated GET on identity/user collection ----
                             if role in (
@@ -2040,15 +2502,47 @@ class AutonomousSecurityOrchestrator:
                                     False
                                 ))
 
-                            # ---- BOLA: cross-user object access on entity singletons (strictly requires authenticated contexts) ----
-                            if role == SemanticRole.ENTITY_SINGLETON.value and ep_method == "GET" and path_params and (active_auth_headers or active_auth_headers2):
+                            # ---- BOLA: cross-user object access / mutation on entity singletons ----
+                            if (role in (SemanticRole.ENTITY_SINGLETON.value, SemanticRole.SUBRESOURCE_MUTATION.value) or path_params) and path_params and (active_auth_headers or active_auth_headers2):
+                                # Determine active requesting principal
+                                creds_dict = getattr(self, "auth_credentials", None)
+                                u_own = getattr(self, "active_user", None) or (creds_dict.get("username") if isinstance(creds_dict, dict) else None) or "1"
+
+                                # Dynamic Victim/Target Identity Resolution:
+                                # 1. Secondary credentials if configured for dual-principal testing
+                                u_target = None
+                                if hasattr(self, "auth_credentials2") and isinstance(self.auth_credentials2, dict) and self.auth_credentials2.get("username"):
+                                    u_target = str(self.auth_credentials2["username"])
+
+                                # 2. Discovered entity identifiers from World Model / prior endpoint observations
+                                if not u_target:
+                                    observed_ids = getattr(cap, "discovered_identifiers", [])
+                                    foreign_ids = [str(eid) for eid in observed_ids if str(eid) != str(u_own)]
+                                    if foreign_ids:
+                                        u_target = foreign_ids[0]
+
+                                # 3. OpenAPI Schema Default or Example for this path parameter
+                                if not u_target and getattr(cap, "path_defaults", None):
+                                    default_val = cap.path_defaults.get(path_params[0])
+                                    if default_val and str(default_val) != str(u_own):
+                                        u_target = str(default_val)
+
+                                # 4. Technical Wire Differential fallback (neutral scalar mutation)
+                                if not u_target:
+                                    if str(u_own).isdigit():
+                                        u_target = str(int(u_own) + 1)
+                                    else:
+                                        u_target = f"{u_own}_alt"
+
                                 plans_to_run.append((
                                     ExperimentPlanner.plan_bola(
                                         target_url=ep_url,
                                         param_name=path_params[0],
                                         path_template=path_template,
-                                        user1_val="1",
-                                        user2_val="2",
+                                        user1_val=u_target,
+                                        user2_val=u_own,
+                                        method=ep_method,
+                                        body_template=body_template,
                                     ),
                                     True
                                 ))
@@ -2071,6 +2565,55 @@ class AutonomousSecurityOrchestrator:
                                         path_template=path_template,
                                     ),
                                     bool(active_auth_headers)
+                                ))
+
+                            # ---- SQLi & NoSQLi: search, filter, query, and body parameterized endpoints ----
+                            query_params = cap.parameter_locations.get("query", [])
+                            all_cand_params = query_params + body_keys
+                            if role == SemanticRole.SEARCH.value or any(p in all_cand_params for p in ("q", "search", "query", "id", "filter", "name", "category")):
+                                cand_param = next((p for p in all_cand_params if p in ("q", "search", "query", "id", "filter", "name", "category")), query_params[0] if query_params else (body_keys[0] if body_keys else "q"))
+                                plans_to_run.append((
+                                    ExperimentPlanner.plan_boolean_sqli(
+                                        target_url=ep_url,
+                                        param_name=cand_param,
+                                        method=ep_method,
+                                        body_template=body_template if ep_method in ("POST", "PUT") else None,
+                                    ),
+                                    bool(active_auth_headers)
+                                ))
+                                plans_to_run.append((
+                                    ExperimentPlanner.plan_nosql_injection(
+                                        target_url=ep_url,
+                                        param_name=cand_param,
+                                        method=ep_method,
+                                        body_template=body_template if ep_method in ("POST", "PUT") else None,
+                                    ),
+                                    bool(active_auth_headers)
+                                ))
+
+                            # ---- AUTH BYPASS & NoSQL AUTH BYPASS: credential login endpoints ----
+                            if role == SemanticRole.AUTHENTICATION.value and ep_method in ("POST", "PUT"):
+                                ident_param = next((k for k in body_keys if k in ("email", "username", "user", "login")), "username" if "username" in body_keys else (body_keys[0] if body_keys else "username"))
+                                pwd_param = next((k for k in body_keys if "pass" in k), "password")
+                                plans_to_run.append((
+                                    ExperimentPlanner.plan_auth_bypass(
+                                        target_url=ep_url,
+                                        identity_param=ident_param,
+                                        password_param=pwd_param,
+                                        method=ep_method,
+                                        body_template=body_template,
+                                    ),
+                                    False
+                                ))
+                                plans_to_run.append((
+                                    ExperimentPlanner.plan_nosql_auth_bypass(
+                                        target_url=ep_url,
+                                        identity_param=ident_param,
+                                        password_param=pwd_param,
+                                        method=ep_method,
+                                        body_template=body_template,
+                                    ),
+                                    False
                                 ))
 
                             # ---- BFLA: unauthenticated state mutation on non-registration endpoints ----
@@ -2100,27 +2643,49 @@ class AutonomousSecurityOrchestrator:
                                     False
                                 ))
 
-                            # ---- MASS ASSIGNMENT: registration endpoints with privilege-sensitive body fields ----
+                            # ---- MASS ASSIGNMENT: registration endpoints with model attribute injection ----
                             if role == SemanticRole.REGISTRATION.value and ep_method == "POST":
-                                priv_fields = [
-                                    k for k in body_keys
-                                    if any(s in k.lower() for s in ("admin", "role", "privilege", "is_admin", "level", "group", "permission"))
-                                ]
-                                if not priv_fields:
-                                    priv_fields = ["admin"]
-                                if priv_fields:
-                                    base = dict(body_template) if body_template else {}
-                                    if not base:
-                                        base = {"username": "test_user", "password": "Test@1234", "email": "test@test.com"}
-                                    plans_to_run.append((
-                                        ExperimentPlanner.plan_mass_assignment(
-                                            registration_url=ep_url,
-                                            escalation_param=priv_fields[0],
-                                            base_body=base,
-                                            method=ep_method,
-                                        ),
-                                        False
-                                    ))
+                                # Find entity proving ground URL if available
+                                pg_url = None
+                                proving_cap = None
+                                for c in endpoint_capabilities:
+                                    if c.semantic_role in (SemanticRole.ENTITY_SINGLETON.value, SemanticRole.USER_COLLECTION.value) and c.method.upper() == "GET":
+                                        pg_url = c.url
+                                        proving_cap = c
+                                        break
+
+                                # Schema Property Differential:
+                                # Identify model attributes present in entity schema but omitted from registration form
+                                candidate_escalations: List[str] = []
+                                if proving_cap:
+                                    entity_keys = proving_cap.parameter_locations.get("body", []) or getattr(proving_cap, "response_schema_properties", [])
+                                    hidden_keys = [k for k in entity_keys if k not in body_keys]
+                                    if hidden_keys:
+                                        candidate_escalations.extend(hidden_keys)
+
+                                # If no schema differential is available, test non-standard/untrusted body properties
+                                if not candidate_escalations:
+                                    candidate_escalations = [k for k in body_keys if k not in ("username", "password", "email")]
+                                if not candidate_escalations and body_keys:
+                                    candidate_escalations = [body_keys[-1]]
+                                if not candidate_escalations:
+                                    candidate_escalations = ["role"]
+
+                                base = dict(body_template) if body_template else {}
+                                if not base:
+                                    rnd_tag = uuid.uuid4().hex[:6]
+                                    base = {"username": f"user_{rnd_tag}", "password": f"Pass_{rnd_tag}!", "email": f"user_{rnd_tag}@test.local"}
+
+                                plans_to_run.append((
+                                    ExperimentPlanner.plan_mass_assignment(
+                                        registration_url=ep_url,
+                                        proving_ground_url=pg_url,
+                                        escalation_param=candidate_escalations[0],
+                                        base_body=base,
+                                        method=ep_method,
+                                    ),
+                                    False
+                                ))
 
                             for plan, use_auth_executor in plans_to_run:
                                 behavioral_plans_queued += 1
@@ -2158,8 +2723,8 @@ class AutonomousSecurityOrchestrator:
                     auth_hdr_val = active_auth_headers.get("Authorization", "")
                     if "Bearer eyJ" in auth_hdr_val:
                         jwt_token = auth_hdr_val.split("Bearer ", 1)[-1].strip()
-                        jwt_target = seed_url or (live_urls[0] if live_urls else f"http://{clean_domain}")
-                        jwt_cand_secrets = ["vampi_super_secret_jwt_key", "secret", "secret_key", "jwt_secret", "key", "password", "123456", "admin"]
+                        jwt_target = seed_url or (live_urls[0] if live_urls else canonical_fallback)
+                        jwt_cand_secrets = ["secret", "secret_key", "jwt_secret", "key", "password", "123456", "admin"]
                         for f_item in findings:
                             f_proof = f_item.get("proof", "") + str(f_item.get("details", ""))
                             for s_match in re.findall(r'["\'](?:secret_key|secret|jwt_secret)["\']\s*:\s*["\']([^"\']+)["\']', f_proof):
@@ -2212,7 +2777,7 @@ class AutonomousSecurityOrchestrator:
                 waf_instance = None
                 try:
                     from core.waf_engine import WAFEngine
-                    waf_target = seed_url or (live_urls[0] if live_urls else f"http://{clean_domain}")
+                    waf_target = seed_url or (live_urls[0] if live_urls else canonical_fallback)
                     waf_instance = WAFEngine(waf_target, custom_headers=active_auth_headers)
                     waf_res = waf_instance.fingerprint_waf()
                     if waf_res.get("detected"):
@@ -2232,11 +2797,7 @@ class AutonomousSecurityOrchestrator:
                     p_dir.mkdir(parents=True, exist_ok=True)
                     with open(p_dir / "findings.json", "w", encoding="utf-8") as pf:
                         json.dump(findings, pf, indent=2)
-                    if target_output_dir != clean_domain:
-                        c_dir = config.output_dir / clean_domain
-                        c_dir.mkdir(parents=True, exist_ok=True)
-                        with open(c_dir / "findings.json", "w", encoding="utf-8") as pf:
-                            json.dump(findings, pf, indent=2)
+                    pass
                 except Exception:
                     pass
 
@@ -2304,6 +2865,9 @@ class AutonomousSecurityOrchestrator:
                                             k_obj = json.loads(k_line)
                                             req_sub = k_obj.get("request", {})
                                             k_ep = req_sub.get("endpoint") or k_obj.get("response", {}).get("url")
+                                            if k_ep:
+                                                from tools.crawl_tools import sanitize_pseudo_script_path
+                                                k_ep = sanitize_pseudo_script_path(k_ep)
                                             k_meth = req_sub.get("method") or "GET"
                                             k_body = req_sub.get("body")
                                             if k_ep and is_in_target_scope(k_ep) and _is_valid_dast_candidate(k_ep):
@@ -2320,67 +2884,95 @@ class AutonomousSecurityOrchestrator:
                         logger.debug(f"DAST server stream notice: {dast_srv_err}")
 
                 # =========================================================================
-                # SURGICAL FORM VERIFICATION VIA BURP MCP
-                # Targeted parameter mutation & verification (Command Injection, File Upload, SQLi, Stored XSS)
-                # with fresh CSRF / state token refresh.
+                # SOTA INTELLIGENT DAST ENGINE (RESTler ODG, LAYA Schema Fuzzing & UCB1 Bandit)
+                # Precision parameter exploration, inert arm pruning, and Universal Oracles
                 # =========================================================================
                 try:
+                    # Pre-DAST Session Heartbeat & Auto-Reauthentication
+                    login_endpoint = login_target or seed_url
+                    if credentials and login_endpoint and active_auth_headers:
+                        try:
+                            import urllib.request
+                            probe_test_url = seed_url or login_endpoint
+                            h_req = urllib.request.Request(
+                                probe_test_url,
+                                headers={
+                                    "User-Agent": "Mozilla/5.0",
+                                    **active_auth_headers,
+                                }
+                            )
+                            is_expired_session = False
+                            try:
+                                with urllib.request.urlopen(h_req, timeout=5) as h_resp:
+                                    resp_url = (h_resp.geturl() or "").lower()
+                                    if any(k in resp_url for k in ("login", "signin", "auth")):
+                                        is_expired_session = True
+                            except urllib.error.HTTPError as h_err:
+                                if h_err.code in (401, 403):
+                                    is_expired_session = True
+                                elif h_err.code in (301, 302, 303, 307, 308):
+                                    loc = (h_err.headers.get("Location") or "").lower()
+                                    if any(k in loc for k in ("login", "signin", "auth")):
+                                        is_expired_session = True
+                            except Exception:
+                                pass
+
+                            if is_expired_session:
+                                event_bus.emit("terminal_log", {"line": "\x1b[33m[!] [Session Heartbeat] Session expired prior to Intelligent DAST. Re-authenticating...\x1b[0m"})
+                                from tools.browser_tools import perform_programmatic_login
+                                hb_res = perform_programmatic_login(login_endpoint, credentials, existing_headers=active_auth_headers)
+                                c_raw = hb_res.get("auth_headers", {}).get("Cookie", "")
+                                if c_raw:
+                                    from tools.http_tools import merge_authenticated_cookies
+                                    active_auth_headers["Cookie"] = merge_authenticated_cookies(active_auth_headers.get("Cookie", ""), c_raw)
+                                    session_manager.update_headers(active_auth_headers)
+                                    event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [Session Heartbeat] Refreshed session cookie for Intelligent DAST: {active_auth_headers['Cookie'][:35]}...\x1b[0m"})
+                        except Exception as hb_err:
+                            logger.debug(f"Pre-DAST session heartbeat check: {hb_err}")
+
+                    # Filter out session destruction URLs from DAST candidates
+                    safe_dast_targets = [
+                        u for u in dast_targets
+                        if not any(k in (u if isinstance(u, str) else u.get("url", "")).lower() for k in ("logout", "logoff", "signout", "destroy", "invalidate", "exit", "deauth"))
+                    ]
+
+                    event_bus.emit("terminal_log", {"line": f"\x1b[35m[*] [Intelligent DAST] Executing RESTler ODG & UCB1 Bandit fuzzing across {len(safe_dast_targets)} endpoints...\x1b[0m"})
+                    from core.dast_intelligent.engine import IntelligentDASTEngine
+                    verified_live_base = next((u for u in live_urls if u.startswith("https://")), None) or (live_urls[0] if live_urls else seed_url) or f"https://{clean_domain}"
+                    target_api_base = verified_live_base or seed_url
+                    intel_engine = IntelligentDASTEngine(
+                        base_url=target_api_base,
+                        auth_headers=active_auth_headers,
+                        proxy=proxy,
+                        probe_budget_per_endpoint=12,
+                        output_dir=target_output_dir,
+                    )
                     from core.form_synthesizer import FormSynthesizer
                     structured_forms = [
                         f for f in FormSynthesizer.get_last_structured_requests()
                         if is_in_app_scope(f.get("url") or f.get("base_url") or "")
+                        and not any(k in (f.get("url") or f.get("base_url") or "").lower() for k in ("logout", "logoff", "signout", "destroy", "invalidate"))
                     ]
-                    if structured_forms:
-                        event_bus.emit("terminal_log", {"line": f"\x1b[35m[*] [Burp MCP Surgical] Executing targeted verification across {len(structured_forms)} structured forms...\x1b[0m"})
-                        from services.burp_mcp_client import burp_mcp_client
-
-                        def _run_surgical_audits():
-                            verified_results = []
-                            for s_form in structured_forms:
-                                try:
-                                    res = burp_mcp_client.audit_structured_form(s_form, default_headers=active_auth_headers)
-                                    if res:
-                                        verified_results.extend(res)
-                                except Exception as s_err:
-                                    logger.debug(f"[Burp MCP Surgical] Error testing form: {s_err}")
-                            return verified_results
-
-                        surgical_findings = await asyncio.to_thread(_run_surgical_audits)
-                        if surgical_findings:
-                            findings.extend(surgical_findings)
-                            for sf in surgical_findings:
+                    intel_findings = await asyncio.to_thread(
+                        intel_engine.run_assessment,
+                        candidate_endpoints=safe_dast_targets,
+                        api_structured_endpoints=api_structured_endpoints,
+                        structured_forms=structured_forms,
+                    )
+                    if intel_findings:
+                        for if_item in intel_findings:
+                            if not any(ex.get("matched_at") == if_item.get("matched_at") and ex.get("template_id") == if_item.get("template_id") for ex in findings):
+                                findings.append(if_item)
                                 graph.add_finding(
                                     f"target:{clean_domain}",
-                                    sf.get("template_id", "surgical_finding"),
-                                    f"[SURGICAL] {sf.get('name')}",
-                                    sf.get("severity", "HIGH"),
-                                    cve_ids=sf.get("cve_ids", []),
-                                    details=sf,
+                                    if_item.get("template_id", "intel_dast"),
+                                    f"[DAST] {if_item.get('name')}",
+                                    if_item.get("severity", "HIGH"),
+                                    details=if_item,
                                 )
-                                event_bus.emit("terminal_log", {"line": f"\x1b[31m[💥 SURGICAL VERIFICATION FINDING] {sf.get('name')} | Severity: {sf.get('severity')} | URL: {sf.get('matched_at')}\x1b[0m"})
-                except Exception as surg_err:
-                    logger.debug(f"Burp MCP surgical audit notice: {surg_err}")
-
-                # =========================================================================
-                # DUAL-CONTEXT MULTI-ROLE ACCESS CONTROL (BOLA / BFLA MATRIX)
-                # =========================================================================
-                try:
-                    from core.bola_engine import DualRoleAuthEngine
-                    target_api_base = seed_url or (live_urls[0] if live_urls else f"http://{clean_domain}")
-                    event_bus.emit("terminal_log", {"line": f"\x1b[35m[*] [BOLA / BFLA Engine] Auditing multi-tenant authorization boundaries across {len(dast_targets)} endpoints...\x1b[0m"})
-                    bola_engine = DualRoleAuthEngine(
-                        base_url=target_api_base,
-                        user1_auth=active_auth_headers,
-                        user2_auth=active_auth_headers2,
-                    )
-                    bola_findings = await asyncio.to_thread(bola_engine.audit_endpoints, dast_targets, auto_provision=True)
-                    if bola_findings:
-                        findings.extend(bola_findings)
-                        for bf in bola_findings:
-                            graph.add_finding(f"target:{clean_domain}", bf.get("template_id", "bola"), f"[AUTH] {bf.get('name')}", bf.get("severity", "CRITICAL"), cve_ids=bf.get("cve_ids", []), details=bf)
-                            event_bus.emit("terminal_log", {"line": f"\x1b[31m[💥 MULTI-ROLE AUTHORIZATION VULNERABILITY] {bf.get('name')} | Severity: {bf.get('severity')} | URL: {bf.get('matched_at')}\x1b[0m"})
-                except Exception as bola_err:
-                    logger.debug(f"BOLA engine audit notice: {bola_err}")
+                                event_bus.emit("terminal_log", {"line": f"\x1b[31m[💥 INTELLIGENT DAST FINDING] {if_item.get('name')} | Severity: {if_item.get('severity')} | URL: {if_item.get('matched_at')}\x1b[0m"})
+                except Exception as intel_err:
+                    logger.debug(f"Intelligent DAST notice: {intel_err}")
 
                 # =========================================================================
                 # NUCLEI DAST TEMPLATE SUITE (Server Daemon Collection & CLI Fuzzing)
@@ -2413,125 +3005,15 @@ class AutonomousSecurityOrchestrator:
                                     details=f,
                                 )
                                 event_bus.emit("terminal_log", {"line": f"\x1b[31m[💥 NUCLEI DAST FINDING] {f.get('name')} | Severity: {f.get('severity')} | URL: {f.get('matched_at')}\x1b[0m"})
-
-                    k_file = str(katana_raw_path) if katana_raw_path and Path(katana_raw_path).exists() and Path(katana_raw_path).stat().st_size > 0 else None
-                    # Target-Agnostic Fuzzing Filter: Prioritize endpoints with query parameters or synthesized forms
-                    raw_fuzzable = [u for u in dast_targets if is_in_app_scope(u) and "?" in u and "=" in u]
-                    seen_sigs = set()
-                    fuzzable_dast_targets = []
-                    for u in raw_fuzzable:
-                        try:
-                            p = urlparse(u)
-                            qs_keys = tuple(sorted(urllib.parse.parse_qs(p.query).keys()))
-                            sig = (p.path.rstrip("/").lower(), qs_keys)
-                            if sig not in seen_sigs:
-                                seen_sigs.add(sig)
-                                fuzzable_dast_targets.append(u)
-                        except Exception:
-                            if u not in fuzzable_dast_targets:
-                                fuzzable_dast_targets.append(u)
-
-                    from core.form_synthesizer import FormSynthesizer
-                    for s_req in FormSynthesizer.get_last_structured_requests():
-                        req_u = s_req.get("url") or s_req.get("base_url") or ""
-                        if req_u and is_in_app_scope(req_u):
-                            try:
-                                p = urlparse(req_u)
-                                qs_keys = tuple(sorted(urllib.parse.parse_qs(p.query).keys())) if p.query else ()
-                                sig = (p.path.rstrip("/").lower(), qs_keys)
-                                if sig not in seen_sigs:
-                                    seen_sigs.add(sig)
-                                    fuzzable_dast_targets.append(req_u)
-                            except Exception:
-                                pass
-
-                    if not fuzzable_dast_targets:
-                        # Fallback for REST / API endpoints without explicit query strings
-                        rest_candidates = [
-                            u for u in dast_targets
-                            if is_in_app_scope(u) and not any(u.lower().endswith(ext) for ext in (
-                                ".css", ".js", ".png", ".jpg", ".gif", ".svg", ".ico", ".woff", ".woff2", ".ttf", ".map"
-                            ))
-                        ][:40]
-                        if rest_candidates:
-                            event_bus.emit("terminal_log", {"line": f"\x1b[36m[*] [Nuclei DAST Suite] No explicit query string targets; promoting {len(rest_candidates)} REST/API application endpoints for vulnerability testing...\x1b[0m"})
-                            fuzzable_dast_targets = rest_candidates
-
-                    if not fuzzable_dast_targets:
-                        logger.info("[Nuclei DAST Suite] No application target endpoints available; skipping CLI DAST fuzzing.")
-                        event_bus.emit("terminal_log", {"line": "\x1b[33m[*] [Nuclei DAST Suite] No target endpoints available; skipping CLI DAST fuzzing.\x1b[0m"})
-                        dast_suite_findings = []
-                    else:
-                        event_bus.emit("terminal_log", {"line": f"\x1b[36m[*] [Nuclei DAST Suite] Queuing {len(fuzzable_dast_targets)} target endpoints for vulnerability fuzzing...\x1b[0m"})
-                        dast_suite_findings = await asyncio.to_thread(
-                            run_nuclei_dast_suite_raw,
-                            target_urls=fuzzable_dast_targets,
-                            katana_jsonl_path=k_file,
-                            root_domain=target_output_dir,
-                            proxy=proxy,
-                            headers=active_auth_headers,
-                            concurrency=concurrency or 25,
-                            rate_limit=rate_limit or 100,
-                            bulk_size=25,
-                            fuzz_param_frequency=1000,
-                            timeout=max(360, min(900, len(fuzzable_dast_targets) * 6)),
-                        )
-                    if dast_suite_findings:
-                        for f in dast_suite_findings:
-                            if not any(ex.get("matched_at") == f.get("matched_at") and ex.get("template_id") == f.get("template_id") for ex in findings):
-                                findings.append(f)
-                                graph.add_finding(
-                                    f"target:{clean_domain}",
-                                    f"dast_{f.get('template_id', 'vuln')}",
-                                    f"[DAST] {f.get('name', 'Finding')}",
-                                    f.get("severity", "HIGH"),
-                                    cve_ids=f.get("cve_ids", []),
-                                    details=f,
-                                )
-                                event_bus.emit("terminal_log", {"line": f"\x1b[31m[💥 NUCLEI DAST FINDING] {f.get('name')} | Severity: {f.get('severity')} | URL: {f.get('matched_at')}\x1b[0m"})
                 except Exception as nd_err:
                     logger.debug(f"Nuclei DAST suite execution notice: {nd_err}")
-
-                # =========================================================================
-                # BOLA / IDOR OBJECT-LEVEL AUTHORIZATION TESTING
-                # =========================================================================
-                try:
-                    from core.bola_tester import run_bola_audit
-                    target_api_base = seed_url or (live_urls[0] if live_urls else f"http://{clean_domain}")
-                    sec_auth = auth_headers2 or secondary_credentials
-                    event_bus.emit("terminal_log", {"line": f"\x1b[35m[*] [BOLA Tester] Probing {len(dast_targets)} endpoints for object-level authorization vulnerabilities...\x1b[0m"})
-                    bola_hits = await asyncio.to_thread(run_bola_audit, dast_targets, base_url=target_api_base, primary_auth=active_auth_headers, secondary_auth=sec_auth)
-                    if bola_hits:
-                        for bh in bola_hits:
-                            if not any(ex.get("matched_at") == bh.get("matched_at") and ex.get("template_id") == bh.get("template_id") for ex in findings):
-                                findings.append(bh)
-                                graph.add_finding(f"target:{clean_domain}", bh.get("template_id", "bola"), f"[BOLA] {bh.get('name')}", bh.get("severity", "CRITICAL"), details=bh)
-                                event_bus.emit("terminal_log", {"line": f"\x1b[31m[💥 BOLA / IDOR VULNERABILITY] {bh.get('name')} | URL: {bh.get('matched_at')}\x1b[0m"})
-                except Exception as b_err:
-                    logger.debug(f"BOLA tester notice: {b_err}")
-
-                # =========================================================================
-                # BFLA (BROKEN FUNCTION LEVEL AUTHORIZATION) TESTING
-                # =========================================================================
-                try:
-                    from core.bfla_tester import run_bfla_audit
-                    target_api_base = seed_url or (live_urls[0] if live_urls else f"http://{clean_domain}")
-                    event_bus.emit("terminal_log", {"line": f"\x1b[35m[*] [BFLA Tester] Auditing administrative and privileged function boundaries...\x1b[0m"})
-                    bfla_hits = await asyncio.to_thread(run_bfla_audit, dast_targets, base_url=target_api_base, low_priv_auth=active_auth_headers)
-                    if bfla_hits:
-                        findings.extend(bfla_hits)
-                        for bfh in bfla_hits:
-                            graph.add_finding(f"target:{clean_domain}", bfh.get("template_id", "bfla"), f"[BFLA] {bfh.get('name')}", bfh.get("severity", "HIGH"), details=bfh)
-                            event_bus.emit("terminal_log", {"line": f"\x1b[31m[💥 BFLA VULNERABILITY] {bfh.get('name')} | URL: {bfh.get('matched_at')}\x1b[0m"})
-                except Exception as bf_err:
-                    logger.debug(f"BFLA tester notice: {bf_err}")
 
                 # =========================================================================
                 # JWT SECURITY AUDIT (alg:none, weak HMAC secrets, expiration)
                 # =========================================================================
                 try:
                     from core.jwt_tester import run_jwt_audit
-                    target_api_base = seed_url or (live_urls[0] if live_urls else f"http://{clean_domain}")
+                    target_api_base = seed_url or (live_urls[0] if live_urls else canonical_fallback)
                     jwt_hits = run_jwt_audit(target_api_base, active_auth_headers)
                     if jwt_hits:
                         findings.extend(jwt_hits)
@@ -2554,6 +3036,31 @@ class AutonomousSecurityOrchestrator:
                             event_bus.emit("terminal_log", {"line": f"\x1b[31m[💥 CORS MISCONFIGURATION] {ch.get('name')} | URL: {ch.get('matched_at')}\x1b[0m"})
                 except Exception as c_err:
                     logger.debug(f"CORS audit notice: {c_err}")
+
+                # =========================================================================
+                # GRAPHQL SECURITY AUDIT
+                # =========================================================================
+                try:
+                    from core.graphql_auditor import GraphQLAuditor
+                    target_api_base = seed_url or (live_urls[0] if live_urls else canonical_fallback)
+                    gql_candidates = set()
+                    for p in GraphQLAuditor.COMMON_GRAPHQL_PATHS:
+                        gql_candidates.add(urllib.parse.urljoin(target_api_base, p))
+                    for ep in (dast_targets + clean_dynamic_endpoints):
+                        if "graphql" in ep.lower() or "query" in ep.lower():
+                            gql_candidates.add(ep.split("?")[0])
+
+                    for gql_u in gql_candidates:
+                        if is_in_app_scope(gql_u):
+                            gql_hits = GraphQLAuditor.audit_endpoint(gql_u, auth_headers=active_auth_headers)
+                            if gql_hits:
+                                for gh in gql_hits:
+                                    if not any(f.get("template_id") == gh.get("template_id") and f.get("matched_at") == gh.get("matched_at") for f in findings):
+                                        findings.append(gh)
+                                        graph.add_finding(f"target:{clean_domain}", gh.get("template_id", "graphql"), f"[GRAPHQL] {gh.get('name')}", gh.get("severity", "LOW"), details=gh)
+                                        event_bus.emit("terminal_log", {"line": f"\x1b[33m[⚡ GRAPHQL AUDIT HIT] {gh.get('name')} | URL: {gh.get('matched_at')}\x1b[0m"})
+                except Exception as gql_err:
+                    logger.debug(f"GraphQL audit notice: {gql_err}")
 
                 # =========================================================================
                 # PASSIVE SECRET & INFORMATION DISCLOSURE SCANNER (Full Crawl Corpus)
@@ -2603,149 +3110,142 @@ class AutonomousSecurityOrchestrator:
                     logger.debug(f"Secret scanner notice: {s_err}")
 
                 # Target-Agnostic Parameter Candidate Selection:
-                # All parameterized endpoints and synthesized forms are evaluated without hardcoded name filters
-                sqli_candidates = [
-                    u for u in all_parameterized
-                    if is_in_app_scope(u if isinstance(u, str) else u.get("url", ""))
-                    and ("?" in u or isinstance(u, dict))
-                ] or [u for u in dast_targets if is_in_app_scope(u)]
-
-                xss_candidates = [
-                    u for u in all_parameterized
-                    if is_in_app_scope(u if isinstance(u, str) else u.get("url", ""))
-                    and ("?" in u or isinstance(u, dict))
-                ] or [u for u in dast_targets if is_in_app_scope(u)]
-
-                # Inject all synthesized form requests (both POST bodies and parameterized GETs) into candidates
-                from core.form_synthesizer import FormSynthesizer
-                for s_req in FormSynthesizer.get_last_structured_requests():
-                    req_u = s_req.get("url") or s_req.get("base_url") or ""
-                    if not is_in_app_scope(req_u):
-                        continue
-                    req_url_low = req_u.lower()
-                    if any(k in req_url_low for k in ("logout", "logoff", "signout", "destroy", "exit")):
-                        continue
-                    if s_req.get("method") == "POST" and s_req.get("body"):
-                        if s_req not in sqli_candidates:
-                            sqli_candidates.append(s_req)
-                        if s_req not in xss_candidates:
-                            xss_candidates.append(s_req)
-                    elif req_u and "?" in req_u:
-                        if req_u not in sqli_candidates:
-                            sqli_candidates.append(req_u)
-                        if req_u not in xss_candidates:
-                            xss_candidates.append(req_u)
-
-                # Final strict scope barrier before fuzzer execution
-                sqli_candidates = [c for c in sqli_candidates if is_in_app_scope(c if isinstance(c, str) else c.get("url", ""))]
-                xss_candidates = [c for c in xss_candidates if is_in_app_scope(c if isinstance(c, str) else c.get("url", ""))]
-                # Pre-DAST Fuzzer Session Health Verification
-                # Re-verify authentication session cookie prior to Dalfox and SQLMap execution
-                if active_auth_headers and "Cookie" in active_auth_headers and credentials:
-                    try:
-                        import urllib.request
-                        import urllib.error
-                        from urllib.parse import urlparse
-                        from tools.http_tools import merge_cookie_headers
-
-                        ignorable_static_probe_exts = (
-                            ".css", ".js", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".webp",
-                            ".woff", ".woff2", ".ttf", ".eot", ".map", ".txt", ".xml", ".pdf", ".zip"
+                # Dispatches parameterized query endpoints and structured request bodies (POST, PUT, PATCH with form/JSON/XML data)
+                # Static assets and parameter-less bare routes are strictly excluded to prevent scan stalls
+                def _is_fuzzable_candidate(item: Any) -> bool:
+                    if not item:
+                        return False
+                    cand_u = item if isinstance(item, str) else item.get("url", "")
+                    if not is_in_app_scope(cand_u):
+                        return False
+                    cand_low = cand_u.lower()
+                    if any(cand_low.endswith(ext) or f"{ext}?" in cand_low for ext in ignorable_exts):
+                        return False
+                    if any(k in cand_low for k in ("logout", "logoff", "signout", "destroy", "exit")):
+                        return False
+                    if isinstance(item, dict):
+                        # Accept structured requests with body (JSON, XML, multipart, form-encoded, or raw post_data)
+                        has_body = bool(
+                            item.get("data")
+                            or item.get("body")
+                            or item.get("post_data")
+                            or item.get("json")
+                            or item.get("params")
                         )
+                        is_state_mutation = item.get("method", "").upper() in ("POST", "PUT", "PATCH", "DELETE")
+                        has_query = "?" in cand_u and "=" in cand_u
+                        return has_body or (is_state_mutation and cand_u) or has_query
+                    # Raw string URL candidate requires query parameter assignment
+                    return "?" in cand_u and "=" in cand_u
 
-                        def _is_login_endpoint(u_str: str) -> bool:
-                            p_path = urlparse(u_str).path.lower()
-                            return any(kw in p_path for kw in ("/login", "/signin", "/auth", "/logout", "/logoff", "/signout", "/destroy", "/invalidate", "/exit"))
+                # =========================================================================
+                # PARALLEL WORKER POOL & MULTI-LANE DAST CONCURRENCY (Phases 7 & 8)
+                # Dispatches independent workers: Nuclei DAST, Dalfox XSS, SQLMap,
+                # BOLA/BFLA, Surgical Forms, and Tactical RAG Evasion concurrently.
+                # =========================================================================
+                try:
+                    from agents.parallel_workers.worker_pool import ParallelWorkerPool
+                    from core.form_synthesizer import FormSynthesizer
 
-                        def _is_static_probe_endpoint(u_str: str) -> bool:
-                            p_path = urlparse(u_str).path.lower()
-                            return any(p_path.endswith(ext) for ext in ignorable_static_probe_exts)
+                    structured_forms = [
+                        f for f in FormSynthesizer.get_last_structured_requests()
+                        if is_in_app_scope(f.get("url") or f.get("base_url") or "")
+                        and not any(k in (f.get("url") or f.get("base_url") or "").lower() for k in ("logout", "logoff", "signout", "destroy", "invalidate"))
+                    ]
 
-                        test_u = None
-                        all_probe_candidates = clean_dynamic_endpoints + discovered_endpoints + live_urls
-                        for cand in all_probe_candidates:
-                            if not _is_login_endpoint(cand) and not _is_static_probe_endpoint(cand):
-                                p_p = urlparse(cand).path.lower()
-                                if any(p_p.endswith(s_ext) for s_ext in (".php", ".jsp", ".asp", ".aspx", ".do", ".action")) or "/api/" in p_p or "/rest/" in p_p:
-                                    test_u = cand
-                                    break
+                    # Deduplicate candidate endpoints for Nuclei DAST
+                    ignorable_dast_exts = (
+                        ".css", ".js", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".webp",
+                        ".woff", ".woff2", ".ttf", ".eot", ".map", ".txt", ".xml", ".pdf", ".zip"
+                    )
+                    raw_fuzzable = [
+                        u for u in dast_targets
+                        if is_in_app_scope(u)
+                        and not any(u.lower().split("?")[0].endswith(ext) for ext in ignorable_dast_exts)
+                    ]
+                    seen_sigs = set()
+                    fuzzable_dast_targets = []
+                    for u in raw_fuzzable:
+                        try:
+                            p = urlparse(u)
+                            qs_keys = tuple(sorted(urllib.parse.parse_qs(p.query).keys()))
+                            sig = (p.path.rstrip("/").lower(), qs_keys)
+                            if sig not in seen_sigs:
+                                seen_sigs.add(sig)
+                                fuzzable_dast_targets.append(u)
+                        except Exception:
+                            if u not in fuzzable_dast_targets:
+                                fuzzable_dast_targets.append(u)
 
-                        if not test_u:
-                            for cand in all_probe_candidates:
-                                if not _is_login_endpoint(cand) and not _is_static_probe_endpoint(cand):
-                                    test_u = cand
-                                    break
+                    for s_req in structured_forms:
+                        req_u = s_req.get("url") or s_req.get("base_url") or ""
+                        if req_u and is_in_app_scope(req_u) and req_u not in fuzzable_dast_targets:
+                            fuzzable_dast_targets.append(req_u)
 
-                        if not test_u and seed_url and not _is_login_endpoint(seed_url) and not _is_static_probe_endpoint(seed_url):
-                            test_u = seed_url
+                    # Normalized parameterized endpoints for Dalfox, SQLMap, and RAG Evasion
+                    parameterized_candidates = [
+                        u for u in (all_parameterized + fuzzable_dast_targets)
+                        if _is_fuzzable_candidate(u)
+                    ]
+                    for s_req in structured_forms:
+                        if _is_fuzzable_candidate(s_req) and s_req not in parameterized_candidates:
+                            parameterized_candidates.append(s_req)
 
-                        if not test_u and seed_url:
-                            p_parsed = urlparse(seed_url)
-                            parent_dir = p_parsed.path.rsplit("/", 1)[0]
-                            derived_base = f"{p_parsed.scheme}://{p_parsed.netloc}{parent_dir}/"
-                            if not _is_login_endpoint(derived_base):
-                                test_u = derived_base
+                    # Proactively synthesize JSON POST candidates for discovered auth & stateful endpoints
+                    for ep_u in fuzzable_dast_targets:
+                        ep_low = ep_u.lower()
+                        if any(k in ep_low for k in ("/login", "/signin", "/auth")) and not any(k in ep_low for k in ("logout", "destroy", "whoami", "details")):
+                            login_post_candidate = {
+                                "url": ep_u,
+                                "method": "POST",
+                                "data": {"email": "test@test.com", "password": "password123"},
+                                "headers": {"Content-Type": "application/json"}
+                            }
+                            if not any(isinstance(c, dict) and c.get("url") == ep_u for c in parameterized_candidates):
+                                parameterized_candidates.append(login_post_candidate)
 
-                        if test_u:
-                            h_req = urllib.request.Request(
-                                test_u,
-                                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36", **active_auth_headers}
-                            )
-                            is_expired_login = False
-                            try:
-                                with urllib.request.urlopen(h_req, timeout=5) as h_resp:
-                                    h_body = h_resp.read().decode("utf-8", errors="ignore")
-                                    resp_url = h_resp.geturl().lower()
-                                    is_expired_login = (
-                                        "/login" in resp_url
-                                        or "/signin" in resp_url
-                                        or "/auth" in resp_url
-                                        or (
-                                            any(kw in h_body.lower() for kw in ('type="password"', "type='password'", 'name="password"', "name='password'"))
-                                            and any(kw in h_body.lower() for kw in ("login", "sign in", "signin", "authenticate", "auth"))
-                                        )
-                                    )
-                            except urllib.error.HTTPError as h_err:
-                                if h_err.code in (401, 403):
-                                    is_expired_login = True
-                                elif h_err.code in (301, 302, 303, 307, 308):
-                                    loc = (h_err.headers.get("Location") or "").lower()
-                                    if any(k in loc for k in ("login", "signin", "auth")):
-                                        is_expired_login = True
-                            except Exception:
-                                pass
+                    k_file = str(katana_raw_path) if katana_raw_path and Path(katana_raw_path).exists() and Path(katana_raw_path).stat().st_size > 0 else None
 
-                            if is_expired_login:
-                                event_bus.emit("terminal_log", {"line": "\x1b[33m[!] [Session Heartbeat] Session expired prior to Dalfox/SQLMap. Re-authenticating...\x1b[0m"})
-                                login_endpoint = login_target or seed_url
-                                if login_endpoint:
-                                    from tools.browser_tools import perform_programmatic_login
-                                    hb_res = perform_programmatic_login(login_endpoint, credentials, existing_headers=active_auth_headers)
-                                    c_raw = hb_res.get("auth_headers", {}).get("Cookie", "")
-                                    if c_raw:
-                                        from tools.http_tools import merge_authenticated_cookies
-                                        active_auth_headers["Cookie"] = merge_authenticated_cookies(active_auth_headers["Cookie"], c_raw)
-                                        event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [Session Heartbeat] Re-authenticated session cookie for DAST fuzzers: {active_auth_headers['Cookie'][:35]}...\x1b[0m"})
-                    except Exception as pre_dast_err:
-                        logger.debug(f"Pre-DAST session health check error: {pre_dast_err}")
+                    worker_pool = ParallelWorkerPool(
+                        target_domain=clean_domain,
+                        target_output_dir=target_output_dir,
+                        seed_url=seed_url or (live_urls[0] if live_urls else canonical_fallback),
+                        proxy=proxy,
+                        concurrency=concurrency or 4,
+                        katana_jsonl_path=k_file,
+                        user2_auth=active_auth_headers2,
+                        technologies=technologies if "technologies" in locals() else [],
+                        waf_detected=waf_res.get("detected", False) if "waf_res" in locals() and waf_res else False,
+                    )
 
-                # Specialized XSS Verification via Dalfox
-                from tools.dalfox_tools import run_dalfox_xss_scan
-                dalfox_findings = await asyncio.to_thread(run_dalfox_xss_scan, xss_candidates, active_auth_headers, 60, clean_domain)
-                if dalfox_findings:
-                    findings.extend(dalfox_findings)
-                    for f in dalfox_findings:
-                        graph.add_finding(f"target:{clean_domain}", f.get("template_id", "vuln"), f"[XSS] {f.get('name', 'Finding')}", f.get("severity", "HIGH"), cve_ids=f.get("cve_ids", []), details=f)
-                        event_bus.emit("terminal_log", {"line": f"\x1b[31m[💥 DALFOX XSS CONFIRMED] {f.get('name')} | URL: {f.get('matched_at')}\x1b[0m"})
+                    pool_findings = await worker_pool.run_all_workers(
+                        discovered_endpoints=fuzzable_dast_targets,
+                        structured_forms=structured_forms,
+                        parameterized_endpoints=parameterized_candidates,
+                        active_auth_headers=active_auth_headers,
+                        enable_nuclei=True,
+                        enable_dalfox=True,
+                        enable_sqlmap=True,
+                        enable_bola=True,
+                        enable_forms=True,
+                        enable_rag_evasion=True,
+                    )
 
-                # Smart SQL Injection Verification via SQLMap
-                from tools.sqlmap_tools import run_sqlmap_smart_verification
-                sqlmap_findings = await asyncio.to_thread(run_sqlmap_smart_verification, sqli_candidates, active_auth_headers, 120, 35, clean_domain)
-                if sqlmap_findings:
-                    findings.extend(sqlmap_findings)
-                    for f in sqlmap_findings:
-                        graph.add_finding(f"target:{clean_domain}", f.get("template_id", "vuln"), f"[SQLi] {f.get('name', 'Finding')}", f.get("severity", "CRITICAL"), cve_ids=f.get("cve_ids", []), details=f)
-                        event_bus.emit("terminal_log", {"line": f"\x1b[31m[💥 SQLMAP INJECTION CONFIRMED] {f.get('name')} | URL: {f.get('matched_at')}\x1b[0m"})
+                    if pool_findings:
+                        for pf in pool_findings:
+                            if not any(ex.get("matched_at") == pf.get("matched_at") and ex.get("template_id") == pf.get("template_id") for ex in findings):
+                                findings.append(pf)
+                                graph.add_finding(
+                                    f"target:{clean_domain}",
+                                    pf.get("template_id", "parallel_worker_vuln"),
+                                    f"[{pf.get('discovered_by_worker', 'DAST').upper()}] {pf.get('name', 'Vulnerability')}",
+                                    pf.get("severity", "HIGH"),
+                                    cve_ids=pf.get("cve_ids", []),
+                                    details=pf,
+                                )
+                except Exception as pool_err:
+                    logger.error(f"[ParallelWorkerPool] Execution error: {pool_err}", exc_info=True)
+
 
                 # Persist verified DAST findings immediately to disk
                 try:
@@ -2753,11 +3253,7 @@ class AutonomousSecurityOrchestrator:
                     p_dir.mkdir(parents=True, exist_ok=True)
                     with open(p_dir / "findings.json", "w", encoding="utf-8") as pf:
                         json.dump(findings, pf, indent=2)
-                    if target_output_dir != clean_domain:
-                        c_dir = config.output_dir / clean_domain
-                        c_dir.mkdir(parents=True, exist_ok=True)
-                        with open(c_dir / "findings.json", "w", encoding="utf-8") as pf:
-                            json.dump(findings, pf, indent=2)
+                    pass
                 except Exception:
                     pass
 
@@ -2804,6 +3300,25 @@ class AutonomousSecurityOrchestrator:
                     logger.debug(f"Protocol adapters notice: {proto_err}")
 
                 # =========================================================================
+                # HTTP REQUEST SMUGGLING & DESYNCHRONIZATION AUDIT (CL.TE, TE.CL, h2c)
+                # =========================================================================
+                try:
+                    from core.smuggler_auditor import SmugglerAuditor
+                    smuggle_targets = list(dict.fromkeys(live_urls + ([seed_url] if seed_url else [])))
+                    if smuggle_targets:
+                        event_bus.emit("terminal_log", {"line": f"\x1b[35m[*] [SmugglerAuditor] Auditing {len(smuggle_targets[:4])} edge gateways for HTTP Request Smuggling (CL.TE, TE.CL, h2c)...\x1b[0m"})
+                        smuggler = SmugglerAuditor()
+                        for s_target in smuggle_targets[:4]:
+                            s_findings = await smuggler.audit_endpoint(s_target)
+                            for sf in s_findings:
+                                f_dict = sf.to_finding_dict()
+                                findings.append(f_dict)
+                                graph.add_finding(f"target:{clean_domain}", f_dict["template_id"], f_dict["name"], f_dict["severity"], details=f_dict)
+                                event_bus.emit("terminal_log", {"line": f"\x1b[31m[💥 HTTP REQUEST SMUGGLING CONFIRMED] {f_dict['name']} on {sf.target_url}\x1b[0m"})
+                except Exception as smuggle_err:
+                    logger.debug(f"SmugglerAuditor notice: {smuggle_err}")
+
+                # =========================================================================
                 # ACTIVE OAST & BURP COLLABORATOR PARAMETER / HEADER FUZZER
                 # =========================================================================
                 if oast_instance:
@@ -2847,6 +3362,21 @@ class AutonomousSecurityOrchestrator:
                                         graph.add_finding(f"target:{clean_domain}", bf.get("template_id", "sqli"), f"[Behavioral SQLi] {bf.get('name')}", bf.get("severity", "HIGH"), details=bf)
                                         event_bus.emit("terminal_log", {"line": f"\x1b[31m[💥 BEHAVIORAL SQLi CONFIRMED] {bf.get('name')} | URL: {bf.get('matched_at')}\x1b[0m"})
 
+                            # Capability A1.1: Differential NoSQLi on Search / Filter Endpoints
+                            plan_nosql = ExperimentPlanner.plan_nosql_injection(
+                                target_url=cap.url,
+                                param_name=candidate_param,
+                                method=cap.method,
+                                body_template=cap.request_body if cap.method == "POST" else None,
+                            )
+                            res_n, ev_n, b_finds_n = await asyncio.to_thread(behavioral_executor.execute_plan, plan_nosql)
+                            if res_n.is_confirmed:
+                                for bf in b_finds_n:
+                                    if not any(ex.get("matched_at") == bf.get("matched_at") and ex.get("template_id") == bf.get("template_id") for ex in findings):
+                                        findings.append(bf)
+                                        graph.add_finding(f"target:{clean_domain}", bf.get("template_id", "nosqli"), f"[Behavioral NoSQLi] {bf.get('name')}", bf.get("severity", "HIGH"), details=bf)
+                                        event_bus.emit("terminal_log", {"line": f"\x1b[31m[💥 BEHAVIORAL NoSQLi CONFIRMED] {bf.get('name')} | URL: {bf.get('matched_at')}\x1b[0m"})
+
                         # Capability A2: Authentication Bypass on Credential Login Endpoints
                         if cap.semantic_role == SemanticRole.AUTHENTICATION.value and cap.method in ("POST", "PUT"):
                             ident_param = next((p for p in cap.parameters if p in ("email", "username", "user", "login")), "email")
@@ -2864,6 +3394,22 @@ class AutonomousSecurityOrchestrator:
                                         findings.append(bf)
                                         graph.add_finding(f"target:{clean_domain}", bf.get("template_id", "auth_bypass"), f"[Auth Bypass] {bf.get('name')}", bf.get("severity", "CRITICAL"), details=bf)
                                         event_bus.emit("terminal_log", {"line": f"\x1b[31m[💥 AUTH BYPASS CONFIRMED] {bf.get('name')} | URL: {bf.get('matched_at')}\x1b[0m"})
+
+                            # Capability A2.1: NoSQL Authentication Bypass on Login Endpoints
+                            plan_nosql_auth = ExperimentPlanner.plan_nosql_auth_bypass(
+                                target_url=cap.url,
+                                identity_param=ident_param,
+                                password_param="password",
+                                method=cap.method,
+                                body_template=cap.request_body,
+                            )
+                            res_na, ev_na, b_finds_na = await asyncio.to_thread(behavioral_executor.execute_plan, plan_nosql_auth)
+                            if res_na.is_confirmed:
+                                for bf in b_finds_na:
+                                    if not any(ex.get("matched_at") == bf.get("matched_at") and ex.get("template_id") == bf.get("template_id") for ex in findings):
+                                        findings.append(bf)
+                                        graph.add_finding(f"target:{clean_domain}", bf.get("template_id", "nosqli_auth_bypass"), f"[NoSQL Auth Bypass] {bf.get('name')}", bf.get("severity", "CRITICAL"), details=bf)
+                                        event_bus.emit("terminal_log", {"line": f"\x1b[31m[💥 NoSQL AUTH BYPASS CONFIRMED] {bf.get('name')} | URL: {bf.get('matched_at')}\x1b[0m"})
 
                         # Capability B2: Mass Assignment Privilege Escalation
                         if cap.semantic_role == SemanticRole.REGISTRATION.value and cap.method in ("POST", "PUT"):
@@ -2969,6 +3515,37 @@ class AutonomousSecurityOrchestrator:
             logger.debug(f"Finding deduplication notice: {dedup_err}")
 
         # =========================================================================
+        # AUTOMATED PYTHON POC SYNTHESIS & REPRODUCIBILITY VERIFICATION (AIPoCVerifier)
+        # =========================================================================
+        try:
+            from core.poc_verifier import AIPoCVerifier
+            high_sev_findings = [f for f in findings if (f.get("severity") or "").upper() in ("CRITICAL", "HIGH")][:5]
+            if high_sev_findings:
+                event_bus.emit("terminal_log", {"line": f"\x1b[35m[*] [AIPoCVerifier] Synthesizing & executing deterministic Python PoC verifications for top {len(high_sev_findings)} Critical/High findings...\x1b[0m"})
+                for h_f in high_sev_findings:
+                    f_name = h_f.get("name", "Vulnerability")
+                    f_url = h_f.get("matched_at", "")
+                    if f_url:
+                        try:
+                            poc_gen = await AIPoCVerifier.generate_poc_script(
+                                finding_name=f_name,
+                                target_url=f_url,
+                                finding_details=h_f.get("details"),
+                                severity=h_f.get("severity", "HIGH"),
+                            )
+                            if poc_gen.get("status") == "success" and poc_gen.get("script_code"):
+                                h_f["poc_script"] = poc_gen["script_code"]
+                                exec_res = await AIPoCVerifier.execute_poc_script(poc_gen["script_code"], timeout=10)
+                                h_f["poc_verified"] = exec_res.get("is_confirmed", False)
+                                if exec_res.get("is_confirmed"):
+                                    event_bus.emit("terminal_log", {"line": f"\x1b[32m[+] [PoC Verified] Standalone Python script successfully confirmed {f_name} on {f_url}!\x1b[0m"})
+                        except Exception as poc_err:
+                            logger.debug(f"PoC verification notice for {f_name}: {poc_err}")
+        except Exception as poc_engine_err:
+            logger.debug(f"AIPoCVerifier engine notice: {poc_engine_err}")
+
+
+        # =========================================================================
         # PILLAR 7: ATTACK-PATH CHAINING & MULTI-STEP CORRELATION
         # =========================================================================
         dag_state["chaining"]["status"] = "running"
@@ -3033,6 +3610,15 @@ class AutonomousSecurityOrchestrator:
                 remaining_dast_hits = nuclei_dast_server.get_findings()
                 if remaining_dast_hits:
                     for rf in remaining_dast_hits:
+                        rf_match = rf.get("matched_at") or ""
+                        if seed_url:
+                            from urllib.parse import urlparse
+                            p_rf = urlparse(rf_match)
+                            p_seed = urlparse(seed_url)
+                            seed_port = p_seed.port or (443 if p_seed.scheme == "https" else 80)
+                            rf_port = p_rf.port or (443 if p_rf.scheme == "https" else (80 if p_rf.scheme == "http" else None))
+                            if (p_rf.hostname or "").lower() != (p_seed.hostname or "").lower() or (rf_port is not None and rf_port != seed_port):
+                                continue
                         if not any(ex.get("matched_at") == rf.get("matched_at") and ex.get("template_id") == rf.get("template_id") for ex in findings):
                             findings.append(rf)
                             graph.add_finding(
@@ -3082,9 +3668,55 @@ class AutonomousSecurityOrchestrator:
             except Exception as rep_err:
                 logger.debug(f"Burp Repeater seeding notice: {rep_err}")
 
+        # Strict finding scoping: if targeting a specific seed_url or port, exclude any out-of-scope/other-port bleed findings
+        if seed_url:
+            from urllib.parse import urlparse
+            p_seed = urlparse(seed_url)
+            seed_port = p_seed.port or (443 if p_seed.scheme == "https" else 80)
+            seed_host = (p_seed.hostname or clean_domain).lower()
+
+            def is_scoped_to_seed(f: dict) -> bool:
+                matched = (f.get("matched_at") or "").lower()
+                if not matched:
+                    return True
+                try:
+                    p_m = urlparse(matched)
+                    if p_m.hostname and p_m.hostname.lower() != seed_host:
+                        return False
+                    m_port = p_m.port or (443 if p_m.scheme == "https" else (80 if p_m.scheme == "http" else None))
+                    if m_port is not None and m_port != seed_port:
+                        return False
+                    return True
+                except Exception:
+                    return True
+
+            findings = [f for f in findings if is_scoped_to_seed(f)]
+
         # Save findings, research, graph, attack chains, and synthesized templates
         with open(domain_dir / "findings.json", "w", encoding="utf-8") as f:
             json.dump(findings, f, indent=2)
+
+        # Merge findings into root domain ledger without destructive overwrite
+        if target_output_dir != clean_domain:
+            try:
+                c_dir = config.output_dir / clean_domain
+                c_dir.mkdir(parents=True, exist_ok=True)
+                parent_findings_file = c_dir / "findings.json"
+                existing_p_findings = []
+                if parent_findings_file.is_file():
+                    try:
+                        with open(parent_findings_file, "r", encoding="utf-8") as pf_in:
+                            existing_p_findings = json.load(pf_in)
+                    except Exception:
+                        existing_p_findings = []
+                merged = list(findings)
+                for ef in existing_p_findings:
+                    if not any(mf.get("matched_at") == ef.get("matched_at") and mf.get("template_id") == ef.get("template_id") for mf in merged):
+                        merged.append(ef)
+                with open(parent_findings_file, "w", encoding="utf-8") as pf_out:
+                    json.dump(merged, pf_out, indent=2)
+            except Exception as m_err:
+                logger.debug(f"Parent findings merge notice: {m_err}")
         with open(domain_dir / "research_intel.json", "w", encoding="utf-8") as f:
             json.dump(research_intel, f, indent=2)
         with open(domain_dir / "attack_chains.json", "w", encoding="utf-8") as f:
@@ -3140,5 +3772,12 @@ class AutonomousSecurityOrchestrator:
                 nuclei_dast_server.stop()
         except Exception:
             pass
+
+        if proxy_sync_daemon:
+            try:
+                proxy_sync_daemon.stop()
+                logger.info("[Orchestrator] Stopped Burp Proxy History Sync Daemon.")
+            except Exception:
+                pass
 
         return summary

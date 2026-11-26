@@ -17,7 +17,7 @@ class LLMDASTAssistant:
     to perform on-premise semantic parameter reasoning and differential response verification.
     """
 
-    DEFAULT_OLLAMA_HOST = "http://127.0.0.1:11434"
+    DEFAULT_OLLAMA_HOST = "http://192.168.0.109:11434"
     DEFAULT_MODEL = getattr(config, "ollama_model", "qwen3:8b")
 
     _cached_specialist_alive: Optional[bool] = None
@@ -116,6 +116,11 @@ class LLMDASTAssistant:
                     if resp.status == 200:
                         res_data = json.loads(resp.read().decode("utf-8"))
                         txt = res_data.get("response", "").strip()
+                        if "<think>" in txt:
+                            if "</think>" in txt:
+                                txt = re.sub(r"<think>.*?</think>", "", txt, flags=re.DOTALL).strip()
+                            else:
+                                txt = re.sub(r"^<think>", "", txt).strip()
                         latency = (time.perf_counter() - start_time) * 1000.0
                         if txt:
                             logger.debug(f"[LLM Assistant LB] Answered by {model} @ {host}")
@@ -150,48 +155,6 @@ class LLMDASTAssistant:
 
         return None
 
-    # Deterministic Semantic Archetypes Fallback
-    SEMANTIC_ROLE_MAP = {
-        # Credentials & Auth
-        "uid": ("AUTH_CREDENTIAL", "sqli", ["admin'--", "' or 1=1--", "' OR '1'='1"]),
-        "passw": ("AUTH_CREDENTIAL", "sqli", ["admin'--", "' or 1=1--", "' OR '1'='1"]),
-        "passwd": ("AUTH_CREDENTIAL", "sqli", ["admin'--", "' or 1=1--"]),
-        "username": ("AUTH_CREDENTIAL", "sqli", ["admin'--", "' or 1=1--"]),
-        "password": ("AUTH_CREDENTIAL", "sqli", ["admin'--", "' or 1=1--"]),
-        "login": ("AUTH_CREDENTIAL", "sqli", ["admin'--", "' or 1=1--"]),
-        "user": ("AUTH_CREDENTIAL", "sqli", ["admin'--", "' or 1=1--"]),
-        "usr": ("AUTH_CREDENTIAL", "sqli", ["admin'--", "' or 1=1--"]),
-        "auth": ("AUTH_CREDENTIAL", "sqli", ["admin'--", "' or 1=1--"]),
-        # Resource Identifiers & BOLA / SQLi
-        "accountno": ("RESOURCE_IDENTIFIER", "bola", ["800000", "800001", "1", "2"]),
-        "acc_no": ("RESOURCE_IDENTIFIER", "bola", ["800000", "800001", "1", "2"]),
-        "account": ("RESOURCE_IDENTIFIER", "bola", ["800000", "800001", "1", "2"]),
-        "id": ("RESOURCE_IDENTIFIER", "sqli", ["1' OR '1'='1", "1 AND 1=2"]),
-        "user_id": ("RESOURCE_IDENTIFIER", "bola", ["1", "2", "admin"]),
-        "uid_num": ("RESOURCE_IDENTIFIER", "bola", ["1", "2"]),
-        # File & Path / LFI
-        "page": ("PATH_OR_FILENAME", "lfi", ["../../../../etc/passwd", "..\\..\\..\\windows\\win.ini"]),
-        "file": ("PATH_OR_FILENAME", "lfi", ["../../../../etc/passwd", "..\\..\\..\\windows\\win.ini"]),
-        "path": ("PATH_OR_FILENAME", "lfi", ["../../../../etc/passwd", "..\\..\\..\\windows\\win.ini"]),
-        "doc": ("PATH_OR_FILENAME", "lfi", ["../../../../etc/passwd", "..\\..\\..\\windows\\win.ini"]),
-        "template": ("PATH_OR_FILENAME", "lfi", ["../../../../etc/passwd", "..\\..\\..\\windows\\win.ini"]),
-        "view": ("PATH_OR_FILENAME", "lfi", ["../../../../etc/passwd", "..\\..\\..\\windows\\win.ini"]),
-        # Remote Targets & Command Injection / SSRF
-        "ip": ("REMOTE_TARGET", "cmdi", ["127.0.0.1; whoami", "127.0.0.1 & dir"]),
-        "target_host": ("REMOTE_TARGET", "cmdi", ["127.0.0.1; whoami", "127.0.0.1 & dir"]),
-        "target": ("REMOTE_TARGET", "cmdi", ["127.0.0.1; whoami", "127.0.0.1 & dir"]),
-        "host": ("REMOTE_TARGET", "cmdi", ["127.0.0.1; whoami", "127.0.0.1 & dir"]),
-        "hostname": ("REMOTE_TARGET", "xss", ["<script>alert(1)</script>", "127.0.0.1"]),
-        "url": ("REMOTE_TARGET", "ssrf", ["http://127.0.0.1/admin", "http://169.254.169.254/latest/meta-data/"]),
-        "dest": ("REMOTE_TARGET", "ssrf", ["http://127.0.0.1/admin", "http://169.254.169.254/latest/meta-data/"]),
-        "redirect": ("REMOTE_TARGET", "open_redirect", ["https://google.com", "//google.com"]),
-        # Template Expressions / SSTI
-        "message": ("TEMPLATE_EXPRESSION", "ssti", ["{{1337*7}}", "${1337*7}"]),
-        "msg": ("TEMPLATE_EXPRESSION", "ssti", ["{{1337*7}}", "${1337*7}"]),
-        "greeting": ("TEMPLATE_EXPRESSION", "ssti", ["{{1337*7}}", "${1337*7}"]),
-        "preview": ("TEMPLATE_EXPRESSION", "ssti", ["{{1337*7}}", "${1337*7}"]),
-    }
-
     @classmethod
     def infer_parameter_context(
         cls,
@@ -203,33 +166,35 @@ class LLMDASTAssistant:
         timeout: float = 6.0,
     ) -> Dict[str, Any]:
         """
-        Infer the semantic role of a parameter and suggest injection vectors.
-        Uses deterministic SEMANTIC_ROLE_MAP lookup — no LLM call during scan phase.
+        Infer the technical wire type and semantic role of a parameter.
+        Target-agnostic and zero hardcoded payloads (AGENTS.md Invariants #7 & #8).
         """
-        clean_param = param_name.lower().strip()
+        val_str = str(param_val).strip()
 
-        # Step 1: Instant Semantic Archetype Lookup (0ms fast path)
-        if clean_param in cls.SEMANTIC_ROLE_MAP:
-            role, focus, muts = cls.SEMANTIC_ROLE_MAP[clean_param]
+        # Wire type inference based on technical structural characteristics
+        if val_str.isdigit():
             return {
-                "entity_type": role,
-                "vulnerability_focus": focus,
-                "mutations": list(muts),
+                "entity_type": "INTEGER_SCALAR",
+                "vulnerability_focus": "differential_boundary",
+                "mutations": [],
+            }
+        elif len(val_str) in (32, 36) and ("-" in val_str or all(c in "0123456789abcdefABCDEF" for c in val_str)):
+            return {
+                "entity_type": "UUID_OR_HASH_IDENTIFIER",
+                "vulnerability_focus": "state_mutation",
+                "mutations": [],
+            }
+        elif val_str.startswith("{") and val_str.endswith("}"):
+            return {
+                "entity_type": "JSON_OBJECT_SCALAR",
+                "vulnerability_focus": "property_injection",
+                "mutations": [],
             }
 
-        # Step 2: Substring fuzzy fallback (no LLM — deterministic)
-        for key, (role, focus, muts) in cls.SEMANTIC_ROLE_MAP.items():
-            if key in clean_param:
-                return {
-                    "entity_type": role,
-                    "vulnerability_focus": focus,
-                    "mutations": muts,
-                }
-
         return {
-            "entity_type": "GENERIC_INPUT",
-            "vulnerability_focus": "generic",
-            "mutations": []
+            "entity_type": "STRING_SCALAR",
+            "vulnerability_focus": "wire_differential",
+            "mutations": [],
         }
 
     @classmethod
@@ -352,123 +317,12 @@ class LLMDASTAssistant:
             is_benign_fw, fw_reason = InvariantVerifier.is_benign_framework_error(probe_body, param_name)
             if is_benign_fw:
                 return False, 0.99, fw_reason
+        except Exception:
+            pass
 
-            if vuln_type == "lfi":
-                is_lfi_inv, lfi_msg = InvariantVerifier.verify_lfi_invariant(probe_body)
-                if is_lfi_inv:
-                    return True, 0.99, lfi_msg
-
-            if vuln_type == "cmdi":
-                is_cmdi_inv, cmdi_msg = InvariantVerifier.verify_cmdi_invariant(probe_body)
-                if is_cmdi_inv:
-                    return True, 0.99, cmdi_msg
-
-            if vuln_type in ("ssti", "template_injection"):
-                is_ssti_inv, ssti_msg = InvariantVerifier.verify_ssti_arithmetic(injected_payload, probe_body)
-                if is_ssti_inv:
-                    return True, 0.99, ssti_msg
-        except Exception as inv_e:
-            logger.debug(f"[InvariantVerifier] Invariant check note: {inv_e}")
-
-        # Access Control Bypass via Header Tampering: Differential Invariant Check
-        if "access_control_bypass" in vuln_type:
-            b_low = baseline_body.lower()
-            if any(k in b_low for k in ("401", "403", "forbidden", "access denied", "unauthorized")):
-                if status_code == 200 and any(k in probe_body.lower() for k in ("users", "admin", "config", "token", "password", "hash", "database", "system", "dashboard")):
-                    return True, 0.99, "Differential Invariant Confirmed: Restricted endpoint (HTTP 401/403) was unlocked to HTTP 200 via header tampering."
-
-        # Non-existent / rejected requests cannot be state-changing vulnerabilities
-        if status_code in (404, 405, 500, 502, 503) and vuln_type in ("csrf", "bfla", "bola", "open_redirect"):
+        # Non-existent or server rejection checks (7-Question Gate Rule 5 & 6)
+        if status_code in (404, 405, 502, 503):
             return False, 0.99, f"Server rejected probe with HTTP {status_code}; endpoint failed or does not exist."
-
-        # Public Login / Auth Form check for BOLA / BFLA
-        if vuln_type in ("bola", "bola_unauth", "bfla"):
-            p_low = probe_body.lower()
-            if any(f in p_low for f in ('<input type="password"', "<input type='password'", 'name="password"', "name='password'")) or \
-               any(t in p_low for t in ("<title>log in", "<title>sign in", "<title>login", "<title>welcome", "<title>home", "<!doctype html")):
-                if not any(k in p_low for k in ("ssn", "balance", "creditcard", "payment_card", "credit_card", "card_number", "user management", "database dump", '"token":', '"jwt":', '"id_token":', '"basket_id":', '"order_id":', '"invoice_id":')):
-                    return False, 0.95, "Endpoint is an unauthenticated public presentation/SPA UI, not an authorized object leak or privilege escalation."
-
-        # Search Query verbatim reflection check for SQLi
-        if vuln_type == "sqli":
-            p_low = probe_body.lower()
-            clean_payload = injected_payload.lower().strip()
-            if clean_payload and clean_payload in p_low:
-                p_cleaned = p_low.replace(clean_payload, "").replace(urllib.parse.quote(clean_payload), "")
-                has_sql_error = any(sig in p_cleaned for sig in ("sql syntax", "ora-", "mysql", "sqlite", "syntax error", "unclosed quotation"))
-                has_db_record = any(rec in p_cleaned for rec in ("user_data", "account_number", "ssn", "creditcard", "table_name"))
-                if not has_sql_error and not has_db_record:
-                    if any(st in p_low for st in ("search tips", "search results", "no results found", "results for", "search for")):
-                        return False, 0.95, f"Payload '{injected_payload}' was merely echoed back in search results HTML without database execution."
-
-        # Ground-truth LFI confirmation: Operating system and configuration file signatures
-        if vuln_type == "lfi":
-            if any(sig in probe_body.lower() for sig in ("root:x:0:0", "root:*:0:0:", "[fonts]", "[extensions]", "[boot loader]", "connectionstrings", "<configuration")):
-                return True, 0.99, "Response contains verified operating system or application configuration file contents."
-
-
-
-
-
-        # --- Layer 2: Neuro-Symbolic Invariant Verifier ---
-        try:
-            from core.invariant_verifier import InvariantVerifier
-            is_benign_fw, fw_reason = InvariantVerifier.is_benign_framework_error(probe_body, param_name)
-            if is_benign_fw:
-                return False, 0.99, fw_reason
-
-            if vuln_type == "lfi":
-                is_lfi_inv, lfi_msg = InvariantVerifier.verify_lfi_invariant(probe_body)
-                if is_lfi_inv:
-                    return True, 0.99, lfi_msg
-
-            if vuln_type == "cmdi":
-                is_cmdi_inv, cmdi_msg = InvariantVerifier.verify_cmdi_invariant(probe_body)
-                if is_cmdi_inv:
-                    return True, 0.99, cmdi_msg
-
-            if vuln_type in ("ssti", "template_injection"):
-                is_ssti_inv, ssti_msg = InvariantVerifier.verify_ssti_arithmetic(injected_payload, probe_body)
-                if is_ssti_inv:
-                    return True, 0.99, ssti_msg
-        except Exception as inv_e:
-            logger.debug(f"[InvariantVerifier] Invariant check note: {inv_e}")
-
-        # Access Control Bypass via Header Tampering: Differential Invariant Check
-        if "access_control_bypass" in vuln_type:
-            b_low = baseline_body.lower()
-            if any(k in b_low for k in ("401", "403", "forbidden", "access denied", "unauthorized")):
-                if status_code == 200 and any(k in probe_body.lower() for k in ("users", "admin", "config", "token", "password", "hash", "database", "system", "dashboard")):
-                    return True, 0.99, "Differential Invariant Confirmed: Restricted endpoint (HTTP 401/403) was unlocked to HTTP 200 via header tampering."
-
-        # Non-existent / rejected requests cannot be state-changing vulnerabilities
-        if status_code in (404, 405, 500, 502, 503) and vuln_type in ("csrf", "bfla", "bola", "open_redirect"):
-            return False, 0.99, f"Server rejected probe with HTTP {status_code}; endpoint failed or does not exist."
-
-        # Public Login / Auth Form check for BOLA / BFLA
-        if vuln_type in ("bola", "bola_unauth", "bfla"):
-            p_low = probe_body.lower()
-            if any(f in p_low for f in ('<input type="password"', "<input type='password'", 'name="password"', "name='password'")) or \
-               any(t in p_low for t in ("<title>log in", "<title>sign in", "<title>login", "<title>welcome", "<title>home", "<!doctype html")):
-                if not any(k in p_low for k in ("ssn", "balance", "creditcard", "payment_card", "credit_card", "card_number", "user management", "database dump", '"token":', '"jwt":', '"id_token":', '"basket_id":', '"order_id":', '"invoice_id":')):
-                    return False, 0.95, "Endpoint is an unauthenticated public presentation/SPA UI, not an authorized object leak or privilege escalation."
-
-        # Search Query verbatim reflection check for SQLi
-        if vuln_type == "sqli":
-            p_low = probe_body.lower()
-            clean_payload = injected_payload.lower().strip()
-            if clean_payload and clean_payload in p_low:
-                p_cleaned = p_low.replace(clean_payload, "").replace(urllib.parse.quote(clean_payload), "")
-                has_sql_error = any(sig in p_cleaned for sig in ("sql syntax", "ora-", "mysql", "sqlite", "syntax error", "unclosed quotation"))
-                has_db_record = any(rec in p_cleaned for rec in ("user_data", "account_number", "ssn", "creditcard", "table_name"))
-                if not has_sql_error and not has_db_record:
-                    if any(st in p_low for st in ("search tips", "search results", "no results found", "results for", "search for")):
-                        return False, 0.95, f"Payload '{injected_payload}' was merely echoed back in search results HTML without database execution."
-
-        # Ground-truth LFI confirmation: Operating system and configuration file signatures
-        if vuln_type == "lfi":
-            if any(sig in probe_body.lower() for sig in ("root:x:0:0", "root:*:0:0:", "[fonts]", "[extensions]", "[boot loader]", "connectionstrings", "<configuration")):
-                return True, 0.99, "Response contains verified operating system or application configuration file contents."
 
         # --- Layer 3: Adversarial Local LLM Debate (Attacker vs. Skeptic) ---
         b_sample = baseline_body[:350].replace("\n", " ") if baseline_body else ""

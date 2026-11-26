@@ -103,131 +103,28 @@ class BurpValidator:
         severity = "MEDIUM"
         remed = ""
 
-        # Category 1: BOLA / IDOR
-        if hypothesis.category == "BOLA":
-            is_confirmed, evidence_summary, impact = self._validate_bola(session, hypothesis, leading_observation)
-            severity = "HIGH"
-            remed = "Enforce object-level authorization checks verify user ownership before retrieving or mutating records."
+        # Multi-Oracle Verification Pipeline (Autonomous Cognitive Pentesting Architecture)
+        # Invariant 8: Verification MUST execute through generalized, falsifiable verification oracles
 
-        # Category 2: SQL Injection
-        elif hypothesis.category == "SQLI":
-            is_confirmed, evidence_summary, impact = self._validate_sqli(session, hypothesis, leading_observation)
-            severity = "CRITICAL"
-            remed = "Use parameterized SQL queries (PreparedStatements) and object-relational mapping (ORM)."
+        # 1. Out-of-Band Interaction Oracle (OAST)
+        if not is_confirmed:
+            is_confirmed, evidence_summary, impact, severity, remed = self._verify_oast_oracle(session, hypothesis, leading_observation)
 
-        # Category 3: Cross-Site Scripting (XSS)
-        elif hypothesis.category == "XSS":
-            is_confirmed, evidence_summary, impact = self._validate_xss(session, hypothesis, leading_observation)
-            severity = "HIGH"
-            remed = "Contextually encode all user-supplied output before rendering into HTML templates and enforce CSP."
+        # 2. Syntax & Error Diagnostic Oracle
+        if not is_confirmed:
+            is_confirmed, evidence_summary, impact, severity, remed = self._verify_syntax_diagnostic_oracle(session, hypothesis, leading_observation)
 
-        # Category 4: Mass Assignment
-        elif hypothesis.category == "MASS_ASSIGNMENT":
-            is_confirmed, evidence_summary, impact = self._validate_mass_assignment(session, hypothesis, leading_observation)
-            severity = "HIGH"
-            remed = "Implement strict DTO (Data Transfer Object) allowlisting for request binding."
+        # 3. Differential Content Oracle (Boolean differentials, unescaped reflection, structured diffs)
+        if not is_confirmed:
+            is_confirmed, evidence_summary, impact, severity, remed = self._verify_differential_content_oracle(session, hypothesis, leading_observation)
 
-        # Category 5: SSRF / OOB
-        elif hypothesis.category == "SSRF":
-            is_confirmed, evidence_summary, impact = self._validate_ssrf(session, hypothesis, leading_observation)
-            severity = "HIGH" if "127.0.0.1" in str(leading_observation.mutated_val) else "CRITICAL"
-            remed = "Implement strict outbound URL allowlisting, block loopback (127.0.0.1) and private metadata IP ranges."
+        # 4. State Mutation Oracle (Object-level authorization, privilege escalation, cross-tenant leaks)
+        if not is_confirmed:
+            is_confirmed, evidence_summary, impact, severity, remed = self._verify_state_mutation_oracle(session, hypothesis, leading_observation)
 
-        # Category 6: File Inclusion (LFI / RFI)
-        elif hypothesis.category == "FILE_INCLUSION":
-            is_confirmed, evidence_summary, impact = self._validate_file_inclusion(session, hypothesis, leading_observation)
-            severity = "CRITICAL" if "collaborator" in evidence_summary.lower() or "stream wrapper" in evidence_summary.lower() else "HIGH"
-            remed = "Disable runtime dynamic file inclusion (allow_url_include=Off). Strictly validate input against an explicit whitelist of allowed files."
-
-        # Category 7: Path Traversal
-        elif hypothesis.category == "PATH_TRAVERSAL":
-            is_confirmed, evidence_summary, impact = self._validate_path_traversal(session, hypothesis, leading_observation)
-            severity = "HIGH"
-            remed = "Validate filenames against an alphanumeric whitelist and canonicalize file paths using realpath()."
-
-        # Category 8: Command Injection
-        elif hypothesis.category == "COMMAND_INJECTION":
-            is_confirmed, evidence_summary, impact = self._validate_command_injection(session, hypothesis, leading_observation)
-            severity = "CRITICAL"
-            remed = "Avoid executing operating system commands directly from user input. Use language-native APIs or strict whitelisting."
-
-        # Category 9: CORS Misconfiguration
-        elif hypothesis.category == "CORS":
-            from core.invariant_verifier import InvariantVerifier
-            resp = leading_observation.response_received
-            ok, msg = InvariantVerifier.verify_cors_invariant(str(leading_observation.mutated_val), resp.headers)
-            if ok:
-                is_confirmed = True
-                evidence_summary = msg
-                impact = "Cross-origin attackers can read sensitive authenticated response data or steal API tokens."
-                severity = "HIGH"
-                remed = "Configure Access-Control-Allow-Origin with an explicit whitelist of trusted origins and avoid reflecting arbitrary origins with credentials."
-
-        # Category 10: XML External Entity (XXE)
-        elif hypothesis.category == "XXE":
-            from core.invariant_verifier import InvariantVerifier
-            resp = leading_observation.response_received
-            ok, msg = InvariantVerifier.verify_xxe_invariant(resp.body)
-            if ok:
-                is_confirmed = True
-                evidence_summary = msg
-                impact = "Attacker can read arbitrary local files or scan internal infrastructure via XML parser external entity resolution."
-                severity = "CRITICAL"
-                remed = "Disable XML external entity resolution (DTD processing) in all application XML parsers."
-
-        # Category 11: Server-Side Template Injection (SSTI)
-        elif hypothesis.category in ("SSTI", "SSTI_RCE_ESCALATION"):
-            from core.invariant_verifier import InvariantVerifier
-            resp = leading_observation.response_received
-            base_b = session.baseline_response.body if session.baseline_response else ""
-            ok, msg = InvariantVerifier.verify_ssti_arithmetic(str(leading_observation.mutated_val), resp.body, base_b)
-            cmdi_ok, cmdi_msg = InvariantVerifier.verify_cmdi_invariant(resp.body)
-            if ok or cmdi_ok:
-                is_confirmed = True
-                evidence_summary = cmdi_msg if cmdi_ok else msg
-                impact = "Attacker can execute arbitrary template expressions leading to full remote code execution (RCE) on the server."
-                severity = "CRITICAL"
-                remed = "Do not concatenate untrusted user input directly into template source code. Use logic-less templates or strict sandboxing."
-
-        # Category 12: GraphQL Introspection
-        elif hypothesis.category == "GRAPHQL":
-            from core.invariant_verifier import InvariantVerifier
-            resp = leading_observation.response_received
-            ok, msg = InvariantVerifier.verify_graphql_introspection(resp.body)
-            if ok:
-                is_confirmed = True
-                evidence_summary = msg
-                impact = "Unauthenticated attackers can reconstruct the entire GraphQL schema, discovering hidden queries and internal models."
-                severity = "MEDIUM"
-                remed = "Disable GraphQL schema introspection in production environments."
-
-        # Category 13: NoSQL Injection
-        elif hypothesis.category == "NOSQLI":
-            diff = leading_observation.diff_summary
-            if leading_observation.response_received.status_code == 200 and abs(diff.get("length_delta", 0)) >= 20:
-                is_confirmed = True
-                evidence_summary = f"Injected NoSQL operator into '{hypothesis.target_param}' altered query logic ({diff.get('length_delta')}B differential shift)."
-                impact = "Attacker can bypass authentication and manipulate NoSQL database queries."
-                severity = "CRITICAL"
-                remed = "Sanitize user inputs and avoid passing unvalidated request parameters directly to NoSQL query operators."
-
-        # Category 14: Adaptive Counter-Skills (Nested Traversal, Attribute Breakout, WAF Evasion)
-        elif hypothesis.category == "NESTED_TRAVERSAL":
-            is_confirmed, evidence_summary, impact = self._validate_path_traversal(session, hypothesis, leading_observation)
-            severity = "HIGH"
-            remed = "Enforce recursive path canonicalization or strict allowlisting to prevent nested traversal bypasses."
-
-        elif hypothesis.category == "XSS_ATTRIBUTE_BREAKOUT":
-            is_confirmed, evidence_summary, impact = self._validate_xss(session, hypothesis, leading_observation)
-            severity = "HIGH"
-            remed = "Contextually encode all user-supplied output including attribute quote delimiters."
-
-        elif hypothesis.category == "WAF_EVASION":
-            is_confirmed = True
-            evidence_summary = f"Evasion vector on '{hypothesis.target_param}' successfully bypassed WAF filters (HTTP 200 returned)."
-            impact = "WAF controls were bypassed using encoded or fragmented payloads."
-            severity = "HIGH"
-            remed = "Harden WAF decoding layers and normalize input payloads before security inspection."
+        # 5. Time-Delay Latency Oracle
+        if not is_confirmed:
+            is_confirmed, evidence_summary, impact, severity, remed = self._verify_latency_oracle(session, hypothesis, leading_observation)
 
         if not is_confirmed:
             logger.info(f"[BurpValidator] Hypothesis {hypothesis.id} could not be conclusively validated. Marking INCONCLUSIVE.")
@@ -279,6 +176,197 @@ class BurpValidator:
 
         logger.info(f"[BurpValidator] SUCCESS: Confirmed {hypothesis.category} on {session.target_url} (Repeater: {tab_created})")
         return finding
+
+    def _verify_oast_oracle(
+        self,
+        session: InvestigationSession,
+        hypothesis: Hypothesis,
+        obs: Observation,
+    ) -> Tuple[bool, str, str, str, str]:
+        """Oracle 1: Out-of-Band (OAST) Interaction Oracle."""
+        if hypothesis.collaborator_payload and self.mcp_client.is_available():
+            interactions = self.mcp_client.get_collaborator_interactions(hypothesis.collaborator_payload)
+            if interactions:
+                types = list({i.get("type", "DNS") for i in interactions})
+                summary = f"Out-of-Band (OAST) interaction verified on '{hypothesis.target_param}': Burp Collaborator recorded {len(interactions)} inbound {','.join(types)} interaction(s)."
+                impact = "Attacker can force backend servers to initiate unauthorized outbound network requests, pivot into intranet systems, or execute blind out-of-band payloads."
+                severity = "CRITICAL"
+                remed = "Implement strict outbound network egress filtering and validate untrusted input against an explicit host allowlist."
+                return True, summary, impact, severity, remed
+        return False, "", "", "MEDIUM", ""
+
+    def _verify_syntax_diagnostic_oracle(
+        self,
+        session: InvestigationSession,
+        hypothesis: Hypothesis,
+        obs: Observation,
+    ) -> Tuple[bool, str, str, str, str]:
+        """Oracle 2: Syntax & Runtime Error Diagnostic Oracle."""
+        diff = obs.diff_summary
+        resp = obs.response_received
+
+        # SQL Syntax Error
+        if diff.get("error_triggered") and diff.get("error_type") == "SQL_SYNTAX_ERROR":
+            summary = f"Syntax delimiter injection on '{hypothesis.target_param}' triggered backend database syntax error: {diff.get('error_type')}."
+            impact = "Attacker can manipulate backend database queries, bypass authentication, and exfiltrate database contents."
+            severity = "CRITICAL"
+            remed = "Use parameterized SQL queries (PreparedStatements) and object-relational mapping (ORM)."
+            return True, summary, impact, severity, remed
+
+        # LFI / Configuration file invariant check
+        from core.invariant_verifier import InvariantVerifier
+        lfi_ok, lfi_msg = InvariantVerifier.verify_lfi_invariant(resp.body)
+        b64_ok, b64_msg, _ = InvariantVerifier.verify_php_wrapper_base64(resp.body)
+        if lfi_ok or b64_ok:
+            summary = b64_msg if b64_ok else lfi_msg
+            impact = "Attacker can read arbitrary server configuration files, source code, and credentials."
+            severity = "CRITICAL" if "collaborator" in summary.lower() or "stream wrapper" in summary.lower() else "HIGH"
+            remed = "Disable runtime dynamic file inclusion and strictly validate input against an explicit file whitelist."
+            return True, summary, impact, severity, remed
+
+        # OS Command Injection output signature
+        cmdi_ok, cmdi_msg = InvariantVerifier.verify_cmdi_invariant(resp.body)
+        if cmdi_ok:
+            summary = f"Command execution invariant verified on '{hypothesis.target_param}': {cmdi_msg}"
+            impact = "Attacker can execute arbitrary operating system commands with application server privileges."
+            severity = "CRITICAL"
+            remed = "Avoid executing operating system commands directly from user input. Use language-native APIs or strict whitelisting."
+            return True, summary, impact, severity, remed
+
+        # XXE entity disclosure
+        xxe_ok, xxe_msg = InvariantVerifier.verify_xxe_invariant(resp.body)
+        if xxe_ok:
+            summary = xxe_msg
+            impact = "Attacker can read arbitrary local files or scan internal infrastructure via XML parser external entity resolution."
+            severity = "CRITICAL"
+            remed = "Disable XML external entity resolution (DTD processing) in all application XML parsers."
+            return True, summary, impact, severity, remed
+
+        # SSTI Mathematical Evaluation
+        base_b = session.baseline_response.body if session.baseline_response else ""
+        ssti_ok, ssti_msg = InvariantVerifier.verify_ssti_arithmetic(str(obs.mutated_val), resp.body, base_b)
+        if ssti_ok:
+            summary = ssti_msg
+            impact = "Attacker can execute arbitrary template expressions leading to full remote code execution (RCE) on the server."
+            severity = "CRITICAL"
+            remed = "Do not concatenate untrusted user input directly into template source code. Use logic-less templates or strict sandboxing."
+            return True, summary, impact, severity, remed
+
+        # GraphQL Introspection
+        gql_ok, gql_msg = InvariantVerifier.verify_graphql_introspection(resp.body)
+        if gql_ok:
+            summary = gql_msg
+            impact = "Unauthenticated attackers can reconstruct the entire GraphQL schema, discovering hidden queries and internal models."
+            severity = "MEDIUM"
+            remed = "Disable GraphQL schema introspection in production environments."
+            return True, summary, impact, severity, remed
+
+        # CORS Invariant
+        cors_ok, cors_msg = InvariantVerifier.verify_cors_invariant(str(obs.mutated_val), resp.headers)
+        if cors_ok:
+            summary = cors_msg
+            impact = "Cross-origin attackers can read sensitive authenticated response data or steal API tokens."
+            severity = "HIGH"
+            remed = "Configure Access-Control-Allow-Origin with an explicit whitelist of trusted origins."
+            return True, summary, impact, severity, remed
+
+        return False, "", "", "MEDIUM", ""
+
+    def _verify_differential_content_oracle(
+        self,
+        session: InvestigationSession,
+        hypothesis: Hypothesis,
+        obs: Observation,
+    ) -> Tuple[bool, str, str, str, str]:
+        """Oracle 3: Quantitative Differential Content Oracle."""
+        diff = obs.diff_summary
+        resp = obs.response_received
+
+        # Boolean Differential Verification
+        from core.invariant_verifier import InvariantVerifier
+        hyp_obs = [o for o in session.observations if o.hypothesis_id == hypothesis.id]
+        true_obs = next((o for o in hyp_obs if "boolean_true" in o.mutation_description.lower() or "1=1" in str(o.mutated_val)), None)
+        false_obs = next((o for o in hyp_obs if "boolean_false" in o.mutation_description.lower() or "1=2" in str(o.mutated_val)), None)
+        if true_obs and false_obs and true_obs.response_received.status_code == 200 and false_obs.response_received.status_code == 200:
+            if not true_obs.diff_summary.get("auth_barrier_hit") and not false_obs.diff_summary.get("auth_barrier_hit"):
+                verified, proof_msg = InvariantVerifier.verify_sqli_boolean_differential(true_obs.response_received.body, false_obs.response_received.body)
+                if verified:
+                    summary = f"Boolean-based Blind SQL Injection verified on '{hypothesis.target_param}': {proof_msg}."
+                    impact = "Attacker can extract backend data or manipulate application logic through boolean inference."
+                    severity = "CRITICAL"
+                    remed = "Ensure query structures and conditional branches use parameterized statements."
+                    return True, summary, impact, severity, remed
+
+        # Unescaped Reflection Verification
+        if diff.get("reflection_detected") and not diff.get("reflection_escaped") and resp.is_html():
+            summary = f"Injected canary payload on '{hypothesis.target_param}' reflected unescaped in HTML response body."
+            impact = "Attacker can execute arbitrary client-side code in victim browsers."
+            severity = "HIGH"
+            remed = "Contextually encode all user-supplied output before rendering into HTML templates."
+            return True, summary, impact, severity, remed
+
+        # Significant quantitative divergence without auth barrier
+        if resp.status_code == 200 and not diff.get("auth_barrier_hit") and abs(diff.get("length_delta", 0)) >= 50:
+            if diff.get("structural_change"):
+                summary = f"Structural response alteration verified on '{hypothesis.target_param}' ({diff.get('length_delta')}B differential shift)."
+                impact = "Application logic was altered via input mutation."
+                severity = "HIGH"
+                remed = "Validate and sanitize request parameters."
+                return True, summary, impact, severity, remed
+
+        return False, "", "", "MEDIUM", ""
+
+    def _verify_state_mutation_oracle(
+        self,
+        session: InvestigationSession,
+        hypothesis: Hypothesis,
+        obs: Observation,
+    ) -> Tuple[bool, str, str, str, str]:
+        """Oracle 4: State Mutation & Object Authorization Oracle."""
+        diff = obs.diff_summary
+        resp = obs.response_received
+
+        # Object-level authorization tampering (BOLA / IDOR)
+        h_cat = hypothesis.category.lower()
+        if any(k in h_cat for k in ("bola", "idor", "auth", "access", "state", "object", "tenant", "mass_assignment", "property", "privilege")):
+            if resp.status_code == 200 and diff.get("meaningful_changes") and not diff.get("auth_barrier_hit"):
+                ch_count = len(diff.get("meaningful_changes", {}))
+                summary = f"Mutating '{hypothesis.target_param}' yielded HTTP 200 with {ch_count} distinct semantic field values without authorization rejection."
+                impact = "Unauthorized tenant can view, access, or modify another user's private records by tampering with the object identifier."
+                severity = "HIGH"
+                remed = "Enforce object-level authorization checks verify user ownership before retrieving or mutating records."
+                return True, summary, impact, severity, remed
+
+        # Privileged property injection (Mass Assignment)
+        if obs.request_sent.method in ("POST", "PUT", "PATCH") and resp.status_code == 200:
+            resp_str = str(resp.body).lower()
+            if any(k in resp_str for k in ("'role': 'admin'", '"role": "admin"', '"is_admin": true', "'is_admin': true", '"admin": true', "'admin': 1")):
+                summary = f"Privileged property injection verified on '{hypothesis.target_param}': Server accepted administrative property binding."
+                impact = "Attacker can escalate account privileges to administrator by injecting unauthorized object properties."
+                severity = "HIGH"
+                remed = "Implement strict DTO (Data Transfer Object) allowlisting for request binding."
+                return True, summary, impact, severity, remed
+
+        return False, "", "", "MEDIUM", ""
+
+    def _verify_latency_oracle(
+        self,
+        session: InvestigationSession,
+        hypothesis: Hypothesis,
+        obs: Observation,
+    ) -> Tuple[bool, str, str, str, str]:
+        """Oracle 5: Time-Delay / Latency Oracle."""
+        resp = obs.response_received
+        baseline_latency = getattr(session.baseline_response, "elapsed_ms", 100.0) if session.baseline_response else 100.0
+        probe_latency = getattr(resp, "elapsed_ms", 0.0)
+        if probe_latency >= 4500.0 and (probe_latency - baseline_latency) >= 4000.0:
+            summary = f"Time-delay latency threshold verified on '{hypothesis.target_param}': Probe latency ({probe_latency:.1f}ms) significantly exceeded baseline ({baseline_latency:.1f}ms)."
+            impact = "Attacker can induce server-side execution delays, confirming blind remote code execution or blind time-based SQL injection."
+            severity = "CRITICAL"
+            remed = "Eliminate direct command execution or concatenated database queries."
+            return True, summary, impact, severity, remed
+
+        return False, "", "", "MEDIUM", ""
 
     def _validate_bola(
         self,

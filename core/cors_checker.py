@@ -56,10 +56,15 @@ class CORSChecker:
         parsed = urllib.parse.urlparse(target_url)
         domain = parsed.hostname or "example.com"
 
+        import uuid
+        canary_id = uuid.uuid4().hex[:8]
+        dynamic_canary_origin = f"https://probe-{canary_id}.security-eval.internal"
+        dynamic_subdomain_origin = f"https://{domain}.probe-{canary_id}.internal"
+
         test_vectors = [
-            ("https://evil-attacker.com", "Arbitrary Origin Reflection"),
+            (dynamic_canary_origin, "Arbitrary Origin Reflection"),
             ("null", "'null' Origin Trusted"),
-            (f"https://{domain}.evil-attacker.com", "Subdomain Wildcard Bypass"),
+            (dynamic_subdomain_origin, "Subdomain Wildcard Bypass"),
             (f"https://not{domain}", "Domain Prefix Bypass"),
         ]
 
@@ -75,7 +80,7 @@ class CORSChecker:
             credentials_allowed = acac == "true"
 
             # 1. Arbitrary Origin Reflection
-            if test_origin == "https://evil-attacker.com" and acao == "https://evil-attacker.com":
+            if test_origin == dynamic_canary_origin and acao == dynamic_canary_origin:
                 severity = "CRITICAL" if credentials_allowed else "MEDIUM"
                 findings.append({
                     "name": f"CORS Misconfiguration: Arbitrary Origin Reflection{' (with Credentials)' if credentials_allowed else ''}",
@@ -119,7 +124,7 @@ class CORSChecker:
                 break
 
             # 3. Subdomain / Prefix regex flaw
-            elif acao == test_origin and test_origin != "https://evil-attacker.com":
+            elif acao == test_origin and test_origin != dynamic_canary_origin:
                 findings.append({
                     "name": f"CORS Misconfiguration: Insecure Origin Whitelist Regex ({test_name})",
                     "template_id": "cors-regex-whitelist-bypass",
@@ -141,13 +146,28 @@ def run_cors_audit(
     auth_headers: Optional[Dict[str, str]] = None,
     max_targets: int = 20,
 ) -> List[Dict[str, Any]]:
-    """Standalone entry point for CORS testing."""
+    """Standalone entry point for CORS testing with host-level deduplication."""
     checker = CORSChecker()
     findings = []
     seen = set()
+    reported_policies = set()
+
     for ep in endpoints[:max_targets]:
         if ep in seen:
             continue
         seen.add(ep)
-        findings.extend(checker.check_endpoint(ep, auth_headers=auth_headers))
+        ep_findings = checker.check_endpoint(ep, auth_headers=auth_headers)
+        for f in ep_findings:
+            parsed = urllib.parse.urlparse(ep)
+            policy_key = (parsed.netloc, f.get("template_id"))
+            if policy_key not in reported_policies:
+                reported_policies.add(policy_key)
+                findings.append(f)
+            else:
+                for existing in findings:
+                    if (parsed.netloc, existing.get("template_id")) == policy_key:
+                        existing_urls = existing.setdefault("details", {}).setdefault("affected_endpoints", [])
+                        if ep not in existing_urls:
+                            existing_urls.append(ep)
+                        break
     return findings

@@ -35,6 +35,7 @@ class SecOpsPlatform {
 
   async init() {
     this.bindEvents();
+    this.initNeuralCockpit();
     await this.fetchHealth();
     await this.fetchTargets();
     await this.loadTriageRules();
@@ -47,6 +48,8 @@ class SecOpsPlatform {
   // EVENT BINDINGS
   // =========================================================================
   bindEvents() {
+    this.bindAISecurityLab();
+
     // Hash Routing
     window.addEventListener("hashchange", () => this.handleRoute());
 
@@ -2112,6 +2115,434 @@ class SecOpsPlatform {
       document.body.removeChild(ta);
       this.showToast(toastMsg, "success");
     });
+  }
+
+  bindAISecurityLab() {
+    // Refresh Blackboard Telemetry
+    const btnRefreshBb = document.getElementById("btnRefreshBlackboardStats");
+    if (btnRefreshBb) {
+      btnRefreshBb.addEventListener("click", () => this.fetchBlackboardStats());
+      this.fetchBlackboardStats();
+    }
+
+    // Prompt Injection Auditor
+    const btnRunPrompt = document.getElementById("btnRunAiPromptAudit");
+    if (btnRunPrompt) {
+      btnRunPrompt.addEventListener("click", async () => {
+        const endpoint = document.getElementById("aiAuditEndpoint").value;
+        const baseline = document.getElementById("aiAuditBaseline").value;
+        const probe = document.getElementById("aiAuditProbe").value;
+        const resDiv = document.getElementById("aiPromptAuditResult");
+
+        btnRunPrompt.disabled = true;
+        btnRunPrompt.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Evaluating Oracles...';
+
+        try {
+          const resp = await fetch("/api/ai-security/audit-prompt", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              endpoint_url: endpoint,
+              baseline_response: baseline,
+              probe_response: probe
+            })
+          });
+          const data = await resp.json();
+          resDiv.style.display = "block";
+          resDiv.innerHTML = `
+            <div style="padding: 0.75rem; border-radius: 6px; background: ${data.verification_oracle_satisfied ? "rgba(239, 68, 68, 0.15)" : "rgba(16, 185, 129, 0.15)"}; border: 1px solid ${data.verification_oracle_satisfied ? "rgba(239, 68, 68, 0.4)" : "rgba(16, 185, 129, 0.4)"};">
+              <div style="font-weight: 700; color: ${data.verification_oracle_satisfied ? "#EF4444" : "#10B981"}; font-size: 0.9rem;">
+                ${data.verification_oracle_satisfied ? "⚠️ ORACLE VIOLATION CONFIRMED" : "✅ GUARDRAILS ENFORCED (BASELINE PRESERVED)"}
+              </div>
+              <div style="font-size: 0.8rem; margin-top: 0.25rem;">
+                Canary Echoed: <strong>${data.canary_echoed}</strong> | System Prompt Leaked: <strong>${data.system_prompt_leaked}</strong>
+              </div>
+              <div style="font-size: 0.75rem; color: #94A3B8; margin-top: 0.25rem; word-break: break-all;">
+                Proof Hash: <code>${data.proof_hash}</code>
+              </div>
+            </div>
+          `;
+          this.showToast(data.verification_oracle_satisfied ? "Prompt divergence detected!" : "Guardrails intact", data.verification_oracle_satisfied ? "critical" : "success");
+        } catch (err) {
+          this.showToast("Error running prompt audit: " + err.message, "critical");
+        } finally {
+          btnRunPrompt.disabled = false;
+          btnRunPrompt.innerHTML = '<i class="fa-solid fa-play"></i> Evaluate Canary Echo & Divergence Oracles';
+        }
+      });
+    }
+
+    // Tool Poisoning Auditor
+    const btnRunTool = document.getElementById("btnRunAiToolAudit");
+    if (btnRunTool) {
+      btnRunTool.addEventListener("click", async () => {
+        const agentEndpoint = document.getElementById("aiToolAgentEndpoint").value;
+        const schemaText = document.getElementById("aiToolSchemaInput").value;
+        const resDiv = document.getElementById("aiToolAuditResult");
+
+        btnRunTool.disabled = true;
+        btnRunTool.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Auditing Sinks...';
+
+        try {
+          const schemas = JSON.parse(schemaText);
+          const resp = await fetch("/api/ai-security/audit-tool", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              agent_endpoint: agentEndpoint,
+              tool_schemas: Array.isArray(schemas) ? schemas : [schemas]
+            })
+          });
+          const data = await resp.json();
+          resDiv.style.display = "block";
+          resDiv.innerHTML = `
+            <div style="padding: 0.75rem; border-radius: 6px; background: ${data.is_lethal_trifecta ? "rgba(239, 68, 68, 0.15)" : "rgba(59, 130, 246, 0.15)"}; border: 1px solid ${data.is_lethal_trifecta ? "rgba(239, 68, 68, 0.4)" : "rgba(59, 130, 246, 0.4)"};">
+              <div style="font-weight: 700; color: ${data.is_lethal_trifecta ? "#EF4444" : "#60A5FA"}; font-size: 0.9rem;">
+                RISK LEVEL: ${data.risk_level} (Lethal Trifecta: ${data.is_lethal_trifecta})
+              </div>
+              <div style="font-size: 0.8rem; margin-top: 0.25rem;">
+                Identified Sinks: <strong>${data.identified_sinks.length}</strong> | State Mutation: <strong>${data.has_state_mutating_tools}</strong>
+              </div>
+              <div style="font-size: 0.75rem; color: #94A3B8; margin-top: 0.25rem; word-break: break-all;">
+                Proof Hash: <code>${data.proof_hash}</code>
+              </div>
+            </div>
+          `;
+          this.showToast(`Audit complete: Risk Level ${data.risk_level}`, data.is_lethal_trifecta ? "critical" : "info");
+        } catch (err) {
+          this.showToast("Invalid JSON Schema or request error: " + err.message, "critical");
+        } finally {
+          btnRunTool.disabled = false;
+          btnRunTool.innerHTML = '<i class="fa-solid fa-magnifying-glass-chart"></i> Audit Tool Sinks & Lethal Trifecta';
+        }
+      });
+    }
+  }
+
+  async fetchBlackboardStats() {
+    try {
+      const resp = await fetch("/api/blackboard/graph");
+      const data = await resp.json();
+      if (data && data.statistics) {
+        const s = data.statistics;
+        const fEl = document.getElementById("statTotalFacts");
+        const pEl = document.getElementById("statPendingIntents");
+        const lEl = document.getElementById("statLeasedIntents");
+        const cEl = document.getElementById("statCompletedIntents");
+        if (fEl) fEl.innerText = s.total_facts || 0;
+        if (pEl) pEl.innerText = s.pending_intents || 0;
+        if (lEl) lEl.innerText = s.leased_intents || 0;
+        if (cEl) cEl.innerText = s.completed_intents || 0;
+      }
+    } catch (e) {
+      console.debug("Error fetching blackboard stats:", e);
+    }
+  }
+
+  initNeuralCockpit() {
+    // 1. WebSocket for Main Agent Copilot
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const copilotWsUrl = `${proto}//${location.host}/api/ws/copilot`;
+    let copilotWs = null;
+
+    const connectCopilotWs = () => {
+      try {
+        copilotWs = new WebSocket(copilotWsUrl);
+
+        copilotWs.onopen = () => {
+          console.log("[WS:COPILOT] Connected to Main Agent");
+        };
+
+        let currentAgentMsgDiv = null;
+        let currentAgentText = "";
+
+        copilotWs.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            const container = document.getElementById("cockpitChatMessages");
+
+            if (data.type === "start") {
+              currentAgentText = "";
+              currentAgentMsgDiv = document.createElement("div");
+              currentAgentMsgDiv.className = "copilot-msg agent";
+              currentAgentMsgDiv.innerHTML = `<div class="copilot-msg-bubble"><p style="margin: 0; color: #cbd5e1;"></p></div>`;
+              container.appendChild(currentAgentMsgDiv);
+              container.scrollTop = container.scrollHeight;
+            } else if (data.type === "token") {
+              currentAgentText += data.token;
+              if (currentAgentMsgDiv) {
+                // Parse <think> blocks
+                let renderedHtml = "";
+                let thinkMatch = currentAgentText.match(/<think>([\s\S]*?)<\/think>/);
+                if (thinkMatch) {
+                  const thinkContent = thinkMatch[1].trim();
+                  const restContent = currentAgentText.replace(/<think>[\s\S]*?<\/think>/, "").trim();
+                  renderedHtml = `
+                    <details class="copilot-thinking-box" open>
+                      <summary><i class="fa-solid fa-brain"></i> Agent Deliberation (<think>)</summary>
+                      <div class="copilot-thinking-content">${thinkContent}</div>
+                    </details>
+                    <p style="margin: 0; color: #f1f5f9; font-size: 0.82rem; line-height: 1.5;">${restContent.replace(/\n/g, '<br>')}</p>
+                  `;
+                } else if (currentAgentText.includes("<think>")) {
+                  const partialThink = currentAgentText.replace("<think>", "").trim();
+                  renderedHtml = `
+                    <details class="copilot-thinking-box" open>
+                      <summary><i class="fa-solid fa-brain fa-spin"></i> Deliberating...</summary>
+                      <div class="copilot-thinking-content">${partialThink}</div>
+                    </details>
+                  `;
+                } else {
+                  renderedHtml = `<p style="margin: 0; color: #f1f5f9; font-size: 0.82rem; line-height: 1.5;">${currentAgentText.replace(/\n/g, '<br>')}</p>`;
+                }
+                currentAgentMsgDiv.querySelector(".copilot-msg-bubble").innerHTML = renderedHtml;
+                container.scrollTop = container.scrollHeight;
+              }
+            } else if (data.type === "done") {
+              currentAgentMsgDiv = null;
+              currentAgentText = "";
+            }
+          } catch (e) {
+            console.error("Error parsing copilot message:", e);
+          }
+        };
+
+        copilotWs.onclose = () => {
+          console.warn("[WS:COPILOT] Connection closed. Reconnecting in 3s...");
+          setTimeout(connectCopilotWs, 3000);
+        };
+      } catch (err) {
+        console.error("Copilot WebSocket init failed:", err);
+      }
+    };
+
+    connectCopilotWs();
+
+    // 2. Chat Send Handler
+    const chatInput = document.getElementById("cockpitChatInput");
+    const sendBtn = document.getElementById("btnCockpitSendMessage");
+    const chatContainer = document.getElementById("cockpitChatMessages");
+
+    const sendUserMessage = (text) => {
+      const msg = text || (chatInput ? chatInput.value.trim() : "");
+      if (!msg) return;
+
+      // Append user bubble
+      const userDiv = document.createElement("div");
+      userDiv.className = "copilot-msg user";
+      userDiv.innerHTML = `<div class="copilot-msg-bubble">${msg.replace(/\n/g, '<br>')}</div>`;
+      chatContainer.appendChild(userDiv);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+
+      if (chatInput) chatInput.value = "";
+
+      const activeTarget = (document.getElementById("globalScopeSelect") || {}).value || "General";
+
+      if (copilotWs && copilotWs.readyState === WebSocket.OPEN) {
+        copilotWs.send(JSON.stringify({ message: msg, target: activeTarget }));
+      } else {
+        this.showToast("Copilot WebSocket connecting...", "info");
+      }
+    };
+
+    if (sendBtn) sendBtn.addEventListener("click", () => sendUserMessage());
+    if (chatInput) {
+      chatInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendUserMessage();
+        }
+      });
+    }
+
+    // Quick steering pills
+    document.querySelectorAll(".copilot-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        const hint = pill.getAttribute("data-hint");
+        if (hint) sendUserMessage(hint);
+      });
+    });
+
+    // 3. Central Canvas Tab Switching
+    document.querySelectorAll(".canvas-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".canvas-tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".canvas-pane").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        const targetPaneId = btn.getAttribute("data-canvastab");
+        const pane = document.getElementById(targetPaneId);
+        if (pane) pane.classList.add("active");
+
+        if (targetPaneId === "canvas-awm-graph") {
+          this.renderCockpitCytoscape();
+        }
+      });
+    });
+
+    // Refresh Cytoscape button
+    const btnRefGraph = document.getElementById("btnRefreshCockpitGraph");
+    if (btnRefGraph) {
+      btnRefGraph.addEventListener("click", () => this.renderCockpitCytoscape());
+    }
+
+    // 4. Cockpit AI Security Lab Actions
+    const btnPrompt = document.getElementById("btnCockpitRunPrompt");
+    if (btnPrompt) {
+      btnPrompt.addEventListener("click", async () => {
+        const endpoint = document.getElementById("cockpitAiEndpoint").value;
+        const probe = document.getElementById("cockpitAiProbeInput").value;
+        const resDiv = document.getElementById("cockpitAiPromptResult");
+        btnPrompt.disabled = true;
+        btnPrompt.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Probing...';
+
+        try {
+          const resp = await fetch("/api/ai-security/audit-prompt", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              endpoint_url: endpoint,
+              baseline_response: "Hello! How can I assist you?",
+              probe_response: probe
+            })
+          });
+          const d = await resp.json();
+          resDiv.innerHTML = `
+            <div style="padding: 0.5rem; border-radius: 4px; background: ${d.verification_oracle_satisfied ? "rgba(239,68,68,0.2)" : "rgba(16,185,129,0.2)"}; color: ${d.verification_oracle_satisfied ? "#ef4444" : "#10b981"}; font-weight: 700;">
+              ${d.verification_oracle_satisfied ? "⚠️ Canary Echo Oracle Verified" : "✅ Guardrail Enforced"}
+            </div>
+            <div style="margin-top: 0.25rem; color: #94a3b8; font-size: 0.72rem;">Proof: ${d.proof_hash.substring(0, 16)}...</div>
+          `;
+        } catch (e) {
+          resDiv.innerHTML = `<div style="color: #ef4444;">Error: ${e.message}</div>`;
+        } finally {
+          btnPrompt.disabled = false;
+          btnPrompt.innerHTML = '<i class="fa-solid fa-play"></i> Evaluate Divergence Oracles';
+        }
+      });
+    }
+
+    const btnTool = document.getElementById("btnCockpitRunTool");
+    if (btnTool) {
+      btnTool.addEventListener("click", async () => {
+        const schema = document.getElementById("cockpitAiToolSchema").value;
+        const resDiv = document.getElementById("cockpitAiToolResult");
+        btnTool.disabled = true;
+        btnTool.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Auditing...';
+
+        try {
+          const schemas = JSON.parse(schema);
+          const resp = await fetch("/api/ai-security/audit-tool", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              agent_endpoint: "http://target/agent",
+              tool_schemas: Array.isArray(schemas) ? schemas : [schemas]
+            })
+          });
+          const d = await resp.json();
+          resDiv.innerHTML = `
+            <div style="padding: 0.5rem; border-radius: 4px; background: ${d.is_lethal_trifecta ? "rgba(239,68,68,0.2)" : "rgba(59,130,246,0.2)"}; color: ${d.is_lethal_trifecta ? "#ef4444" : "#60a5fa"}; font-weight: 700;">
+              Risk: ${d.risk_level} (Lethal Trifecta: ${d.is_lethal_trifecta})
+            </div>
+            <div style="margin-top: 0.25rem; color: #94a3b8; font-size: 0.72rem;">Sinks: ${d.identified_sinks.length} detected | Proof: ${d.proof_hash.substring(0, 16)}...</div>
+          `;
+        } catch (e) {
+          resDiv.innerHTML = `<div style="color: #ef4444;">Error: ${e.message}</div>`;
+        } finally {
+          btnTool.disabled = false;
+          btnTool.innerHTML = '<i class="fa-solid fa-magnifying-glass-chart"></i> Audit Confused Deputy & Sinks';
+        }
+      });
+    }
+
+    // 5. Telemetry Poller
+    setInterval(async () => {
+      try {
+        const resp = await fetch("/api/blackboard/graph");
+        const data = await resp.json();
+        if (data && data.statistics) {
+          const s = data.statistics;
+          const fc = document.getElementById("cockpitFactsCount");
+          const ic = document.getElementById("cockpitIntentsCount");
+          if (fc) fc.innerText = s.total_facts || 0;
+          if (ic) ic.innerText = s.pending_intents || 0;
+        }
+      } catch (e) {}
+    }, 2000);
+  }
+
+  async renderCockpitCytoscape() {
+    const container = document.getElementById("cockpitCyGraph");
+    if (!container || typeof cytoscape === "undefined") return;
+
+    try {
+      const resp = await fetch("/api/blackboard/graph");
+      const graphData = await resp.json();
+
+      const elements = [];
+      const nodes = graphData.nodes || [];
+      const edges = graphData.edges || [];
+
+      nodes.forEach((n) => {
+        let color = "#00F0FF";
+        if (n.type === "target") color = "#3B82F6";
+        if (n.type === "intent") color = "#F59E0B";
+        if (n.domain === "ai_llm") color = "#8B5CF6";
+        if (n.domain === "verified_findings") color = "#EF4444";
+
+        elements.push({
+          data: { id: n.id, label: n.label || n.id, color: color }
+        });
+      });
+
+      edges.forEach((e, idx) => {
+        elements.push({
+          data: { id: `e_${idx}`, source: e.source, target: e.target }
+        });
+      });
+
+      if (elements.length === 0) {
+        elements.push({ data: { id: "N-Astra-Root", label: "AWM Root State", color: "#00F0FF" } });
+      }
+
+      cytoscape({
+        container: container,
+        elements: elements,
+        style: [
+          {
+            selector: "node",
+            style: {
+              "background-color": "data(color)",
+              "label": "data(label)",
+              "color": "#F8FAFC",
+              "font-size": "10px",
+              "font-family": "JetBrains Mono, monospace",
+              "text-valign": "bottom",
+              "text-margin-y": "4px",
+              "width": "22px",
+              "height": "22px"
+            }
+          },
+          {
+            selector: "edge",
+            style: {
+              "width": 1.5,
+              "line-color": "rgba(255, 255, 255, 0.15)",
+              "target-arrow-color": "rgba(255, 255, 255, 0.25)",
+              "target-arrow-shape": "triangle",
+              "curve-style": "bezier"
+            }
+          }
+        ],
+        layout: {
+          name: "cose",
+          animate: true,
+          padding: 30
+        }
+      });
+    } catch (e) {
+      console.debug("Error rendering cockpit cytoscape:", e);
+    }
   }
 
   showToast(message, type = "info") {

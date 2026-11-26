@@ -44,6 +44,16 @@ class CapecVectorRAG:
         self._embedding_model: Optional[TextEmbedding] = None
         self.vectors: Optional[np.ndarray] = None
         self.metadata: List[Dict[str, Any]] = []
+
+        self.qdrant: Optional[Any] = None
+        try:
+            from core.qdrant_manager import EmbeddedQdrantManager
+            self.qdrant = EmbeddedQdrantManager()
+            if self.vectors_path.exists() and self.metadata_path.exists():
+                self.qdrant.migrate_dataset("capec", self.vectors_path, self.metadata_path)
+        except Exception as qe:
+            logger.debug(f"[CapecVectorRAG] Embedded Qdrant initialization notice: {qe}")
+
         self._load_index()
 
     @property
@@ -187,6 +197,25 @@ class CapecVectorRAG:
         q_norm = np.linalg.norm(query_emb)
         if q_norm > 0:
             query_emb = query_emb / q_norm
+
+        # Fast-path: Search embedded Qdrant collection if populated
+        if self.qdrant and self.qdrant.get_count("capec") > 0:
+            try:
+                hits = self.qdrant.search(
+                    collection_name="capec",
+                    query_vector=query_emb.tolist(),
+                    top_k=top_k,
+                    min_score=0.20,
+                )
+                if hits:
+                    results = []
+                    for h in hits:
+                        item = dict(h)
+                        item["similarity_score"] = round(float(h.get("score", 0.0)), 4)
+                        results.append(item)
+                    return results
+            except Exception as q_err:
+                logger.debug(f"[CapecVectorRAG] Qdrant search fallback: {q_err}")
 
         similarities = self.vectors @ query_emb
         top_indices = np.argsort(-similarities)[:top_k]

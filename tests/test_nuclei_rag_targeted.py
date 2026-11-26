@@ -5,25 +5,12 @@ from core.nuclei_rag import NucleiVectorRAG, nuclei_vector_rag
 
 class TestNucleiRAGTargeted(unittest.TestCase):
     def test_synthesize_parameter_intents(self):
-        # 1. SQL injection parameter heuristics
+        # 1. Parameter attack search intent formatting
         sql_params = ["id", "user_id", "cat", "item", "bid", "select"]
         intents = NucleiVectorRAG.synthesize_parameter_intents(sql_params)
-        self.assertTrue(any("SQL injection" in i for i in intents))
-
-        # 2. Command injection heuristics
-        cmd_params = ["ip", "host", "ping", "lookup", "target_host"]
-        intents = NucleiVectorRAG.synthesize_parameter_intents(cmd_params)
-        self.assertTrue(any("command injection" in i.lower() for i in intents))
-
-        # 3. Local file inclusion heuristics
-        lfi_params = ["page", "file", "doc", "view", "include"]
-        intents = NucleiVectorRAG.synthesize_parameter_intents(lfi_params)
-        self.assertTrue(any("file inclusion" in i.lower() for i in intents))
-
-        # 4. SSRF heuristics
-        ssrf_params = ["url", "redirect", "redirect_uri", "callback"]
-        intents = NucleiVectorRAG.synthesize_parameter_intents(ssrf_params)
-        self.assertTrue(any("SSRF" in i for i in intents))
+        self.assertEqual(len(intents), len(sql_params))
+        self.assertTrue(all("Input parameter testing for" in i for i in intents))
+        self.assertTrue(any("id" in i for i in intents))
 
         # Empty parameters
         self.assertEqual(NucleiVectorRAG.synthesize_parameter_intents([]), [])

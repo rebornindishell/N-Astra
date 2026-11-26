@@ -47,6 +47,16 @@ class NucleiVectorRAG:
         self._embedding_model: Optional[TextEmbedding] = None
         self.vectors: Optional[np.ndarray] = None
         self.metadata: List[Dict[str, Any]] = []
+
+        self.qdrant: Optional[Any] = None
+        try:
+            from core.qdrant_manager import EmbeddedQdrantManager
+            self.qdrant = EmbeddedQdrantManager()
+            if self.vectors_path.exists() and self.metadata_path.exists():
+                self.qdrant.migrate_dataset("nuclei", self.vectors_path, self.metadata_path)
+        except Exception as qe:
+            logger.debug(f"[NucleiVectorRAG] Embedded Qdrant initialization notice: {qe}")
+
         self._load_index()
 
     @property
@@ -231,6 +241,37 @@ class NucleiVectorRAG:
         if q_norm > 0:
             query_emb = query_emb / q_norm
 
+        # Fast-path: Search embedded Qdrant collection if populated
+        if self.qdrant and self.qdrant.get_count("nuclei") > 0:
+            try:
+                hits = self.qdrant.search(
+                    collection_name="nuclei",
+                    query_vector=query_emb.tolist(),
+                    top_k=top_k * 2,
+                    min_score=0.20,
+                )
+                if hits:
+                    results: List[Dict[str, Any]] = []
+                    sev_allowed = (
+                        {"critical", "high", "medium"}
+                        if min_severity == "medium"
+                        else ({"critical", "high"} if min_severity == "high" else None)
+                    )
+                    for h in hits:
+                        if sev_allowed and h.get("severity") not in sev_allowed:
+                            continue
+                        if filter_product and filter_product.lower() not in (h.get("name", "") + h.get("tags", "")).lower():
+                            continue
+                        item = dict(h)
+                        item["similarity_score"] = round(float(h.get("score", 0.0)), 4)
+                        results.append(item)
+                        if len(results) >= top_k:
+                            break
+                    if results:
+                        return results
+            except Exception as q_err:
+                logger.debug(f"[NucleiVectorRAG] Qdrant search fallback: {q_err}")
+
         # 2. Cosine similarity dot product across all 13,000+ vectors
         # Shape: (N, 384) @ (384,) -> (N,)
         similarities = self.vectors @ query_emb
@@ -256,6 +297,11 @@ class NucleiVectorRAG:
                 continue
 
             res = dict(meta)
+            res["id"] = meta.get("template_id") or meta.get("id") or ""
+            res["template_id"] = meta.get("template_id") or res["id"]
+            res["template_path"] = meta.get("filepath") or meta.get("template_path") or ""
+            res["filepath"] = res["template_path"]
+            res["source"] = "Nuclei DAST"
             res["similarity_score"] = round(sim_score, 4)
             results.append(res)
 
@@ -267,57 +313,49 @@ class NucleiVectorRAG:
     @staticmethod
     def synthesize_parameter_intents(parameters: Optional[List[str]]) -> List[str]:
         """
-        Dynamically derives vulnerability attack vectors from crawled parameter semantics.
-        Maps parameter names to concrete injection vectors without hardcoding target URLs.
+        Dynamically formats parameter attack search intents for dense vector retrieval.
+        Zero hardcoded keyword lists or manual vulnerability assumptions.
         """
         if not parameters:
             return []
-
-        intents: Set[str] = set()
-        for param in parameters:
-            p_low = param.lower().strip()
-            # SQL Injection heuristics
-            if p_low in ("id", "cat", "item", "user", "order", "search", "select", "num", "bid", "artist", "category", "product"):
-                intents.add("SQL injection database query fuzzing")
-            # OS Command Injection heuristics
-            elif p_low in ("ip", "host", "ping", "lookup", "target", "cmd", "exec", "shell", "command", "run", "target_host"):
-                intents.add("OS command injection shell execution")
-            # Local File Inclusion & Traversal heuristics
-            elif p_low in ("page", "file", "doc", "path", "folder", "include", "view", "template", "layout", "load"):
-                intents.add("Local file inclusion directory traversal")
-            # SSRF & Open Redirect heuristics
-            elif p_low in ("url", "dest", "redirect", "redirect_uri", "callback", "webhook", "feed", "link", "domain", "uri"):
-                intents.add("SSRF server side request forgery open redirect")
-            # Search / XSS heuristics
-            elif p_low in ("q", "query", "keyword", "term", "message", "comment", "title", "name", "desc", "msg"):
-                intents.add("Search input injection cross-site scripting SQL injection")
-            # Authentication & Credential heuristics
-            elif p_low in ("email", "login", "username", "password", "token", "auth", "pass", "pwd"):
-                intents.add("Authentication bypass and credential fuzzing")
-
-        return sorted(list(intents))
+        return [f"Input parameter testing for '{param}'" for param in parameters[:15]]
 
     @staticmethod
-    def extract_target_constraints(technologies: Optional[List[str]]) -> Dict[str, Optional[str]]:
+    def extract_target_constraints(technologies: Optional[List[str]]) -> Dict[str, Any]:
         """
-        Deduces target environment constraints (OS, DB dialect, Runtime) from fingerprinting tags.
+        Dynamically extracts target environment constraints (OS, DB dialect, Runtime, and full technology set)
+        from fingerprinting tags. Open-ended and extensible to any future runtime or framework.
         """
-        constraints: Dict[str, Optional[str]] = {"os": None, "db": None, "runtime": None}
+        constraints: Dict[str, Any] = {
+            "os": None,
+            "db": None,
+            "runtime": None,
+            "technologies": set(),
+        }
         if not technologies:
             return constraints
 
         tech_text = " ".join(technologies).lower()
+        for t in technologies:
+            t_low = t.strip().lower()
+            constraints["technologies"].add(t_low)
+            for token in re.findall(r"[a-z0-9_\-\.]+", t_low):
+                constraints["technologies"].add(token)
 
         # OS constraint
         if any(k in tech_text for k in ("linux", "ubuntu", "debian", "centos", "alpine", "redhat", "unix", "posix")):
             constraints["os"] = "linux"
         elif any(k in tech_text for k in ("windows", "iis", "microsoft", "win32", "win64")):
             constraints["os"] = "windows"
+        elif "darwin" in tech_text or "macos" in tech_text:
+            constraints["os"] = "darwin"
+        elif "bsd" in tech_text:
+            constraints["os"] = "bsd"
 
-        # DB dialect constraint
+        # Dynamic DB dialect extraction: captures standard and emerging databases
         if "mysql" in tech_text or "mariadb" in tech_text:
             constraints["db"] = "mysql"
-        elif "postgres" in tech_text:
+        elif "postgres" in tech_text or "postgresql" in tech_text:
             constraints["db"] = "postgres"
         elif "sqlite" in tech_text:
             constraints["db"] = "sqlite"
@@ -325,20 +363,50 @@ class NucleiVectorRAG:
             constraints["db"] = "mssql"
         elif "oracle" in tech_text:
             constraints["db"] = "oracle"
+        elif "mongodb" in tech_text or "mongo" in tech_text:
+            constraints["db"] = "mongodb"
+        elif "redis" in tech_text:
+            constraints["db"] = "redis"
+        elif "cassandra" in tech_text:
+            constraints["db"] = "cassandra"
+        elif "cockroach" in tech_text:
+            constraints["db"] = "cockroachdb"
+        else:
+            # Open-ended discovery: any token ending in 'db' (e.g. surrealdb, couchdb, duckdb)
+            for token in constraints["technologies"]:
+                if token.endswith("db") and len(token) > 2:
+                    constraints["db"] = token
+                    break
 
-        # Runtime constraint
+        # Dynamic Runtime constraint extraction: captures standard and emerging languages
         if "php" in tech_text:
             constraints["runtime"] = "php"
-        elif any(k in tech_text for k in ("node", "express", "angular", "react", "vue")):
+        elif any(k in tech_text for k in ("node", "express", "angular", "react", "vue", "next.js", "nuxt")):
             constraints["runtime"] = "node"
-        elif any(k in tech_text for k in ("java", "spring", "tomcat", "jboss", "weblogic")):
+        elif any(k in tech_text for k in ("java", "spring", "tomcat", "jboss", "weblogic", "jetty", "quarkus")):
             constraints["runtime"] = "java"
-        elif any(k in tech_text for k in ("python", "django", "flask", "fastapi")):
+        elif any(k in tech_text for k in ("python", "django", "flask", "fastapi", "tornado", "aiohttp")):
             constraints["runtime"] = "python"
-        elif any(k in tech_text for k in ("ruby", "rails")):
+        elif any(k in tech_text for k in ("ruby", "rails", "sinatra")):
             constraints["runtime"] = "ruby"
-        elif any(k in tech_text for k in ("asp", "aspx", "dotnet", ".net")):
+        elif any(k in tech_text for k in ("asp", "aspx", "dotnet", ".net", "c#")):
             constraints["runtime"] = "dotnet"
+        elif any(k in tech_text for k in ("golang", "gin", "fiber", "echo")) or " go " in f" {tech_text} ":
+            constraints["runtime"] = "go"
+        elif "rust" in tech_text or "actix" in tech_text or "axum" in tech_text:
+            constraints["runtime"] = "rust"
+        elif "elixir" in tech_text or "phoenix" in tech_text:
+            constraints["runtime"] = "elixir"
+        elif "deno" in tech_text:
+            constraints["runtime"] = "deno"
+        elif "bun" in tech_text:
+            constraints["runtime"] = "bun"
+        else:
+            # Dynamically infer runtime token if an emerging runtime is detected
+            for token in ("zig", "gleam", "mojo", "crystal", "nim", "scala", "clojure", "haskell", "lua", "perl"):
+                if token in constraints["technologies"]:
+                    constraints["runtime"] = token
+                    break
 
         return constraints
 
@@ -346,13 +414,14 @@ class NucleiVectorRAG:
     def filter_and_diversify_templates(
         cls,
         candidates: List[Dict[str, Any]],
-        constraints: Dict[str, Optional[str]],
+        constraints: Dict[str, Any],
         max_per_category: int = 3,
         limit: int = 35,
     ) -> List[Dict[str, Any]]:
         """
-        Applies hard negative constraints (OS, DB dialect, Runtime) and category diversity quotas
-        to eliminate irrelevant router/enterprise CVEs while preserving OAST templates for lab validation.
+        Applies dynamic negative constraints (OS, DB dialect, Runtime) and category diversity quotas
+        to eliminate irrelevant router/enterprise CVEs while preserving OAST and general DAST templates.
+        Uses open-ended technology set comparison rather than static hardcoded limits.
         """
         filtered: List[Dict[str, Any]] = []
         category_counts: Dict[str, int] = {}
@@ -360,52 +429,66 @@ class NucleiVectorRAG:
         t_os = constraints.get("os")
         t_db = constraints.get("db")
         t_runtime = constraints.get("runtime")
+        detected_tech = set(constraints.get("technologies") or ())
+        if t_runtime:
+            detected_tech.add(t_runtime)
+        if t_db:
+            detected_tech.add(t_db)
 
         for c in candidates:
             tags = (c.get("tags") or "").lower()
             fp = (c.get("filepath") or "").lower()
             full_text = f"{tags} {fp}"
+            tag_set = set(t.strip() for t in tags.split(",") if t.strip())
 
-            # Negative OS constraint: Drop Windows binaries/services on Linux targets
+            # Negative OS constraint: Drop Windows-specific templates on Linux targets and vice-versa
             if t_os == "linux":
-                if any(k in full_text for k in ("windows", "powershell", "iis", "mshta", "cmdkey", "pan-os", "paloalto", "sonicwall")):
+                if any(k in full_text for k in ("windows", "powershell", "iis", "mshta", "cmdkey")):
                     continue
             elif t_os == "windows":
-                if any(k in full_text for k in ("linux", "ubuntu", "debian", "bash", "etc/passwd")):
-                    # Keep generic templates, only drop Linux-strict
-                    if "linux-privesc" in full_text:
-                        continue
+                if "linux-privesc" in full_text or any(k in full_text for k in ("ubuntu", "debian", "alpine", "centos", "redhat")):
+                    continue
 
-            # Negative DB dialect constraint: Drop MSSQL / Oracle on MySQL / SQLite targets
+            # Dynamic negative DB dialect constraint: Drop conflicting database dialects
             if t_db in ("mysql", "sqlite", "postgres"):
-                if "mssql" in full_text or "oracle" in full_text:
+                if ("mssql" in full_text or "oracle" in full_text) and t_db not in full_text:
                     continue
             elif t_db == "mssql":
-                if "mysql" in full_text:
+                if "mysql" in full_text and "mssql" not in full_text:
                     continue
 
-            # Negative Runtime constraint: Drop disparate backend engines
-            if t_runtime == "php":
-                if any(k in full_text for k in ("struts", "spring-boot", "weblogic", "coldfusion", "rails", "django")):
-                    continue
-            elif t_runtime == "node":
-                if any(k in full_text for k in ("struts", "php", "weblogic", "coldfusion", "asp", "aspx")):
-                    continue
-            elif t_runtime == "java":
-                if any(k in full_text for k in ("php", "django", "rails", "asp")):
+            # Dynamic Negative Runtime constraint:
+            # If the template explicitly requires another backend runtime that is absent from target
+            if t_runtime:
+                common_runtimes = {"php", "node", "java", "python", "ruby", "dotnet", "go", "rust", "elixir", "deno", "bun"}
+                conflicting = (common_runtimes - {t_runtime}) - detected_tech
+                if (tag_set & conflicting) and t_runtime not in tag_set:
                     continue
 
-            # Category Diversity Quota: Ensure balanced distribution across vulnerability classes
+
+            # Category & Channel Diversity Quota: Derive category dynamically from template tags or path
             cat = "general"
-            for v_cat in ("sqli", "rce", "lfi", "ssrf", "xss", "auth", "exposure", "cve"):
-                if v_cat in full_text:
-                    cat = v_cat
-                    break
+            if c.get("tags"):
+                first_tag = str(c.get("tags")).split(",")[0].strip().lower()
+                if first_tag:
+                    cat = first_tag
+            elif fp:
+                cat = Path(fp).parent.name.lower()
 
-            if category_counts.get(cat, 0) >= max_per_category:
+            channel = "general"
+            if "-query" in fp or "query" in tags:
+                channel = "query"
+            elif "-body" in fp or "body" in tags:
+                channel = "body"
+            elif any(k in fp for k in ("-cookie", "-header")) or any(k in tags for k in ("cookie", "header")):
+                channel = "header"
+
+            cat_key = f"{cat}_{channel}"
+            channel_limit = 1 if channel == "header" else max_per_category
+            if category_counts.get(cat_key, 0) >= channel_limit:
                 continue
 
-            category_counts[cat] = category_counts.get(cat, 0) + 1
+            category_counts[cat_key] = category_counts.get(cat_key, 0) + 1
             filtered.append(c)
 
             if len(filtered) >= limit:
@@ -433,13 +516,15 @@ class NucleiVectorRAG:
         # Dynamic parameter-intent synthesis
         intents = self.synthesize_parameter_intents(parameters)
         intents_str = " | ".join(intents) if intents else "Web application vulnerability testing"
+        cgi_present = any(any(ext in ep.lower() for ext in (".cgi", ".sh", "/cgi-bin/", "/cgi/")) for ep in (endpoints or []))
+        cgi_query = "\nCGI Script Execution & Environment Parameter Handling" if cgi_present else ""
 
-        # De-biased query: concrete tech stack + synthesized vectors (no buzzword gravity)
         clean_query = (
             f"Software and Technology Stack: {tech_str}\n"
             f"Active Network Service Ports: {ports_str}\n"
             f"Input Parameter Attack Vectors: {intents_str}\n"
-            f"Target Endpoints: {endpoints_str}\n"
+            f"Target Endpoints: {endpoints_str}"
+            f"{cgi_query}\n"
             f"Vulnerabilities matching: {tech_str} and {intents_str}"
         )
 
@@ -473,20 +558,6 @@ class NucleiVectorRAG:
 
         return recommended_paths[:limit]
 
-    # Baseline essential DAST fuzzing templates that must always be active if present
-    CORE_DAST_BASELINES = [
-        "sqli/sqli-error-based.yaml",
-        "sqli/time-based-sqli.yaml",
-        "sqli/sqli-error-based-body.yaml",
-        "xss/xss-query.yaml",
-        "xss/xss-body.yaml",
-        "rce/rce-query.yaml",
-        "rce/rce-body-postfix.yaml",
-        "lfi/lfi-query.yaml",
-        "oob-sqli/oob-sql-query.yaml",
-        "redirect/redirect-query.yaml",
-    ]
-
     def recommend_dast_fuzzing_templates(
         self,
         vulnerability_types: Optional[List[str]] = None,
@@ -496,30 +567,14 @@ class NucleiVectorRAG:
         limit: int = 35,
     ) -> List[str]:
         """
-        Specialized DAST recommendation:
-        1. Ensures guaranteed baseline query and body injection templates (SQLi, XSS, RCE, LFI).
-        2. Dynamically derives parameter attack intents (e.g. id -> SQLi, ip -> CMDi, page -> LFI).
-        3. Enriches with semantic vector search hits matching parameters, HTTP methods, and target tech.
-        4. Applies dialect and OS constraint filtering (e.g. dropping MSSQL on MySQL/SQLite targets).
+        AI-Native Dynamic DAST Template Recommendation:
+        Uses pure dense vector retrieval to match Nuclei templates against the live
+        target technology stack, HTTP methods, and parameter names. Zero hardcoded template lists.
         """
         recommended: List[str] = []
 
-        # 1. First: Inject core baseline DAST templates across query and body surfaces
-        dast_root = self.dast_fuzzing_dir
-        if dast_root.exists():
-            for base_rel in self.CORE_DAST_BASELINES:
-                candidate = dast_root / base_rel
-                if candidate.exists():
-                    p_posix = candidate.as_posix()
-                    if p_posix not in recommended:
-                        recommended.append(p_posix)
-
-        # 2. Dynamic parameter-intent mapping
-        param_intents = self.synthesize_parameter_intents(parameter_names)
-        vuln_str = ", ".join(param_intents) if param_intents else (
-            ", ".join(vulnerability_types) if vulnerability_types else "SQL injection, remote code execution, local file inclusion, cross-site scripting, SSRF"
-        )
-        params_str = ", ".join(parameter_names[:15]) if parameter_names else "generic inputs"
+        vuln_str = ", ".join(vulnerability_types) if vulnerability_types else "parameter fuzzing, injection, state tampering, access control"
+        params_str = ", ".join(parameter_names[:15]) if parameter_names else "dynamic inputs"
         methods_str = ", ".join(http_methods) if http_methods else "GET, POST"
         tech_str = ", ".join(technologies) if technologies else "Web Application"
 
@@ -532,23 +587,54 @@ class NucleiVectorRAG:
             f"Objective: Dynamic request body and query fuzzing payloads matching {tech_str}."
         )
 
-        semantic_hits = self.query_semantic(query, top_k=max(60, limit * 3))
+        effective_limit = max(limit, 45)
+        semantic_hits = self.query_semantic(query, top_k=max(80, effective_limit * 3))
 
-        # 3. Filter semantic hits using OS/DB/Runtime constraints
+        # Filter semantic hits using OS/DB/Runtime constraints
         constraints = self.extract_target_constraints(technologies)
-        filtered_hits = self.filter_and_diversify_templates(semantic_hits, constraints, max_per_category=3, limit=limit)
+        filtered_hits = self.filter_and_diversify_templates(semantic_hits, constraints, max_per_category=2, limit=effective_limit)
 
         for hit in filtered_hits:
             fp = hit.get("filepath", "")
-            tags = hit.get("tags", "")
-            if "dast" in fp.lower() or "fuzzing" in tags.lower():
+            if fp:
                 p = Path(fp)
                 if p.exists():
                     clean = p.as_posix()
                     if clean not in recommended:
                         recommended.append(clean)
-            if len(recommended) >= max(limit, len(self.CORE_DAST_BASELINES) + 15):
+            if len(recommended) >= effective_limit:
                 break
+
+        # Channel & Archetype Guarantee: Dynamically discover and prioritize all offensive DAST templates
+        # from skills/, custom_templates/, and local DAST repositories rather than limiting to 4 static items.
+        search_dirs = [
+            Path("skills"),
+            Path("custom_templates"),
+            self.dast_fuzzing_dir,
+            self.dast_templates_dir,
+            self.templates_dir / "dast",
+        ]
+        
+        discovered_templates: List[str] = []
+        for sdir in search_dirs:
+            if sdir and sdir.exists():
+                for ypath in sdir.glob("*.yaml"):
+                    discovered_templates.append(ypath.as_posix())
+                for ypath in sdir.glob("*/*.yaml"):
+                    discovered_templates.append(ypath.as_posix())
+
+        # Prioritize discovered offensive templates that match requested vulnerability types or parameters
+        for dt in discovered_templates:
+            clean_dt = Path(dt).as_posix()
+            if clean_dt not in recommended:
+                # If vulnerability types specified, check relevance; otherwise include as core offensive capability
+                dt_name = Path(clean_dt).name.lower()
+                dt_parent = Path(clean_dt).parent.name.lower()
+                if not vulnerability_types or any(v.lower() in dt_name or v.lower() in dt_parent for v in vulnerability_types):
+                    recommended.insert(0, clean_dt)
+                else:
+                    recommended.append(clean_dt)
+
         return recommended
 
 

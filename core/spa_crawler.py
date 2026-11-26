@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import os
 import re
 import urllib.parse
 import urllib.request
@@ -78,12 +79,19 @@ class SPACrawler:
         max_interactions: int = 20,
         headers: Optional[Dict[str, str]] = None,
         credentials: Optional[Dict[str, str]] = None,
+        proxy: Optional[str] = None,
     ):
         self.base_url = base_url.rstrip("/")
         self.timeout_seconds = timeout_seconds
         self.max_interactions = max_interactions
         self.headers = dict(headers or {})
         self.credentials = credentials or {}
+        from config import config
+        self.proxy = proxy or getattr(config, "proxy", None) or os.environ.get("HTTP_PROXY") or os.environ.get("ALL_PROXY")
+        if self.proxy:
+            self.proxy = self.proxy.strip()
+            if not (self.proxy.startswith("http://") or self.proxy.startswith("https://") or self.proxy.startswith("socks5://")):
+                self.proxy = f"http://{self.proxy}"
 
         # Auto-inject HTTP Basic Authorization header if credentials provided and header missing
         if self.credentials:
@@ -136,10 +144,20 @@ class SPACrawler:
         logger.info(f"[SPACrawler] Exported {new_count} dynamic transactions to {p}")
         return new_count
 
-    async def crawl_async(self) -> SPACrawlResult:
+    async def crawl_spa(self) -> SPACrawlResult:
+        """Alias for crawl_async for seamless caller compatibility."""
+        return await self.crawl_async()
+
+    async def crawl_async(
+        self,
+        existing_page: Optional[Any] = None,
+        existing_context: Optional[Any] = None,
+    ) -> SPACrawlResult:
         """
         Execute deep headless browser DOM interaction, multi-frame traversal,
         network interception, and sourcemap extraction.
+        Supports reusing an existing persistent Playwright Page and BrowserContext
+        to preserve authentication state, cookies, and tokens.
         """
         import time
         result = SPACrawlResult(base_url=self.base_url)
@@ -147,238 +165,78 @@ class SPACrawler:
         seen_api_urls: Set[str] = set()
         pending_tx: Dict[str, Dict[str, Any]] = {}
 
-        # Check if Playwright is usable
+        # 1. If an active persistent context/page is provided, reuse it directly
+        if existing_page and existing_context:
+            try:
+                await self._crawl_page_impl(
+                    page=existing_page,
+                    context=existing_context,
+                    result=result,
+                    seen_routes=seen_routes,
+                    seen_api_urls=seen_api_urls,
+                    pending_tx=pending_tx,
+                )
+                result.discovered_routes = sorted(list(seen_routes))
+                return result
+            except Exception as p_err:
+                logger.warning(f"[SPACrawler] Persistent context crawl error: {p_err}")
+                result.error = str(p_err)
+                result.discovered_routes = sorted(list(seen_routes))
+                return result
+
+        # 2. Standalone execution: Check if Stealth Browser / Playwright is usable
         try:
-            from playwright.async_api import async_playwright
+            from core.stealth_browser import (
+                async_playwright,
+                get_stealth_browser_args,
+                get_stealth_context_options,
+                inject_stealth_scripts,
+            )
+            if async_playwright is None:
+                raise ImportError("No browser driver available")
         except ImportError:
-            logger.warning("[SPACrawler] Playwright not installed in environment, invoking HTTP fallback.")
+            logger.warning("[SPACrawler] Playwright/Patchright not installed in environment, invoking HTTP fallback.")
             return await self._fallback_http_crawl(result)
 
         try:
             async with async_playwright() as p:
-                browser = await p.chromium.launch(
-                    headless=True,
-                    args=[
-                        "--ignore-certificate-errors",
-                        "--ignore-certificate-errors-spki-list",
-                        "--ignore-ssl-errors",
-                        "--disable-web-security",
-                        "--allow-running-insecure-content",
-                        "--allow-insecure-localhost",
-                        "--no-sandbox",
-                        "--disable-setuid-sandbox",
-                        "--disable-blink-features=AutomationControlled",
-                    ],
-                )
+                launch_args = get_stealth_browser_args(proxy_url=self.proxy)
+                launch_kwargs = {
+                    "headless": True,
+                    "args": launch_args,
+                }
+                if self.proxy:
+                    launch_kwargs["proxy"] = {"server": self.proxy}
+                browser = await p.chromium.launch(**launch_kwargs)
 
                 http_creds = None
                 if self.credentials:
                     u = self.credentials.get("username") or self.credentials.get("user")
-                    p = self.credentials.get("password") or self.credentials.get("pass")
-                    if u and p:
-                        http_creds = {"username": u, "password": p}
+                    p_pwd = self.credentials.get("password") or self.credentials.get("pass")
+                    if u and p_pwd:
+                        http_creds = {"username": u, "password": p_pwd}
 
-                context = await browser.new_context(
-                    ignore_https_errors=True,
-                    bypass_csp=True,
-                    http_credentials=http_creds,
-                    user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-                    extra_http_headers=self.headers,
-                )
-
-                page = await context.new_page()
-
-                # CDP-Level Request Guard (inspired by AKCA's request_guard.go)
-                # Blocks out-of-scope network traffic at the browser route level before wire transmission
-                target_host = urllib.parse.urlparse(self.origin).netloc.lower()
-
-                async def route_guard(route):
-                    req_u = route.request.url
-                    if req_u.startswith("data:") or req_u.startswith("blob:"):
-                        await route.continue_()
-                        return
-                    req_host = urllib.parse.urlparse(req_u).netloc.lower()
-                    if req_host and req_host != target_host:
-                        await route.abort("blockedbyclient")
-                        return
-                    await route.continue_()
-
-                await page.route("**/*", route_guard)
-
-                # 1. Full HTTP Transaction Interception for Katana JSONL DAST stream
-                async def on_request(request):
-                    req_url = request.url
-                    # Skip static images, fonts, stylesheets
-                    u_path = urllib.parse.urlparse(req_url).path.lower()
-                    if any(u_path.endswith(ext) for ext in self.STATIC_EXTS):
-                        return
-
-                    # Record transaction structure
-                    req_data = {
-                        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                        "request": {
-                            "method": request.method,
-                            "endpoint": req_url,
-                            "headers": dict(request.headers),
-                            "body": request.post_data or "",
-                        },
-                        "response": {
-                            "status_code": 200,
-                        },
+                ctx_options = get_stealth_context_options(
+                    proxy_url=self.proxy,
+                    extra_options={
+                        "http_credentials": http_creds,
+                        "extra_http_headers": self.headers,
                     }
-                    pending_tx[req_url] = req_data
-
-                    # Filter for REST / API endpoints or in-scope subpaths
-                    if req_url.startswith(self.origin) or any(
-                        ind in req_url.lower() for ind in ("/api/", "/rest/", "/v1/", "/v2/", "/graphql", "/users/", "/auth/")
-                    ):
-                        if req_url not in seen_api_urls:
-                            seen_api_urls.add(req_url)
-                            result.api_endpoints.append({
-                                "url": req_url,
-                                "method": request.method,
-                                "resource_type": request.resource_type,
-                                "source": "network_intercept",
-                            })
-                            if req_url.startswith(self.origin):
-                                seen_routes.add(req_url)
-
-                async def on_response(response):
-                    r_url = response.url
-                    if r_url in pending_tx:
-                        tx = pending_tx.pop(r_url)
-                        tx["response"]["status_code"] = response.status
-                        result.captured_transactions.append(tx)
-
-                page.on("request", on_request)
-                page.on("response", on_response)
-
-                page.on("dialog", lambda dialog: asyncio.create_task(dialog.dismiss()))
-
-                # Track SPA hash/route navigation
-                def on_frame_navigated(frame):
-                    if frame == page.main_frame:
-                        f_url = frame.url
-                        if f_url and f_url.startswith(self.origin):
-                            seen_routes.add(f_url)
-
-                page.on("framenavigated", on_frame_navigated)
-
-                # 2. Direct Navigation to Base URL
-                try:
-                    await page.goto(self.base_url, timeout=self.timeout_seconds * 1000, wait_until="domcontentloaded")
-                except Exception as nav_err:
-                    logger.debug(f"[SPACrawler] Navigation to {self.base_url} hit: {nav_err}")
-
-                # Wait for initial SPA scripts / frames to settle
-                await page.wait_for_timeout(2000)
-
-                # Check if session cookies were established on initial visit (e.g. JSESSIONID, PHPSESSID)
-                # If fresh cookies were created and page has sparse links or a splash/start form,
-                # reload once so the server renders the full established session state.
-                initial_cookies = await context.cookies()
-                if initial_cookies:
-                    link_count = await page.eval_on_selector_all("a[href]", "els => els.length")
-                    has_start_form = await page.query_selector("input[value*='Start' i], input[name*='start' i], form[action*='attack']")
-                    if link_count < 10 or has_start_form:
-                        try:
-                            await page.goto(self.base_url, timeout=self.timeout_seconds * 1000, wait_until="domcontentloaded")
-                            await page.wait_for_timeout(1500)
-                        except Exception:
-                            pass
-
-                result.page_title = await page.title()
-                if page.url and page.url.startswith(self.origin):
-                    seen_routes.add(page.url)
-
-                # 3. Dismiss Popups, Banners, and Overlays
-                for selector in self.DISMISS_SELECTORS:
-                    try:
-                        dismiss_btn = await page.query_selector(selector)
-                        if dismiss_btn and await dismiss_btn.is_visible():
-                            await dismiss_btn.click(timeout=1500)
-                            result.modals_dismissed += 1
-                            await page.wait_for_timeout(500)
-                    except Exception:
-                        pass
-
-                # 3b. Expand Navigation Drawers & Menus to reveal hidden router links
-                for nav_sel in self.NAV_EXPAND_SELECTORS:
-                    try:
-                        nav_btn = await page.query_selector(nav_sel)
-                        if nav_btn and await nav_btn.is_visible():
-                            await nav_btn.click(timeout=1500)
-                            await page.wait_for_timeout(500)
-                    except Exception:
-                        pass
-
-                # 4. Multi-Frame Inspection: Extract links, forms, and inline scripts across all frames/iframes
-                all_script_srcs: List[str] = []
-                await self._extract_frame_artifacts(page, seen_routes, seen_api_urls, result, all_script_srcs)
-
-                # 5. Synthetic Form Fill for search / query inputs to trigger dynamic requests
-                try:
-                    search_inputs = await page.query_selector_all(
-                        "input[type='search'], input[name*='search'], input[placeholder*='Search' i], input[aria-label*='Search' i]"
-                    )
-                    for s_input in search_inputs[:2]:
-                        if await s_input.is_visible():
-                            await s_input.fill("test")
-                            await s_input.press("Enter")
-                            await page.wait_for_timeout(1000)
-                except Exception as search_err:
-                    logger.debug(f"[SPACrawler] Search input interaction notice: {search_err}")
-
-                # 6. Deep DOM Button & Submit Interaction (Trigger client-side routes, splash screens & modals)
-                interactive_buttons = await page.query_selector_all(
-                    "button:not([disabled]), [role='button']:not([disabled]), mat-button, a[mat-list-item], [role='menuitem'], input[type='submit']:not([disabled]), input[type='button']:not([disabled])"
                 )
+                context = await browser.new_context(**ctx_options)
+                page = await context.new_page()
+                await inject_stealth_scripts(page)
 
-                interactions_done = 0
-                for btn in interactive_buttons:
-                    if interactions_done >= self.max_interactions:
-                        break
-                    try:
-                        if not await btn.is_visible():
-                            continue
-
-                        btn_text = (await btn.inner_text() if hasattr(btn, "inner_text") else "").strip().lower()
-                        btn_val = (await btn.get_attribute("value") or "").strip().lower()
-                        btn_aria = (await btn.get_attribute("aria-label") or "").strip().lower()
-
-                        combined_desc = f"{btn_text} {btn_val} {btn_aria}"
-
-                        # Skip dangerous destructive buttons
-                        if any(danger in combined_desc for danger in self.DANGEROUS_ACTIONS):
-                            continue
-
-                        try:
-                            await btn.click(force=True, timeout=2000)
-                        except Exception:
-                            await btn.evaluate("el => el.click()")
-
-                        interactions_done += 1
-                        result.buttons_interacted += 1
-
-                        try:
-                            await page.wait_for_load_state("domcontentloaded", timeout=3000)
-                        except Exception:
-                            await page.wait_for_timeout(1000)
-
-                        curr_url = page.url
-                        if curr_url and curr_url.startswith(self.origin):
-                            seen_routes.add(curr_url)
-                    except Exception:
-                        continue
-
-                # If buttons or inputs were clicked, re-extract artifacts from newly rendered DOM/frames
-                if interactions_done > 0:
-                    await self._extract_frame_artifacts(page, seen_routes, seen_api_urls, result, all_script_srcs)
+                await self._crawl_page_impl(
+                    page=page,
+                    context=context,
+                    result=result,
+                    seen_routes=seen_routes,
+                    seen_api_urls=seen_api_urls,
+                    pending_tx=pending_tx,
+                )
 
                 await browser.close()
-
-                # 7. JavaScript Source Map (.map) & Route Mining
-                await self._mine_scripts_and_sourcemaps(all_script_srcs, result, seen_routes, seen_api_urls)
 
         except Exception as crawl_err:
             logger.warning(f"[SPACrawler] Playwright crawl error for {self.base_url}: {crawl_err}")
@@ -387,6 +245,216 @@ class SPACrawler:
 
         result.discovered_routes = sorted(list(seen_routes))
         return result
+
+    async def _crawl_page_impl(
+        self,
+        page: Any,
+        context: Any,
+        result: SPACrawlResult,
+        seen_routes: Set[str],
+        seen_api_urls: Set[str],
+        pending_tx: Dict[str, Dict[str, Any]],
+    ) -> None:
+        """Internal worker executing DOM exploration, interaction, and network capture on a page."""
+        import time
+
+        # CDP-Level Request Guard (inspired by AKCA's request_guard.go)
+        # Blocks out-of-scope network traffic at the browser route level before wire transmission
+        target_host = urllib.parse.urlparse(self.origin).netloc.lower()
+
+        async def route_guard(route):
+            req_u = route.request.url
+            if req_u.startswith("data:") or req_u.startswith("blob:"):
+                await route.continue_()
+                return
+            req_host = urllib.parse.urlparse(req_u).netloc.lower()
+            if req_host and req_host != target_host:
+                await route.abort("blockedbyclient")
+                return
+            await route.continue_()
+
+        await page.route("**/*", route_guard)
+
+        # 1. Full HTTP Transaction Interception for Katana JSONL DAST stream
+        async def on_request(request):
+            req_url = request.url
+            # Skip static images, fonts, stylesheets
+            u_path = urllib.parse.urlparse(req_url).path.lower()
+            if any(u_path.endswith(ext) for ext in self.STATIC_EXTS):
+                return
+
+            # Record transaction structure
+            req_data = {
+                "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "request": {
+                    "method": request.method,
+                    "endpoint": req_url,
+                    "headers": dict(request.headers),
+                    "body": request.post_data or "",
+                },
+                "response": {
+                    "status_code": 200,
+                },
+            }
+            pending_tx[req_url] = req_data
+
+            # Filter for REST / API endpoints or in-scope subpaths
+            is_static_script = any(u_path.endswith(ext) for ext in (".js", ".css", ".map", ".html", ".htm"))
+            is_xhr_or_fetch = request.resource_type in ("xhr", "fetch")
+            is_api_path = any(
+                ind in req_url.lower() for ind in (
+                    "/api/", "/rest/", "/v1/", "/v2/", "/v3/", "/graphql", "/users/", "/auth/",
+                    "/identity/", "/workshop/", "/community/", "/chatbot/", "/scanner/", "json", "xml"
+                )
+            )
+            if (is_xhr_or_fetch or is_api_path or request.method in ("POST", "PUT", "DELETE", "PATCH")) and not is_static_script:
+                if req_url not in seen_api_urls:
+                    seen_api_urls.add(req_url)
+                    result.api_endpoints.append({
+                        "url": req_url,
+                        "method": request.method,
+                        "resource_type": request.resource_type,
+                        "source": "network_intercept",
+                    })
+                    if req_url.startswith(self.origin):
+                        seen_routes.add(req_url)
+            elif req_url.startswith(self.origin):
+                seen_routes.add(req_url)
+
+        async def on_response(response):
+            r_url = response.url
+            if r_url in pending_tx:
+                tx = pending_tx.pop(r_url)
+                tx["response"]["status_code"] = response.status
+                result.captured_transactions.append(tx)
+
+        page.on("request", on_request)
+        page.on("response", on_response)
+
+        page.on("dialog", lambda dialog: asyncio.create_task(dialog.dismiss()))
+
+        # Track SPA hash/route navigation
+        def on_frame_navigated(frame):
+            if frame == page.main_frame:
+                f_url = frame.url
+                if f_url and f_url.startswith(self.origin):
+                    seen_routes.add(f_url)
+
+        page.on("framenavigated", on_frame_navigated)
+
+        # 2. Direct Navigation to Base URL
+        try:
+            await page.goto(self.base_url, timeout=self.timeout_seconds * 1000, wait_until="domcontentloaded")
+        except Exception as nav_err:
+            logger.debug(f"[SPACrawler] Navigation to {self.base_url} hit: {nav_err}")
+
+        # Wait for initial SPA scripts / frames to settle
+        await page.wait_for_timeout(2000)
+
+        # Check if session cookies were established on initial visit (e.g. JSESSIONID, PHPSESSID)
+        # If fresh cookies were created and page has sparse links or a splash/start form,
+        # reload once so the server renders the full established session state.
+        initial_cookies = await context.cookies()
+        if initial_cookies:
+            link_count = await page.eval_on_selector_all("a[href]", "els => els.length")
+            has_start_form = await page.query_selector("input[value*='Start' i], input[name*='start' i], form[action*='attack']")
+            if link_count < 10 or has_start_form:
+                try:
+                    await page.goto(self.base_url, timeout=self.timeout_seconds * 1000, wait_until="domcontentloaded")
+                    await page.wait_for_timeout(1500)
+                except Exception:
+                    pass
+
+        result.page_title = await page.title()
+        if page.url and page.url.startswith(self.origin):
+            seen_routes.add(page.url)
+
+        # 3. Dismiss Popups, Banners, and Overlays
+        for selector in self.DISMISS_SELECTORS:
+            try:
+                dismiss_btn = await page.query_selector(selector)
+                if dismiss_btn and await dismiss_btn.is_visible():
+                    await dismiss_btn.click(timeout=1500)
+                    result.modals_dismissed += 1
+                    await page.wait_for_timeout(500)
+            except Exception:
+                pass
+
+        # 3b. Expand Navigation Drawers & Menus to reveal hidden router links
+        for nav_sel in self.NAV_EXPAND_SELECTORS:
+            try:
+                nav_btn = await page.query_selector(nav_sel)
+                if nav_btn and await nav_btn.is_visible():
+                    await nav_btn.click(timeout=1500)
+                    await page.wait_for_timeout(500)
+            except Exception:
+                pass
+
+        # 4. Multi-Frame Inspection: Extract links, forms, and inline scripts across all frames/iframes
+        all_script_srcs: List[str] = []
+        await self._extract_frame_artifacts(page, seen_routes, seen_api_urls, result, all_script_srcs)
+
+        # 5. Synthetic Form Fill for search / query inputs to trigger dynamic requests
+        try:
+            search_inputs = await page.query_selector_all(
+                "input[type='search'], input[name*='search'], input[placeholder*='Search' i], input[aria-label*='Search' i]"
+            )
+            for s_input in search_inputs[:2]:
+                if await s_input.is_visible():
+                    await s_input.fill("test")
+                    await s_input.press("Enter")
+                    await page.wait_for_timeout(1000)
+        except Exception as search_err:
+            logger.debug(f"[SPACrawler] Search input interaction notice: {search_err}")
+
+        # 6. Deep DOM Button & Submit Interaction (Trigger client-side routes, splash screens & modals)
+        interactive_buttons = await page.query_selector_all(
+            "button:not([disabled]), [role='button']:not([disabled]), mat-button, a[mat-list-item], [role='menuitem'], input[type='submit']:not([disabled]), input[type='button']:not([disabled])"
+        )
+
+        interactions_done = 0
+        for btn in interactive_buttons:
+            if interactions_done >= self.max_interactions:
+                break
+            try:
+                if not await btn.is_visible():
+                    continue
+
+                btn_text = (await btn.inner_text() if hasattr(btn, "inner_text") else "").strip().lower()
+                btn_val = (await btn.get_attribute("value") or "").strip().lower()
+                btn_aria = (await btn.get_attribute("aria-label") or "").strip().lower()
+
+                combined_desc = f"{btn_text} {btn_val} {btn_aria}"
+
+                # Skip dangerous destructive buttons
+                if any(danger in combined_desc for danger in self.DANGEROUS_ACTIONS):
+                    continue
+
+                try:
+                    await btn.click(force=True, timeout=2000)
+                except Exception:
+                    await btn.evaluate("el => el.click()")
+
+                interactions_done += 1
+                result.buttons_interacted += 1
+
+                try:
+                    await page.wait_for_load_state("domcontentloaded", timeout=3000)
+                except Exception:
+                    await page.wait_for_timeout(1000)
+
+                curr_url = page.url
+                if curr_url and curr_url.startswith(self.origin):
+                    seen_routes.add(curr_url)
+            except Exception:
+                continue
+
+        # If buttons or inputs were clicked, re-extract artifacts from newly rendered DOM/frames
+        if interactions_done > 0:
+            await self._extract_frame_artifacts(page, seen_routes, seen_api_urls, result, all_script_srcs)
+
+        # 7. JavaScript Source Map (.map) & Route Mining
+        await self._mine_scripts_and_sourcemaps(all_script_srcs, result, seen_routes, seen_api_urls)
 
     async def _extract_frame_artifacts(
         self,
@@ -406,9 +474,9 @@ class SPACrawler:
             # Extract anchor links, SPA routing attributes, and subframes
             try:
                 dom_links = await frame.eval_on_selector_all(
-                    "a[href], a[routerlink], [ng-reflect-router-link], [data-route], frame[src], iframe[src]",
+                    "a[href], a[routerlink], a[to], [ng-reflect-router-link], [data-route], [data-to], [data-navigate], [data-href], [data-url], frame[src], iframe[src]",
                     """elements => elements.map(el => {
-                        return el.href || el.src || el.getAttribute('routerlink') || el.getAttribute('ng-reflect-router-link') || el.getAttribute('data-route') || '';
+                        return el.href || el.src || el.getAttribute('routerlink') || el.getAttribute('to') || el.getAttribute('ng-reflect-router-link') || el.getAttribute('data-route') || el.getAttribute('data-to') || el.getAttribute('data-navigate') || el.getAttribute('data-href') || el.getAttribute('data-url') || '';
                     }).filter(Boolean)"""
                 )
                 for l in dom_links:
@@ -533,7 +601,7 @@ class SPACrawler:
 
         # 3. Dynamic function navigation calls (e.g. d.add(..., 'attack?Screen=...'), window.location = '...', fetch('...'))
         nav_calls = re.findall(
-            r"\b(?:location\.href|window\.open|d\.add|addNode|navigate|get|post)\s*\([^)]*?['\"]([^'\"<>\s]+)['\"]",
+            r"\b(?:location\.href|window\.open|d\.add|addNode|navigate|get|post|fetch|doGetAjaxCall|doPostAjaxCall|axios(?:\.[a-z]+)?|\$\.(?:ajax|get|post))\s*\([^)]*?['\"]([^'\"<>\s]+)['\"]",
             text,
         )
         for r in nav_calls:
@@ -634,13 +702,15 @@ class SPACrawler:
                 logger.debug(f"[SPACrawler] Script analysis error on {s_url}: {e}")
 
     def _http_get_text(self, url: str, timeout: int = 5) -> str:
-        """Synchronous HTTP GET with headers."""
+        """Synchronous HTTP GET with headers and SSL verification bypass for lab targets."""
         try:
+            import ssl
+            ctx = ssl._create_unverified_context()
             req = urllib.request.Request(
                 url,
                 headers={"User-Agent": "Mozilla/5.0", **self.headers}
             )
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
                 if resp.status == 200:
                     return resp.read().decode("utf-8", errors="ignore")
         except Exception:
@@ -682,6 +752,13 @@ class SPACrawler:
         # Handle SPA hash route edge cases: e.g. base_url + "#/route"
         if raw_path.startswith("#/"):
             resolved = f"{self.origin}/{raw_path.lstrip('/')}"
+        elif "#/" in resolved:
+            # If resolved URL has a hash fragment but path has a transient subroute (e.g. /about#/login or /chatbot#/contact)
+            # resolve back to canonical application base path
+            p_res = urllib.parse.urlparse(resolved)
+            if p_res.fragment.startswith("/"):
+                base_p = urllib.parse.urlparse(self.base_url).path.rstrip("/")
+                resolved = f"{p_res.scheme}://{p_res.netloc}{base_p}/#{p_res.fragment}"
 
         # Scope verification: strictly ensure resolved URL belongs to the target origin
         if resolved.startswith(self.origin):

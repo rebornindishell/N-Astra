@@ -146,6 +146,16 @@ def discover_live_urls_raw(
 
             url = data.get("url") or data.get("location") or f"https://{hostname}"
             scheme = "https" if url.startswith("https") else "http"
+            status_code = data.get("status_code")
+            loc_val = data.get("location") or ""
+
+            # ORACLE GATE: Drop assets that returned a 404 or redirected to a 404/error page
+            from core.redirect_resolver import RedirectResolver
+            if status_code == 404:
+                continue
+            if status_code in (301, 302, 303, 307, 308) and RedirectResolver.is_location_404_indicator(loc_val):
+                logger.debug(f"[HTTPX Filter] Discarded asset redirecting to 404/error: {url} -> {loc_val}")
+                continue
             
             ip_val = data.get("host_ip") or data.get("ip") or ""
             ips = [ip_val] if ip_val else []
@@ -175,70 +185,80 @@ def discover_live_urls_raw(
             logger.warning(f"Failed to parse httpx JSON line: {exc}")
             continue
 
-    # Fallback to Python standard prober if httpx yielded 0 assets
+    # Fallback to Python prober via httpx with connection pooling if httpx CLI yielded 0 assets
     if not assets and subdomains:
-        logger.info("httpx yielded 0 live assets, executing Python fallback prober...")
-        import urllib.request
-        import ssl
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
+        logger.info("httpx CLI yielded 0 live assets, executing Python fallback prober...")
+        import httpx
 
-        handlers = [urllib.request.HTTPSHandler(context=ctx)]
+        p_clean = None
         if effective_proxy:
             p_clean = effective_proxy if effective_proxy.startswith("http") else f"http://{effective_proxy}"
-            handlers.append(urllib.request.ProxyHandler({"http": p_clean, "https": p_clean}))
-        opener = urllib.request.build_opener(*handlers)
 
-        for host in subdomains[:50]:
-            for scheme in ("https", "http"):
-                target_url = f"{scheme}://{host}"
-                try:
-                    req = urllib.request.Request(target_url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
-                    with opener.open(req, timeout=5) as resp:
-                        body_bytes = resp.read(20480)
-                        body_str = body_bytes.decode("utf-8", errors="replace")
-                        if "Burp Suite" in body_str:
+        client_kwargs = {
+            "verify": False,
+            "timeout": httpx.Timeout(5.0, connect=3.0),
+            "follow_redirects": True,
+            "headers": {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"},
+        }
+        if p_clean:
+            client_kwargs["proxy"] = p_clean
+
+        try:
+            with httpx.Client(**client_kwargs) as client:
+                for host in subdomains[:50]:
+                    for scheme in ("https", "http"):
+                        target_url = f"{scheme}://{host}"
+                        try:
+                            resp = client.get(target_url)
+                            if resp.status_code == 404:
+                                continue
+                            if resp.history and resp.status_code in (404, 502, 503):
+                                continue
+                            body_str = resp.text[:20480]
+                            if "Burp Suite" in body_str:
+                                continue
+
+                            title_match = re.search(r"<title>(.*?)</title>", body_str, re.IGNORECASE | re.DOTALL)
+                            extracted_title = title_match.group(1).strip() if title_match else None
+                            headers_dict = {k.lower(): str(v) for k, v in resp.headers.items()}
+                            detected_techs = _detect_in_memory_technologies(headers_dict, body_str)
+
+                            asset = Asset(
+                                asset_id=f"asset_{root_domain}_{host}",
+                                root_domain=root_domain,
+                                hostname=host,
+                                urls=[str(resp.url)],
+                                scheme=scheme,
+                                status_code=resp.status_code,
+                                title=extracted_title,
+                                webserver=resp.headers.get("server"),
+                                content_type=resp.headers.get("content-type"),
+                                technologies=detected_techs,
+                                sources=["python_prober"],
+                            )
+                            assets.append(asset)
+                            break
+                        except httpx.HTTPStatusError as he:
+                            resp = he.response
+                            headers_dict = {k.lower(): str(v) for k, v in resp.headers.items()}
+                            detected_techs = _detect_in_memory_technologies(headers_dict, "")
+                            asset = Asset(
+                                asset_id=f"asset_{root_domain}_{host}",
+                                root_domain=root_domain,
+                                hostname=host,
+                                urls=[target_url],
+                                scheme=scheme,
+                                status_code=resp.status_code,
+                                webserver=resp.headers.get("server"),
+                                technologies=detected_techs,
+                                sources=["python_prober"],
+                            )
+                            assets.append(asset)
+                            break
+                        except Exception:
                             continue
-
-                        title_match = re.search(r"<title>(.*?)</title>", body_str, re.IGNORECASE | re.DOTALL)
-                        extracted_title = title_match.group(1).strip() if title_match else None
-                        headers_dict = dict(resp.headers)
-                        detected_techs = _detect_in_memory_technologies(headers_dict, body_str)
-
-                        asset = Asset(
-                            asset_id=f"asset_{root_domain}_{host}",
-                            root_domain=root_domain,
-                            hostname=host,
-                            urls=[target_url],
-                            scheme=scheme,
-                            status_code=resp.status,
-                            title=extracted_title,
-                            webserver=resp.headers.get("Server"),
-                            content_type=resp.headers.get("Content-Type"),
-                            technologies=detected_techs,
-                            sources=["python_prober"],
-                        )
-                        assets.append(asset)
-                        break
-                except urllib.error.HTTPError as exc:
-                    headers_dict = dict(exc.headers) if hasattr(exc, "headers") else {}
-                    detected_techs = _detect_in_memory_technologies(headers_dict, "")
-                    asset = Asset(
-                        asset_id=f"asset_{root_domain}_{host}",
-                        root_domain=root_domain,
-                        hostname=host,
-                        urls=[target_url],
-                        scheme=scheme,
-                        status_code=exc.code,
-                        webserver=exc.headers.get("Server") if hasattr(exc, "headers") else None,
-                        technologies=detected_techs,
-                        sources=["python_prober"],
-                    )
-                    assets.append(asset)
-                    break
-                except Exception:
-                    continue
+        except Exception as e:
+            logger.debug(f"[http_tools] Python prober notice: {e}")
 
     logger.info(f"Probed {len(subdomains)} subdomains and found {len(assets)} live HTTP assets")
 
@@ -300,36 +320,13 @@ def merge_cookie_headers(base_cookie_str: str, override_cookie_str: str) -> str:
 
 def merge_authenticated_cookies(caller_cookie_str: str, server_cookie_str: str) -> str:
     """
-    Intelligently merges caller-supplied cookies with fresh server session cookies.
-    1. Server's fresh session tokens (e.g. PHPSESSID, JSESSIONID, session, token) take precedence over stale caller tokens.
-    2. Caller's explicitly configured preference cookies (e.g. security=low, security_level=0, role, user) take precedence over server defaults.
+    Target-agnostic RFC 6265 cookie merging for authenticated testing.
+    Combines server-issued state cookies (e.g. CSRF tokens, load balancer cookies)
+    with authoritative caller-supplied session credentials.
+    The caller's explicit authenticated session and configuration cookies
+    take authoritative precedence over default/unauthenticated server cookies.
     """
-    SESSION_TOKEN_NAMES = {
-        "phpsessid", "jsessionid", "aspsessionid", "asp.net_sessionid",
-        "session", "session_id", "sessionid", "sid", "connect.sid",
-        "token", "access_token", "jwt", "auth_token", "csrf_token", "_csrf",
-    }
-    caller_jar: Dict[str, str] = {}
-    if caller_cookie_str:
-        for part in caller_cookie_str.split(";"):
-            if "=" in part:
-                k, v = part.split("=", 1)
-                caller_jar[k.strip()] = v.strip()
-
-    server_jar: Dict[str, str] = {}
-    if server_cookie_str:
-        for part in server_cookie_str.split(";"):
-            if "=" in part:
-                k, v = part.split("=", 1)
-                server_jar[k.strip()] = v.strip()
-
-    merged = dict(server_jar)
-    for k, v in caller_jar.items():
-        if k.lower() in SESSION_TOKEN_NAMES and k in server_jar:
-            continue
-        merged[k] = v
-
-    return "; ".join(f"{k}={v}" for k, v in merged.items())
+    return merge_cookie_headers(base_cookie_str=server_cookie_str, override_cookie_str=caller_cookie_str)
 
 
 def extract_line_bounded_credentials(text: str) -> Optional[Dict[str, str]]:

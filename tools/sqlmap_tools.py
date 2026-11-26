@@ -1,4 +1,5 @@
 import logging
+import os
 import re
 import subprocess
 import sys
@@ -16,10 +17,14 @@ def run_sqlmap_smart_verification(
     timeout: int = 120,
     max_targets: int = 35,
     allowed_host: Optional[str] = None,
+    tamper: Optional[str] = None,
+    dbms: Optional[str] = None,
+    proxy: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """
     Run SQLMap in non-destructive verification mode (--batch --level=2 --risk=1).
     Extracts deterministic proof of SQL injection (DBMS type, banner, and injection vector).
+    Supports adaptive tamper script injection and DBMS target hints.
     """
     sqlmap_bin = config.sqlmap_path
     if not sqlmap_bin or not Path(sqlmap_bin).exists():
@@ -49,7 +54,7 @@ def run_sqlmap_smart_verification(
     param_targets = []
     for item in clean_targets:
         u = item.get("url", "")
-        if "?" in u or item.get("data") or item.get("body") or item.get("params"):
+        if "?" in u or item.get("data") or item.get("body") or item.get("post_data") or item.get("json") or item.get("params") or item.get("method") in ("POST", "PUT", "PATCH"):
             param_targets.append(item)
 
     if not param_targets:
@@ -57,7 +62,7 @@ def run_sqlmap_smart_verification(
 
     # Prioritize endpoints with likely injection parameters
     def _target_priority(item: Dict[str, Any]) -> int:
-        u_str = (item.get("url", "") + " " + str(item.get("data") or "") + " " + str(item.get("body") or "")).lower()
+        u_str = (item.get("url", "") + " " + str(item.get("data") or "") + " " + str(item.get("body") or "") + " " + str(item.get("post_data") or "")).lower()
         if any(k in u_str for k in ("sqli", "id=", "id&", "cat=", "user", "search=", "query=", "artist=", "title=", "action=", "name=", "target=", "item=", "page=", "file=", "comment=", "msg=")):
             return 0
         return 1
@@ -69,7 +74,7 @@ def run_sqlmap_smart_verification(
     for item in param_targets[:max_targets]:
         target = item.get("url", "")
         method = item.get("method", "GET").upper()
-        post_data = item.get("data") or item.get("body")
+        post_data = item.get("data") or item.get("body") or item.get("post_data") or item.get("json") or item.get("params")
         target_headers = dict(headers or {})
         if item.get("headers"):
             target_headers.update(item["headers"])
@@ -90,8 +95,32 @@ def run_sqlmap_smart_verification(
                 "--threads", "2",
             ]
 
-            if method == "POST" and post_data:
-                cmd.extend(["--data", str(post_data)])
+            if method in ("POST", "PUT", "PATCH") and post_data:
+                import json
+                if isinstance(post_data, (dict, list)):
+                    post_data_str = json.dumps(post_data)
+                    if not any(k.lower() == "content-type" for k in target_headers):
+                        target_headers["Content-Type"] = "application/json"
+                else:
+                    post_data_str = str(post_data)
+                    if not any(k.lower() == "content-type" for k in target_headers):
+                        s_str = post_data_str.strip()
+                        if s_str.startswith(("{", "[")) and s_str.endswith(("}", "]")):
+                            target_headers["Content-Type"] = "application/json"
+                        elif s_str.startswith("<") and s_str.endswith(">"):
+                            target_headers["Content-Type"] = "application/xml"
+                cmd.extend(["--method", method, "--data", post_data_str])
+
+            if tamper:
+                cmd.extend(["--tamper", str(tamper)])
+
+            if dbms:
+                cmd.extend(["--dbms", str(dbms)])
+
+            effective_proxy = proxy or getattr(config, "proxy", None)
+            if effective_proxy:
+                p_url = effective_proxy if effective_proxy.startswith("http") else f"http://{effective_proxy}"
+                cmd.extend(["--proxy", p_url])
 
             if target_headers:
                 cookie_val = target_headers.get("Cookie")
@@ -101,8 +130,17 @@ def run_sqlmap_smart_verification(
                     if k.lower() != "cookie":
                         cmd.extend(["--header", f"{k}: {v}"])
 
+            sub_env = dict(os.environ)
+            if effective_proxy:
+                p_url = effective_proxy if effective_proxy.startswith("http") else f"http://{effective_proxy}"
+                sub_env["HTTP_PROXY"] = p_url
+                sub_env["HTTPS_PROXY"] = p_url
+                sub_env["ALL_PROXY"] = p_url
+                if "NO_PROXY" in sub_env:
+                    del sub_env["NO_PROXY"]
+
             try:
-                logger.info(f"[*] Running SQLMap smart check on {target}...")
+                logger.info(f"[*] Running SQLMap smart check on {target} (proxy: {effective_proxy or 'direct'})...")
                 proc = subprocess.run(
                     cmd,
                     stdin=subprocess.DEVNULL,
@@ -111,6 +149,7 @@ def run_sqlmap_smart_verification(
                     text=True,
                     timeout=timeout,
                     shell=False,
+                    env=sub_env,
                 )
                 output = proc.stdout or ""
 

@@ -11,6 +11,7 @@ class ProbePurpose(str, Enum):
     CONFIRMATION = "confirmation"
     TRUE_CONDITION = "true_condition"
     FALSE_CONDITION = "false_condition"
+    ERROR_INDUCING = "error_inducing"
     CANARY = "canary"
     OAST_TRIGGER = "oast_trigger"
 
