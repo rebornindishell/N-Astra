@@ -2177,6 +2177,20 @@ class ScalpelEngine:
         hyp.verdict = "disproven"
         return hyp, None
 
+    @staticmethod
+    def _encode_ui_query(qs: Dict[str, List[str]], target_param: str, payload: str) -> str:
+        parts: List[str] = []
+        for k, vals in qs.items():
+            ek = urllib.parse.quote(str(k), safe="")
+            if k == target_param:
+                # Preserve /=(),'" and encode spaces as %20 so decodeURI()-based DOM sinks
+                # receive executable attribute/script syntax rather than +/%3D/%28/%29.
+                parts.append(f"{ek}={urllib.parse.quote(str(payload), safe='/:=(),\'\"')}")
+            else:
+                for v in vals:
+                    parts.append(f"{ek}={urllib.parse.quote_plus(str(v))}")
+        return "&".join(parts)
+
     def _build_mutated_ui_url(self, ui_url: str, param: str, payload: str) -> str:
         """
         Injects `payload` into `param` on a UI route URL, supporting both standard query
@@ -2191,13 +2205,13 @@ class ScalpelEngine:
                 frag_path = parsed.fragment
                 qs = {}
             qs[param] = [payload]
-            new_frag_query = urllib.parse.urlencode(qs, doseq=True)
+            new_frag_query = self._encode_ui_query(qs, param, payload)
             new_fragment = f"{frag_path}?{new_frag_query}"
             return urllib.parse.urlunparse(parsed._replace(fragment=new_fragment))
 
         qs = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
         qs[param] = [payload]
-        new_query = urllib.parse.urlencode(qs, doseq=True)
+        new_query = self._encode_ui_query(qs, param, payload)
         return urllib.parse.urlunparse(parsed._replace(query=new_query))
 
     async def verify_dom_hybrid_async(

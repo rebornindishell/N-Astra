@@ -32,7 +32,12 @@ N-Astra is a **pure AI-native autonomous security investigator**—NOT a determi
 
 ## 3. Non-Negotiable Architecture Invariants
 
-1. **Platform-First & Single Source of Truth:** Implement permanent capabilities inside `core/` using the canonical pipeline (`LogicAuditor` $\to$ `HypothesisInvestigator` $\to$ `ScalpelEngine` + `BrowserEngine` + `ApplicationWorldModel`). Zero dormant duplicate architectures and zero standalone PoC runners.
+1. **Platform-First & Single Source of Truth:** Implement permanent capabilities inside `core/` across the canonical platform modules:
+   - **Autonomous Logic & API Auditor (`core/logic_auditor/`):** `LogicAuditor` $\to$ `HypothesisInvestigator` $\to$ `ScalpelEngine` + `ApplicationWorldModel`
+   - **Browser Autonomy (`core/browser/`):** `BrowserEngine` + `WireInterceptor`
+   - **Intelligent DAST (`core/dast_intelligent/`):** AI-driven dynamic application security testing & LAYA mutation
+   - **Code Security / SAST, SCA & IAST (`core/code_security/`):** Static, dependency, and interactive code analysis
+   Zero dormant duplicate architectures and zero standalone PoC runners.
 2. **Zero Security Hardcoding (Boy Scout Invariant):** Never add target-specific routes, selectors, `if vuln_family == ...` ladders, negative regex filters (`uid=\d+`, `Linux`), static attack domains, or English entity wordlists in the reasoning/verification engine. *(Permitted deterministic UI/SSO scaffolding in `core/browser/` is scoped in [.agents/rules/browser-autonomy.md](file:///c:/Users/aditya.upadhya/Downloads/ai-asset-discovery%20-%20Copy/.agents/rules/browser-autonomy.md).)*
 3. **No Heuristic Fallback:** If AI reasoning fails, diagnose missing AWM/RAG context or record `inconclusive`—never fall back to a hardcoded scanner.
 4. **Closed-Loop Autonomy:** Exploration and investigation interleave continuously; backtrack on `401`/`403`/precondition failures instead of discarding operations.
