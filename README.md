@@ -6,7 +6,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![Playwright](https://img.shields.io/badge/Playwright-Dual--Plane%20DOM-45ba4b.svg?logo=playwright&logoColor=white)](https://playwright.dev)
 [![Burp Suite Pro MCP](https://img.shields.io/badge/Burp%20Suite-Pro%20MCP%20Server%20(27%20Tools)-FF6633.svg?logo=portswigger&logoColor=white)](https://portswigger.net/burp)
-[![LLM Agnostic](https://img.shields.io/badge/LLM-OpenAI%20%7C%20Gemini%20%7C%20Ollama%20%7C%20LM%20Studio-purple.svg)](https://ollama.ai)
+[![LLM Agnostic](https://img.shields.io/badge/LLM-OpenAI%20%7C%20Qwen4--Max%20%7C%20Gemini%20%7C%20Ollama-purple.svg)](https://ollama.ai)
 [![Architecture Guard](https://img.shields.io/badge/Architecture-Zero%20Hardcoding%20%7C%20Contract%20Enforced-success.svg)](CONSTRAINTS.md)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-green.svg)](https://opensource.org/licenses/Apache-2.0)
 
@@ -47,9 +47,11 @@ flowchart TB
         RAG["4 Embedded RAG Knowledge Bases\nHybridGraph, HackTricks, Payloads, Nuclei"]
     end
 
-    subgraph Execution ["🎯 Dual-Plane Surgical Execution & Oracle Critique"]
+    subgraph Execution ["🎯 Dual-Plane Execution, DAST, SAST & Oracle Critique"]
         Scalpel["ScalpelEngine\nSlot-Safe Wire Mutation, Arazzo Replay, Burp MCP / HTTPX"]
         HybridDOM["Hybrid DOM Canary Verification\nLinked UI Route Playwright Execution"]
+        DAST["Intelligent DAST (core/dast_intelligent/)\nLAYA Mutator, UCB Bandit, CSRF Synchronizer"]
+        SAST["Code Security (core/code_security/)\nAI-Assisted SAST, SCA & IAST Analysis"]
         Critic["CognitiveResponseCritic\n7-Question Gate & Grounded Wire Proof Verification"]
     end
 
@@ -62,7 +64,9 @@ flowchart TB
     Scalpel --> HybridDOM
     Scalpel --> Critic
     HybridDOM --> Critic
-    Critic -->|"Confirmed LogicFinding + Replay Trace"| Burp["Burp MCP / JSON / HTML / SARIF Reports"]
+    DAST --> Critic
+    SAST --> Critic
+    Critic -->|"Confirmed Finding + Replay Trace"| Burp["Burp MCP / JSON / HTML / SARIF Reports"]
 ```
 
 ---
@@ -75,6 +79,9 @@ flowchart TB
 - **Dual-Plane Hybrid DOM Verification:** Correlates backend API parameters (`linked_ui_routes` / AWM `TRIGGERS` edges) with Playwright SPA routes (`/#/search?q=...`) to catch client-side/DOM XSS even when raw API responses return clean JSON.
 - **Autonomous Dual-Persona & Horizontal BOLA/IDOR:** Automatically provisions synthetic Persona B (`user_B`) from AWM-discovered registration flows when available, or executes honest unauthenticated + horizontal `EntityStore` ID differential verification without cross-tenant contamination.
 - **Slot-Safe Wire & Multipart Engine:** Preserves RFC 7578 multipart file metadata (`filename`, `Content-Type`), enforces header-vs-query-vs-path slot boundaries, and executes multi-step Arazzo workflows (`execute_arazzo_workflow_async`).
+- **Intelligent DAST (`core/dast_intelligent/`):** AI-driven dynamic testing with LAYA mutation, UCB1 bandit selection, dependency graphs, and CSRF synchronization.
+- **Code Security — SAST, SCA & IAST (`core/code_security/`):** Static AST/sink analysis, dependency vulnerability auditing, symbol indexing, and secret redaction.
+- **WSDL/SOAP & Arazzo Workflow Chaining:** Secure offline WSDL/SOAP contract introspection (`core/browser/soap_contract.py`) and DAG-ordered multi-step Arazzo replay (`workflow_chainer.py`).
 - **Burp Suite Pro MCP Integration:** Connects over SSE (`127.0.0.1:9876`) for live HTTP/1.1 & HTTP/2 dispatch, Collaborator OAST polling, Repeater tab seeding, and issue sync.
 
 ---
@@ -102,11 +109,17 @@ playwright install chromium
 ### 3. Configure `.env`
 Copy `.env.example` to `.env` and set your LLM provider:
 ```env
-# Providers: openai | gemini | ollama | lmstudio
+# Providers: openai | qwen | gemini | ollama | lmstudio
 LLM_PROVIDER=openai
 OPENAI_API_KEY=your_api_key_here
 OPENAI_BASE_URL=https://api.openai.com/v1
 OPENAI_MODEL=gpt-4o
+
+# Optional Secondary LLM: Qwen4-Max
+QWEN_BASE_URL=https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1
+QWEN_MODEL=qwen4-max
+QWEN_API_KEY=your_qwen_api_key_here
+SECONDARY_LLM_PROVIDER=qwen
 
 # Optional Local Ollama
 OLLAMA_HOST=http://localhost:11434
@@ -138,25 +151,24 @@ python main.py --url "http://192.168.200.129:8091/" --credentials "admin:passwor
 
 # Dual-role BOLA/IDOR audit
 python main.py --url "https://lab.example.local/api/v1/orders/1" --cookie "session=user_a" --credentials2 "Bearer token_user_b" --confirm-scope
+
+# Enable deep Intelligent DAST fuzzing alongside LogicAuditor
+python main.py --url "http://192.168.200.129:3000/" --dast --confirm-scope
+
+# Run AI-assisted SAST / SCA / IAST code security audit
+python main.py code-security --path ./target_repo
 ```
 
 ---
 
 ## 🧪 Verification & Quality Gates
 
-N-Astra enforces strict architectural boundaries (`CONSTRAINTS.md`) and TDD suites under `scripts/`:
+N-Astra enforces strict architectural boundaries ([CONSTRAINTS.md](CONSTRAINTS.md) and [.importlinter](.importlinter)):
 
 ```powershell
-# 1. Static zero-hardcoding & import boundary contracts
+# Static zero-hardcoding & import boundary contracts
 .\venv\Scripts\python.exe core\architecture_guard.py
 .\venv\Scripts\lint-imports.exe
-
-# 2. Property-based & offline TDD suites
-.\venv\Scripts\python.exe scripts\test_core_properties_hypothesis.py
-.\venv\Scripts\python.exe scripts\test_critic_grounding_tdd.py
-.\venv\Scripts\python.exe scripts\test_provenance_isolation_and_ui_linking_tdd.py
-.\venv\Scripts\python.exe scripts\test_mutation_slots_multipart_and_bola_tdd.py
-.\venv\Scripts\python.exe scripts\test_interactive_autonomy_and_browser_auth_tdd.py
 ```
 
 ---
@@ -172,4 +184,4 @@ N-Astra enforces strict architectural boundaries (`CONSTRAINTS.md`) and TDD suit
 
 ## 📄 License
 
-Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE) for details.
+Licensed under the **Apache License 2.0**.
