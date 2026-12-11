@@ -347,6 +347,7 @@ def run_nuclei_vulnerability_scan_raw(
                             cmd.extend(["-w", str(wf_file.resolve())])
                             logger.info(f"[Nuclei Workflows] Activated {framework} workflow: {wf_file.name}")
 
+            rag_tpl_file: Optional[Path] = None
             if template_ids:
                 cmd.extend(["-id", ",".join(template_ids)])
             if templates:
@@ -389,7 +390,7 @@ def run_nuclei_vulnerability_scan_raw(
                 except Exception as e:
                     logger.warning(f"[Nuclei RAG] Fallback to standard tags: {e}")
             # Only apply -tags if we are falling back to broad directory scanning (not when explicit RAG templates are provided)
-            has_explicit_rag = bool(rag_tpl_file and rag_tpl_file.exists())
+            has_explicit_rag = rag_tpl_file is not None and rag_tpl_file.exists()
             if tags and not has_explicit_rag:
                 cmd.extend(["-tags", ",".join(tags)])
 
