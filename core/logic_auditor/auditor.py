@@ -428,15 +428,19 @@ class LogicAuditor:
             )
         except (asyncio.CancelledError, Exception) as exp_err:
             logger.warning(f"[LogicAuditor ⚠️] Browser exploration stopped or interrupted ({exp_err}); preserving intercepted wire state...")
-            from core.browser.browser_models import ExplorationResult, SessionIdentity
+            from core.browser.browser_engine import BrowserExplorationResult
+            from core.domain.models import SessionIdentity
             interceptor = getattr(engine, "interceptor", None)
             ops = interceptor.get_discovered_operations() if interceptor else []
             obs = interceptor.get_observations() if interceptor else []
-            exploration_result = ExplorationResult(
+            exploration_result = BrowserExplorationResult(
+                target_url=self.target_url,
                 visited_routes=list(getattr(engine, "visited_urls", [])),
                 discovered_operations=ops,
                 observations=obs,
-                session_identity=getattr(engine, "last_session_identity", None) or SessionIdentity(),
+                session_identity=getattr(engine, "last_session_identity", None) or SessionIdentity(context_id="active_user"),
+                disposition="interrupted",
+                termination_reason=str(exp_err) or "interrupted",
             )
 
         # Synchronize harvested session cookies, auth tokens, and CSRF headers
